@@ -22,6 +22,8 @@ model University {
   name   String
   majors Major[]
   users  User[]
+  communities Community[]
+  studyGroups StudyGroupDetail[]
 
   @@map("universities")
 }
@@ -32,6 +34,7 @@ model Major {
   universityId String     @map("university_id")
   university   University @relation(fields: [universityId], references: [id], onDelete: Cascade)
   profiles     Profile[]
+  studyGroups StudyGroupDetail[]
 
   @@index([universityId])
   @@map("majors")
@@ -55,8 +58,21 @@ model User {
   refreshTokens    RefreshToken[]
   passwordResets   PasswordResetToken[]
 
+  createdCommunities   Community[]       @relation("CommunityCreator")
+  communityMemberships CommunityMember[]
+  ownedSpaces          Space[]           @relation("SpaceOwner")
+  spaceMemberships     SpaceMember[]
+  recruitments         Recruitment[]     @relation("RecruitmentOwner")
+  joinRequests         JoinRequest[]     @relation("JoinRequestUser")
+  sentInvitations      Invitation[]      @relation("InvitationInviter")
+  receivedInvitations  Invitation[]      @relation("InvitationInvitee")
+  reports              Report[]          @relation("ReportReporter")
+
+
   @@index([universityId])
   @@map("users")
+
+
 }
 
 model Profile {
@@ -104,4 +120,302 @@ model PasswordResetToken {
 
   @@index([userId])
   @@map("password_reset_tokens")
+}
+
+enum CommunityType {
+  UNIVERSITY
+  SUBJECT
+  INTEREST
+}
+
+enum CommunityVisibility {
+  PUBLIC
+  SCHOOL_ONLY
+  PRIVATE
+}
+
+enum CommunityStatus {
+  ACTIVE
+  PENDING_APPROVAL
+  REJECTED
+  ARCHIVED
+}
+
+/// Dùng chung cho Community và Space.
+enum GroupRole {
+  OWNER
+  MODERATOR
+  MEMBER
+}
+
+enum MembershipStatus {
+  ACTIVE
+  PENDING
+  BANNED
+}
+
+enum SpaceStatus {
+  ACTIVE
+  CLOSED
+}
+
+enum RecruitmentKind {
+  PROJECT
+  STUDY_GROUP
+}
+
+enum RecruitmentStatus {
+  RECRUITING
+  FULL
+  CLOSED
+}
+
+enum LearningMode {
+  ONLINE
+  OFFLINE
+  HYBRID
+}
+
+enum JoinRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+
+enum ReportTargetType {
+  USER
+  POST
+  COMMENT
+  SPACE
+}
+
+enum ReportReason {
+  SPAM
+  HARASSMENT
+  INAPPROPRIATE
+  SCAM
+  OTHER
+}
+
+enum ReportStatus {
+  PENDING
+  REVIEWED
+  RESOLVED
+  REJECTED
+}
+
+
+model Community {
+  id           String              @id @default(uuid())
+  slug         String              @unique
+  name         String
+  description  String              @default("")
+  type         CommunityType
+  visibility   CommunityVisibility @default(PUBLIC)
+  status       CommunityStatus     @default(ACTIVE)
+  universityId String?             @map("university_id")
+  university   University?         @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  subjectCode  String?             @map("subject_code")
+  avatarUrl    String?             @map("avatar_url")
+  createdById  String              @map("created_by_id")
+  createdBy    User                @relation("CommunityCreator", fields: [createdById], references: [id])
+  createdAt    DateTime            @default(now()) @map("created_at")
+  updatedAt    DateTime            @updatedAt @map("updated_at")
+
+  members  CommunityMember[]
+  channels Channel[]
+
+  @@index([type, universityId])
+  @@index([status])
+  @@map("communities")
+}
+
+model CommunityMember {
+  communityId String           @map("community_id")
+  community   Community        @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  userId      String           @map("user_id")
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        GroupRole        @default(MEMBER)
+  status      MembershipStatus @default(ACTIVE)
+  joinedAt    DateTime         @default(now()) @map("joined_at")
+
+  @@id([communityId, userId])
+  @@index([userId])
+  @@map("community_members")
+}
+
+model Space {
+  id            String       @id @default(uuid())
+  name          String
+  description   String       @default("")
+  status        SpaceStatus  @default(ACTIVE)
+  ownerId       String       @map("owner_id")
+  owner         User         @relation("SpaceOwner", fields: [ownerId], references: [id])
+  /// unique: mỗi tin tuyển chỉ sinh tối đa 1 Space (PRD mục 22).
+  recruitmentId String?      @unique @map("recruitment_id")
+  recruitment   Recruitment? @relation(fields: [recruitmentId], references: [id], onDelete: SetNull)
+  closedAt      DateTime?    @map("closed_at")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  members  SpaceMember[]
+  channels Channel[]
+
+  @@index([ownerId])
+  @@map("spaces")
+}
+
+model SpaceMember {
+  spaceId  String           @map("space_id")
+  space    Space            @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId   String           @map("user_id")
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role     GroupRole        @default(MEMBER)
+  status   MembershipStatus @default(ACTIVE)
+  joinedAt DateTime         @default(now()) @map("joined_at")
+
+  @@id([spaceId, userId])
+  @@index([userId])
+  @@map("space_members")
+}
+
+/// Thuộc đúng một trong hai: Space hoặc Community (kiểm tra ở service).
+model Channel {
+  id          String     @id @default(uuid())
+  name        String
+  position    Int        @default(0)
+  isDefault   Boolean    @default(false) @map("is_default")
+  spaceId     String?    @map("space_id")
+  space       Space?     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  communityId String?    @map("community_id")
+  community   Community? @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  createdById String?    @map("created_by_id")
+  createdAt   DateTime   @default(now()) @map("created_at")
+
+  @@unique([spaceId, name])
+  @@unique([communityId, name])
+  @@map("channels")
+}
+
+model Recruitment {
+  id         String            @id @default(uuid())
+  /// Nối @relation tới Post ở Task 4.0 khi model Post đã có trên dev.
+  postId     String            @unique @map("post_id")
+  ownerId    String            @map("owner_id")
+  owner      User              @relation("RecruitmentOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  kind       RecruitmentKind
+  status     RecruitmentStatus @default(RECRUITING)
+  /// Số chỗ cần tuyển, KHÔNG tính owner.
+  maxMembers Int               @map("max_members")
+  createdAt  DateTime          @default(now()) @map("created_at")
+  updatedAt  DateTime          @updatedAt @map("updated_at")
+
+  project      ProjectRequirement?
+  studyGroup   StudyGroupDetail?
+  space        Space?
+  joinRequests JoinRequest[]
+  invitations  Invitation[]
+
+  @@index([kind, status])
+  @@map("recruitments")
+}
+
+model ProjectRequirement {
+  recruitmentId String      @id @map("recruitment_id")
+  recruitment   Recruitment @relation(fields: [recruitmentId], references: [id], onDelete: Cascade)
+  projectName   String      @map("project_name")
+  techStack     String[]    @map("tech_stack")
+  /// [{ role: "Frontend", count: 1 }]
+  roles         Json        @default("[]")
+  level         String?
+  duration      String?
+
+  @@map("project_requirements")
+}
+
+model StudyGroupDetail {
+  recruitmentId String       @id @map("recruitment_id")
+  recruitment   Recruitment  @relation(fields: [recruitmentId], references: [id], onDelete: Cascade)
+  universityId  String?      @map("university_id")
+  university    University?  @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  majorId       String?      @map("major_id")
+  major         Major?       @relation(fields: [majorId], references: [id], onDelete: SetNull)
+  /// Chưa có bảng Subject (chưa ai nhận) nên tạm lưu text.
+  subject       String
+  academicYear  String       @map("academic_year")
+  semester      String
+  teacher       String?
+  classCode     String?      @map("class_code")
+  goal          String?
+  schedule      String?
+  learningMode  LearningMode @default(ONLINE) @map("learning_mode")
+
+  @@index([subject, academicYear, semester])
+  @@index([universityId])
+  @@map("study_group_details")
+}
+
+model JoinRequest {
+  id            String            @id @default(uuid())
+  recruitmentId String            @map("recruitment_id")
+  recruitment   Recruitment       @relation(fields: [recruitmentId], references: [id], onDelete: Cascade)
+  userId        String            @map("user_id")
+  user          User              @relation("JoinRequestUser", fields: [userId], references: [id], onDelete: Cascade)
+  message       String            @default("")
+  status        JoinRequestStatus @default(PENDING)
+  decidedById   String?           @map("decided_by_id")
+  decidedAt     DateTime?         @map("decided_at")
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
+
+  @@unique([recruitmentId, userId])
+  @@index([recruitmentId, status])
+  @@index([userId])
+  @@map("join_requests")
+}
+
+model Invitation {
+  id            String           @id @default(uuid())
+  recruitmentId String           @map("recruitment_id")
+  recruitment   Recruitment      @relation(fields: [recruitmentId], references: [id], onDelete: Cascade)
+  inviterId     String           @map("inviter_id")
+  inviter       User             @relation("InvitationInviter", fields: [inviterId], references: [id], onDelete: Cascade)
+  inviteeId     String           @map("invitee_id")
+  invitee       User             @relation("InvitationInvitee", fields: [inviteeId], references: [id], onDelete: Cascade)
+  message       String           @default("")
+  status        InvitationStatus @default(PENDING)
+  respondedAt   DateTime?        @map("responded_at")
+  createdAt     DateTime         @default(now()) @map("created_at")
+
+  @@unique([recruitmentId, inviteeId])
+  @@index([inviteeId, status])
+  @@map("invitations")
+}
+
+model Report {
+  id             String           @id @default(uuid())
+  reporterId     String           @map("reporter_id")
+  reporter       User             @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetType     ReportTargetType @map("target_type")
+  targetId       String           @map("target_id")
+  reason         ReportReason
+  description    String           @default("")
+  status         ReportStatus     @default(PENDING)
+  resolutionNote String?          @map("resolution_note")
+  handledById    String?          @map("handled_by_id")
+  handledAt      DateTime?        @map("handled_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+  @@map("reports")
 }
