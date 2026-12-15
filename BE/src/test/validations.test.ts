@@ -1,0 +1,20 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createCommunitySchema, updateMemberSchema } from '../validations/community.validation.js';
+
+test('SUBJECT bắt buộc có trường, INTEREST thì không', () => {
+  const noSchool = createCommunitySchema.safeParse({ name: 'Cơ sở dữ liệu', type: 'SUBJECT' });
+  assert.equal(noSchool.success, false);
+
+  const withSchool=createCommunitySchema.safeParse({ name: 'Cơ sở dữ liệu', type: 'SUBJECT', universityId: 'HCMUTE' });
+  assert.equal(withSchool.success, true);
+
+  const interest = createCommunitySchema.safeParse({ name: 'React Developers', type: 'INTEREST' });
+  assert.equal(interest.success, true);
+});
+
+test('sửa thành viên: không nhận role OWNER hay status BANNED', () => {
+  assert.equal(updateMemberSchema.safeParse({ role: 'MODERATOR' }).success, true);
+  assert.equal(updateMemberSchema.safeParse({ role: 'OWNER' }).success, false);
+  assert.equal(updateMemberSchema.safeParse({ status: 'BANNED' }).success, false);
+});
