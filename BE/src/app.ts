@@ -4,6 +4,7 @@ import express from 'express';
 import { errorHandler } from './middlewares/error.middleware.js';
 import { academicRouter } from './routes/academic.routes.js';
 import { authRouter } from './routes/auth.routes.js';
+import { communityRouter } from './routes/community.routes.js';
 import { healthRouter } from './routes/health.routes.js';
 import { profileRouter } from './routes/profile.routes.js';
 import { userRouter } from './routes/user.routes.js';
@@ -25,6 +26,7 @@ app.use(authRouter);
 app.use(profileRouter);
 app.use(academicRouter);
 app.use(userRouter);
+app.use(communityRouter);
 
 // Centralized error handler
 app.use(errorHandler);

@@ -7,3 +7,8 @@ export function slugify(text: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 }
+
+/** Bỏ dấu để tìm kiếm: "co so" vẫn tìm ra "Cơ sở". Khác slugify: giữ lại ký hiệu như + và #. */
+export function normalizeSearch(text: string): string {
+  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/gi, 'd').toLowerCase().trim();
+}
