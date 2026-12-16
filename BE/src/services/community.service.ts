@@ -4,7 +4,7 @@ import { communityJoinBlocker, membershipOf } from '../policies/community.policy
 import { can, canManageMember } from '../policies/group.policy.js';
 import { decodeCursor, parseLimit, toPage } from '../utils/cursor.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
-import { normalizeSearch, slugify } from '../utils/slug.js';
+import { normalizeSearch, nameKey } from '../utils/slug.js';
 import type {
   CreateCommunityDto,
   ListCommunitiesQuery,
@@ -22,7 +22,7 @@ const NOT_FOUND = 'Không tìm thấy cộng đồng.';
 
 /** Khóa chống trùng: cùng loại + cùng trường + cùng tên = cùng slug → database từ chối (409). */
 function slugFor(c: { type: string; universityId?: string | null; name: string }): string {
-  return `${c.type}:${c.universityId ?? ''}:${slugify(c.name)}`;
+  return `${c.type}:${c.universityId ?? ''}:${nameKey(c.name)}`;
 }
 
 /** Những gì cần đọc kèm để dựng CommunityView cho người đang xem. */
