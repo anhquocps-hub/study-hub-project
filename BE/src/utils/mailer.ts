@@ -25,7 +25,7 @@ export async function sendResetOtpEmail(toEmail: string, otp: string): Promise<v
   }
 
   if (!isSmtpConfigured()) {
-    const isDev = process.env.NODE_ENV === 'development' || !process.env.NODE_ENV;
+    const isDev = process.env.NODE_ENV === 'development';
     if (isDev) {
       console.log(`[DEV MAILER] OTP đặt lại mật khẩu cho ${toEmail}: ${otp} (hiệu lực 5 phút)`);
       return;

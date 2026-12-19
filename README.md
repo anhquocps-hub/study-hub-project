@@ -21,6 +21,7 @@ Monorepo đơn giản gồm React (`FE`), Node.js/Express (`BE`) và PostgreSQL.
    cd BE
    cp .env.example .env
    npm install
+   npx prisma migrate deploy
    npm run db:generate
    npm run dev
    ```
@@ -40,13 +41,17 @@ Trên PowerShell, dùng `Copy-Item .env.example .env` thay cho `cp` nếu cần.
 
 ## Database và migration
 
-`BE/prisma/schema.prisma` hiện chưa có model vì các thực thể UniSpace chưa được xác định. Sau khi thêm model, chạy trong `BE`:
+Chạy các lệnh sau trong `BE`. Với DB mới, `npx prisma migrate deploy` tạo bảng và áp dụng các migration đã commit.
+
+Nếu DB đã có các bảng **đúng theo schema của dev trước PR #15** nhưng chưa có lịch sử Prisma Migrate (ví dụ tạo bằng `db push`), sao lưu DB, rồi ghi nhận migration tạo bảng trước khi triển khai:
 
 ```sh
-npm run db:migrate -- --name initial
+npx prisma migrate resolve --applied 20261127083152_add_reset_otp_attempts
+npx prisma migrate deploy
 ```
 
-Prisma sẽ tạo migration và cập nhật PostgreSQL. Dùng `npm run db:generate` sau khi thay đổi schema nếu cần tạo lại Prisma Client.
+Migration tiếp theo bổ sung các trường OTP còn thiếu. Với DB đã áp dụng migration của PR #15, chỉ chạy `npx prisma migrate deploy`. Kiểm tra schema và lịch sử riêng nếu DB có migration tự tạo.
+
 
 ## Kiểm tra bản build
 
