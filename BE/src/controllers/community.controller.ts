@@ -4,7 +4,7 @@ import { UnauthorizedError } from '../utils/errors.js';
 import { getParamId } from '../utils/params.js';
 import { listCommunitiesQuery, listMembersQuery } from '../validations/community.validation.js';
 
-function requireUser(req: Request) {
+export function requireUser(req: Request) {
   if (!req.user) throw new UnauthorizedError();
   return req.user;
 }
@@ -30,6 +30,14 @@ export class CommunityController {
   static async getDetail(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       res.status(200).json(await CommunityService.getView(getParamId(req.params.id), req.user ?? null));
+    } catch (error) {
+      next(error);
+    }
+  }
+
+    static async getChatRoom(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      res.status(200).json(await CommunityService.getChatRoom(getParamId(req.params.id), requireUser(req)));
     } catch (error) {
       next(error);
     }

@@ -1,7 +1,8 @@
 import { Prisma, Role } from '@prisma/client';
 import { prisma } from '../db/client.js';
-import { communityJoinBlocker, membershipOf } from '../policies/community.policy.js';
+import { canReadChat, communityJoinBlocker, membershipOf } from '../policies/community.policy.js';
 import { can, canManageMember } from '../policies/group.policy.js';
+import { ROOM_INCLUDE, toChatRoom } from '../utils/chat-room.js';
 import { decodeCursor, parseLimit, toPage } from '../utils/cursor.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { normalizeSearch, nameKey } from '../utils/slug.js';
@@ -147,6 +148,24 @@ export class CommunityService {
     const slug = dto.name ? slugFor({ ...community, name: dto.name }) : undefined;
     await prisma.community.update({ where: { id }, data: { ...dto, slug } });
     return CommunityService.getView(id, actor);
+  }
+
+    /** Phòng chat của cộng đồng. getView lo phần 404 cho cộng đồng bị ẩn. */
+  static async getChatRoom(id: string, actor: Actor) {
+    const view = await CommunityService.getView(id, actor);
+    if (!canReadChat(view)) throw new ForbiddenError('Chỉ thành viên mới xem được nội dung cộng đồng này.');
+    const community = await prisma.community.findUniqueOrThrow({ where: { id }, include: ROOM_INCLUDE });
+    return toChatRoom({
+      id,
+      kind: 'COMMUNITY',
+      name: view.name,
+      badge: { text: view.subjectCode ?? 'Cộng đồng', tone: 'solid' },
+      subtitle: [view.university?.shortName, view.subjectCode].filter(Boolean).join(' • ') || 'Cộng đồng sở thích',
+      description: view.description,
+      channels: community.channels,
+      memberCount: view.memberCount,
+      members: community.members,
+    });
   }
 
   /** Không xóa cứng. Đổi slug để tên này dùng lại được. */

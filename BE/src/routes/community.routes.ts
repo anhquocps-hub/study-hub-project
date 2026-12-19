@@ -13,6 +13,7 @@ export const communityRouter = Router();
 communityRouter.get('/communities', authenticate, CommunityController.list);
 communityRouter.post('/communities', authenticate, validateBody(createCommunitySchema), CommunityController.create);
 communityRouter.get('/communities/:id', optionalAuthenticate, CommunityController.getDetail);
+communityRouter.get('/communities/:id/chat', authenticate, CommunityController.getChatRoom);
 communityRouter.patch('/communities/:id', authenticate, validateBody(updateCommunitySchema), CommunityController.update);
 communityRouter.delete('/communities/:id', authenticate, CommunityController.archive);
 

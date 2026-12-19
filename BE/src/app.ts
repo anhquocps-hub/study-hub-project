@@ -7,6 +7,7 @@ import { authRouter } from './routes/auth.routes.js';
 import { communityRouter } from './routes/community.routes.js';
 import { healthRouter } from './routes/health.routes.js';
 import { profileRouter } from './routes/profile.routes.js';
+import { spaceRouter } from './routes/space.routes.js';
 import { userRouter } from './routes/user.routes.js';
 
 export const app = express();
@@ -27,6 +28,7 @@ app.use(profileRouter);
 app.use(academicRouter);
 app.use(userRouter);
 app.use(communityRouter);
+app.use(spaceRouter);
 
 // Centralized error handler
 app.use(errorHandler);
