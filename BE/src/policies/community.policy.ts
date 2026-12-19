@@ -17,3 +17,12 @@ export function membershipOf(status: MembershipStatus | null): 'NONE' | 'PENDING
   if (status === 'PENDING') return 'PENDING';
   return 'NONE';
 }
+
+export function canReadChat(community: {
+  visibility: CommunityVisibility;
+  membership: 'NONE' | 'PENDING' | 'MEMBER';
+  canJoin: boolean;
+}): boolean {
+  if (community.membership === 'MEMBER') return true;
+  return community.visibility !== 'PRIVATE' && community.canJoin;
+}

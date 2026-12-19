@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCommunitySchema, updateMemberSchema } from '../validations/community.validation.js';
+import { createChannelSchema } from '../validations/space.validation.js';
 
 test('SUBJECT bắt buộc có trường, INTEREST thì không', () => {
   const noSchool = createCommunitySchema.safeParse({ name: 'Cơ sở dữ liệu', type: 'SUBJECT' });
@@ -17,4 +18,10 @@ test('sửa thành viên: không nhận role OWNER hay status BANNED', () => {
   assert.equal(updateMemberSchema.safeParse({ role: 'MODERATOR' }).success, true);
   assert.equal(updateMemberSchema.safeParse({ role: 'OWNER' }).success, false);
   assert.equal(updateMemberSchema.safeParse({ status: 'BANNED' }).success, false);
+});
+
+test('tên kênh: đổi thành chữ thường, không nhận khoảng trắng hay tên toàn dấu gạch', () => {
+  assert.equal(createChannelSchema.safeParse({ name: 'Frontend' }).data?.name, 'frontend');
+  assert.equal(createChannelSchema.safeParse({ name: 'front end' }).success, false);
+  assert.equal(createChannelSchema.safeParse({ name: '--' }).success, false);
 });
