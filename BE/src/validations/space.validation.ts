@@ -11,7 +11,7 @@ export const createChannelSchema = z.object({ name: channelNameField });
 
 export const updateChannelSchema = z.object({
   name: channelNameField.optional(),
-  position: z.number().int().min(0).optional(),
+  position: z.number().int().min(0).max(999, 'Vị trí tối đa là 999.').optional(),
 });
 
 export const updateSpaceSchema = z.object({

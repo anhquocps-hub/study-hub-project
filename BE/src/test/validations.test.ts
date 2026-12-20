@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCommunitySchema, updateMemberSchema } from '../validations/community.validation.js';
-import { createChannelSchema } from '../validations/space.validation.js';
+import { createChannelSchema, updateChannelSchema } from '../validations/space.validation.js';
 
 test('SUBJECT bắt buộc có trường, INTEREST thì không', () => {
   const noSchool = createCommunitySchema.safeParse({ name: 'Cơ sở dữ liệu', type: 'SUBJECT' });
@@ -24,4 +24,9 @@ test('tên kênh: đổi thành chữ thường, không nhận khoảng trắng 
   assert.equal(createChannelSchema.safeParse({ name: 'Frontend' }).data?.name, 'frontend');
   assert.equal(createChannelSchema.safeParse({ name: 'front end' }).success, false);
   assert.equal(createChannelSchema.safeParse({ name: '--' }).success, false);
+});
+
+test('vị trí kênh: từ 0 đến 999, số quá lớn bị từ chối', () => {
+  assert.equal(updateChannelSchema.safeParse({ position: 999 }).success, true);
+  assert.equal(updateChannelSchema.safeParse({ position: 1000 }).success, false);
 });
