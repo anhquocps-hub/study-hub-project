@@ -207,7 +207,7 @@ Mỗi Pull Request vào `dev` hoặc `main` tự động chạy hai workflow tro
 
 | Workflow | Check | Nội dung |
 |---|---|---|
-| `pr-check.yml` | **Branch rules & merge conflicts** | Thử merge PR vào nhánh đích. Nếu conflict, check báo đỏ và bot comment danh sách file bị conflict kèm cách sửa. PR vào `main` chỉ được mở từ `dev` hoặc `hotfix/*`. |
+| `pr-check.yml` | **Branch rules & merge conflicts** | Thử merge PR vào nhánh đích. Khi có conflict, GitHub hiển thị trên PR và chờ giải quyết trước khi chạy workflow. PR vào `main` chỉ được mở từ `dev` hoặc `hotfix/*`. |
 | `ci.yml` | **Frontend** | `npm ci`, `typecheck`, `test`, `build` trong `FE`. |
 | `ci.yml` | **Backend** | `npm ci`, `prisma validate`, `db:generate`, `typecheck`, `test`, `build` trong `BE`. |
 | `ci.yml` | **CI passed** | Chỉ xanh khi cả Frontend và Backend đều xanh. |
