@@ -52,9 +52,18 @@ jobs:
     defaults:
       run:
         working-directory: BE
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       NODE_ENV: test
-      # Chỉ để Prisma đọc schema; các bước dưới không kết nối database.
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=public
     steps:
       - uses: actions/checkout@v4
@@ -68,6 +77,26 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Deploy migrations
+        run: npx prisma migrate deploy
+
+      - name: Upgrade a populated pre-OTP database
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=legacy
+          PGOPTIONS: -c search_path=legacy
+        run: |
+          db=postgresql://ci:ci@localhost:5432/ci
+          psql "$db" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE SCHEMA legacy;
+          \i prisma/migrations/20261127083152_add_reset_otp_attempts/migration.sql
+          ALTER TABLE password_reset_tokens DROP COLUMN attempts;
+          INSERT INTO universities (id, name) VALUES ('legacy-school', 'Existing school');
+          SQL
+          npx prisma migrate resolve --applied 20261127083152_add_reset_otp_attempts
+          npx prisma migrate deploy
+          npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
+          test "$(psql "$db" -Atc "SELECT name FROM universities WHERE id='legacy-school'")" = "Existing school"
+
       - name: Validate Prisma schema
         run: npx prisma validate
 
@@ -79,6 +108,9 @@ jobs:
 
       - name: Unit tests
         run: npm test
+
+      - name: Test OTP transactions on PostgreSQL
+        run: npx tsx src/test/reset-postgres.test.ts
 
       - name: Build
         run: npm run build

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { Role, UserStatus } from '@prisma/client';
+import { Prisma, ResetTokenType, Role, UserStatus } from '@prisma/client';
 import { prisma } from '../db/client.js';
 import { TokenPayload, UserSummary } from '../types/auth.types.js';
 import {
@@ -11,6 +11,7 @@ import {
 } from '../utils/errors.js';
 import { comparePassword, hashPassword } from '../utils/hash.js';
 import { hashToken, signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/jwt.js';
+import { sendResetOtpEmail } from '../utils/mailer.js';
 
 export interface RegisterDto {
   fullName: string;
@@ -36,6 +37,11 @@ export interface AuthResult {
 const DUMMY_HASH = '$2a$10$wN1g475fV9eM68KeqV892exh9c5oK20dsmxZkVY6X9X9u6lR9rL2q';
 // Khoảng thời gian ân hạn (grace period) cho refresh token (15 giây) để xử lý đa tab refresh đồng thời
 const REFRESH_GRACE_PERIOD_MS = 15_000;
+
+// Serialize reset operations for one account, including concurrent requests.
+async function lockResetAccount(tx: Prisma.TransactionClient, userId: string) {
+  await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
+}
 
 export class AuthService {
   static async register(dto: RegisterDto): Promise<AuthResult> {
@@ -288,66 +294,151 @@ export class AuthService {
     };
   }
 
-  static async forgotPassword(email: string): Promise<{ message: string; resetToken?: string }> {
+  static async forgotPassword(email: string): Promise<{ message: string }> {
     const normalizedEmail = email.trim().toLowerCase();
     const user = await prisma.user.findUnique({
       where: { email: normalizedEmail },
     });
 
-    if (!user) {
-      // Để tránh dò tìm email, vẫn trả về thông báo chung
-      return { message: 'Nếu email tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được gửi.' };
-    }
+    const response = { message: 'Nếu email tồn tại trong hệ thống, mã OTP đặt lại mật khẩu đã được gửi.' };
+    if (!user) return response;
 
-    const resetToken = crypto.randomBytes(32).toString('hex');
-    const tokenHash = hashToken(resetToken);
+    const delivery = await prisma.$transaction(async (tx) => {
+      await lockResetAccount(tx, user.id);
+      const now = new Date();
+      const recent = await tx.passwordResetToken.findFirst({
+        where: {
+          userId: user.id, type: ResetTokenType.OTP,
+          createdAt: { gt: new Date(now.getTime() - 60_000) },
+        },
+        select: { id: true },
+      });
+      if (recent) return null;
 
-    // Lưu token có hạn 30 phút
-    await prisma.passwordResetToken.create({
-      data: {
-        tokenHash,
-        userId: user.id,
-        expiresAt: new Date(Date.now() + 30 * 60 * 1000),
-      },
+      const id = crypto.randomUUID();
+      const otp = crypto.randomInt(100000, 1000000).toString();
+      await tx.passwordResetToken.updateMany({
+        where: { userId: user.id, type: ResetTokenType.OTP, usedAt: null },
+        data: { usedAt: now },
+      });
+      await tx.passwordResetToken.create({
+        data: {
+          id, userId: user.id, type: ResetTokenType.OTP,
+          tokenHash: hashToken(`otp:${id}:${otp}`),
+          expiresAt: new Date(now.getTime() + 5 * 60_000),
+        },
+      });
+      return { id, otp };
     });
 
-    // Chỉ trả về resetToken khi có cờ EXPOSE_RESET_TOKEN=true trong môi trường development hoặc test
-    const isDevOrTest = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test' || !process.env.NODE_ENV;
-    const canExpose = isDevOrTest && process.env.EXPOSE_RESET_TOKEN === 'true';
+    if (delivery) {
+      try {
+        await sendResetOtpEmail(user.email, delivery.otp);
+      } catch {
+        console.error('Không gửi được email OTP. Kiểm tra dịch vụ SMTP.');
+        await prisma.passwordResetToken.deleteMany({ where: { id: delivery.id } });
+      }
+    }
+    return response;
+  }
 
-    return {
-      message: 'Nếu email tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được gửi.',
-      ...(canExpose ? { resetToken } : {}),
-    };
+  static async verifyResetOtp(email: string, otp: string): Promise<{ resetToken: string }> {
+    const invalidOtp = 'Mã OTP không hợp lệ hoặc đã hết hạn.';
+    const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+    if (!user) throw new BadRequestError(invalidOtp);
+
+    const resetToken = await prisma.$transaction(async (tx) => {
+      await lockResetAccount(tx, user.id);
+      const now = new Date();
+      const record = await tx.passwordResetToken.findFirst({
+        where: {
+          userId: user.id, type: ResetTokenType.OTP, usedAt: null,
+          expiresAt: { gt: now }, attempts: { lt: 5 },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+      if (!record) return null;
+
+      const input = Buffer.from(hashToken(`otp:${record.id}:${otp}`), 'hex');
+      const stored = Buffer.from(record.tokenHash, 'hex');
+      if (stored.length !== input.length || !crypto.timingSafeEqual(stored, input)) {
+        const attempts = record.attempts + 1;
+        await tx.passwordResetToken.update({
+          where: { id: record.id }, data: { attempts, usedAt: attempts >= 5 ? now : null },
+        });
+        return null; // Commit the failed attempt before reporting the error.
+      }
+      await tx.passwordResetToken.update({ where: { id: record.id }, data: { usedAt: now } });
+      const token = crypto.randomBytes(32).toString('hex');
+      await tx.passwordResetToken.create({
+        data: {
+          userId: user.id, type: ResetTokenType.RESET,
+          tokenHash: hashToken(`reset:${token}`),
+          expiresAt: new Date(now.getTime() + 10 * 60_000),
+        },
+      });
+      return token;
+    });
+
+    if (!resetToken) throw new BadRequestError(invalidOtp);
+    return { resetToken };
   }
 
   static async resetPassword(token: string, newPassword: string): Promise<void> {
-    const tokenHash = hashToken(token);
+    if (!/^[a-f0-9]{64}$/i.test(token)) {
+      throw new BadRequestError('Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.');
+    }
+
+    const now = new Date();
+    const tokenHash = hashToken(`reset:${token}`);
 
     const record = await prisma.passwordResetToken.findUnique({
       where: { tokenHash },
     });
 
-    if (!record || record.usedAt !== null || record.expiresAt < new Date()) {
+    if (
+      !record ||
+      record.type !== ResetTokenType.RESET ||
+      record.usedAt !== null ||
+      record.expiresAt < now
+    ) {
       throw new BadRequestError('Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.');
     }
 
     const passwordHash = await hashPassword(newPassword);
 
-    await prisma.$transaction([
-      prisma.user.update({
+    await prisma.$transaction(async (tx) => {
+      await lockResetAccount(tx, record.userId);
+      const claimedAt = new Date();
+      const claimed = await tx.passwordResetToken.updateMany({
+        where: {
+          id: record.id,
+          type: ResetTokenType.RESET,
+          usedAt: null,
+          expiresAt: { gt: claimedAt },
+        },
+        data: { usedAt: claimedAt },
+      });
+
+      if (claimed.count === 0) {
+        throw new BadRequestError('Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.');
+      }
+
+      await tx.user.update({
         where: { id: record.userId },
         data: { passwordHash },
-      }),
-      prisma.passwordResetToken.update({
-        where: { id: record.id },
-        data: { usedAt: new Date() },
-      }),
+      });
+
+      await tx.passwordResetToken.updateMany({
+        where: { userId: record.userId, usedAt: null },
+        data: { usedAt: claimedAt },
+      });
+
       // Thu hồi tất cả refresh tokens để buộc đăng nhập lại
-      prisma.refreshToken.updateMany({
+      await tx.refreshToken.updateMany({
         where: { userId: record.userId, revokedAt: null },
-        data: { revokedAt: new Date() },
-      }),
-    ]);
+        data: { revokedAt: now },
+      });
+    });
   }
 }
