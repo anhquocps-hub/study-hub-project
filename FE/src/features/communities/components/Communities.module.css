@@ -275,7 +275,7 @@
 
 .pending {
   background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
+  color: var(--ui-amber);
 }
 
 .textLink {
@@ -370,7 +370,7 @@
   gap: 12px;
   padding: 16px 24px;
   border-top: 1px solid var(--ui-border-soft);
-  background: rgba(1, 15, 31, 0.95);
+  background: color-mix(in srgb, var(--ui-bg-lowest) 95%, transparent);
 }
 
 .joinText {

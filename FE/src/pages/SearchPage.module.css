@@ -9,7 +9,7 @@
 
 .glow {
   height: 2px;
-  background: linear-gradient(90deg, rgba(76, 215, 246, 0), var(--ui-accent) 50%, rgba(76, 215, 246, 0));
+  background: linear-gradient(90deg, transparent, var(--ui-accent) 50%, transparent);
   opacity: 0.4;
 }
 
@@ -181,7 +181,7 @@
   gap: 4px;
   max-width: 100%;
   padding: 2px 4px 2px 10px;
-  border: 1px solid rgba(76, 215, 246, 0.35);
+  border: 1px solid color-mix(in srgb, var(--ui-accent) 35%, transparent);
   border-radius: 999px;
   background: var(--ui-accent-dim);
   font-size: 12px;

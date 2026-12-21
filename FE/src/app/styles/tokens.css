@@ -89,8 +89,82 @@
   --ui-purple-dim: rgba(49, 49, 192, 0.3);
   --ui-red: #ffb4ab;
   --ui-red-strong: #93000a;
+  --ui-red-text: #ffdad6;   /* chữ trên nền --ui-red-strong */
+  --ui-on-red: #690005;     /* chữ trên nền --ui-red */
+  --ui-purple-text: #b0b2ff;
+  --ui-amber: #fbbf24;
+  /* Icon SVG trong assets/figma vẽ sẵn màu cho nền tối; theme sáng làm tối chúng đi */
+  --ui-icon-filter: none;
   --ui-radius-xs: 2px;
   --ui-radius-sm: 4px;
   --ui-radius-md: 8px;
   --ui-radius-lg: 12px;
+}
+
+/*
+ * Theme sáng: chỉ đổi màu, giữ nguyên khoảng cách, bo góc, font.
+ * Bật bằng <html data-theme="light"> (xem shared/lib/theme.ts).
+ */
+:root[data-theme='light'] {
+  --color-surface-lowest: #ffffff;
+  --color-surface: #f3f6fa;
+  --color-surface-low: #edf1f6;
+  --color-surface-container: #ffffff;
+  --color-surface-container-high: #e7edf4;
+  --color-surface-bright: #d9e2ec;
+
+  --color-primary: #0891b2;
+  --color-primary-hover: #0e7490;
+  --color-primary-dim: rgba(8, 145, 178, 0.12);
+  --color-primary-glow: 0 0 12px rgba(8, 145, 178, 0.25);
+  --color-on-primary: #ffffff;
+
+  --color-success: #059669;
+  --color-success-dim: rgba(5, 150, 105, 0.12);
+  --color-warning: #d97706;
+  --color-warning-dim: rgba(217, 119, 6, 0.12);
+  --color-danger: #dc2626;
+  --color-danger-dim: rgba(220, 38, 38, 0.1);
+  --color-danger-text: #b91c1c;
+  --color-info: #7c3aed;
+  --color-info-dim: rgba(124, 58, 237, 0.1);
+  --color-info-text: #6d28d9;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-accent: #0369a1;
+
+  --border-default: 1px solid rgba(15, 23, 42, 0.12);
+  --border-active: 1px solid rgba(8, 145, 178, 0.6);
+  --shadow-card: 0 4px 20px -4px rgba(15, 23, 42, 0.1);
+  --shadow-modal: 0 20px 40px -10px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.08);
+
+  --ui-bg: #f3f6fa;
+  --ui-bg-lowest: #ffffff;
+  --ui-card: #ffffff;
+  --ui-card-low: #f8fafc;
+  --ui-chip: #e8eef5;
+  --ui-chip-high: #dbe4ee;
+  --ui-border: rgba(15, 23, 42, 0.14);
+  --ui-border-soft: rgba(15, 23, 42, 0.09);
+  --ui-accent: #0e7490;
+  --ui-accent-strong: #0891b2;
+  --ui-accent-dim: rgba(8, 145, 178, 0.14);
+  --ui-on-accent: #ffffff;
+  --ui-text: #0f172a;
+  --ui-text-2: #334155;
+  --ui-text-3: #64748b;
+  --ui-green: #047857;
+  --ui-green-dim: rgba(16, 185, 129, 0.18);
+  --ui-purple: #4338ca;
+  --ui-purple-strong: #e0e7ff;
+  --ui-purple-dim: rgba(99, 102, 241, 0.16);
+  --ui-red: #b91c1c;
+  --ui-red-strong: #fee2e2;
+  --ui-red-text: #991b1b;
+  --ui-on-red: #ffffff;
+  --ui-purple-text: #4338ca;
+  --ui-amber: #b45309;
+  --ui-icon-filter: brightness(0.55) saturate(1.3);
 }
