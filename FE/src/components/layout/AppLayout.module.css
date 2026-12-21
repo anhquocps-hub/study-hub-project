@@ -2,6 +2,7 @@
 .shell {
   display: grid;
   grid-template-columns: 256px minmax(0, 1fr);
+  transition: grid-template-columns 0.2s ease;
   grid-template-rows: 64px minmax(0, 1fr);
   height: 100dvh;
   background: var(--ui-bg);
@@ -450,21 +451,12 @@
   }
 }
 
-/* shortcut: dưới 900px ẩn hẳn thanh trái (chưa có nút mở menu); làm drawer khi cần hỗ trợ mobile. */
-@media (max-width: 900px) {
-  .shell {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .aside {
-    display: none;
-  }
-}
-
 @media (max-width: 640px) {
   .header {
+    gap: 8px;
     padding: 0 12px;
   }
+
 
   .userText,
   .divider {
@@ -502,4 +494,184 @@
 .allCommunities[aria-current='page'] {
   background: var(--ui-chip);
   color: var(--ui-accent);
+}
+
+/* ---------- Thu gọn / mở rộng thanh trái, drawer trên màn hẹp ---------- */
+
+.navToggle {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -6px -6px -6px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: none;
+  color: var(--ui-text-3);
+  cursor: pointer;
+}
+
+.navToggle:hover {
+  background: var(--ui-card);
+  color: var(--ui-text);
+}
+
+.navToggle:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
+.flipped {
+  transform: scaleX(-1);
+}
+
+/* Chỉ hiện ở màn hẹp: nút mở menu, nút đóng drawer, lối tắt tìm kiếm */
+.menuButton,
+.mobileOnly,
+.searchShortcut {
+  display: none;
+}
+
+.menuButton {
+  color: var(--ui-text-2);
+}
+
+.searchShortcut {
+  place-items: center;
+  color: var(--ui-text-2);
+}
+
+.backdrop {
+  display: none;
+}
+
+/* Máy tính: thanh trái thu gọn chỉ còn icon, chữ ẩn về mặt hiển thị nhưng trình đọc màn hình vẫn đọc */
+@media (min-width: 901px) {
+  .shell[data-nav-collapsed='true'] {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+
+  [data-nav-collapsed='true'] .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  [data-nav-collapsed='true'] .section {
+    justify-content: center;
+    padding: 12px 0 6px;
+  }
+
+  [data-nav-collapsed='true'] .navToggle {
+    margin: 0;
+  }
+
+  [data-nav-collapsed='true'] .sectionSpaced {
+    margin: 8px 12px 4px;
+    padding: 0;
+    border-top: 1px solid var(--ui-border-soft);
+  }
+
+  [data-nav-collapsed='true'] .sectionAction,
+  [data-nav-collapsed='true'] .count,
+  [data-nav-collapsed='true'] .tag,
+  [data-nav-collapsed='true'] .subList,
+  [data-nav-collapsed='true'] .hideWhenCollapsed {
+    display: none;
+  }
+
+  [data-nav-collapsed='true'] .link,
+  [data-nav-collapsed='true'] .spaceLink,
+  [data-nav-collapsed='true'] .groupToggle {
+    justify-content: center;
+    gap: 0;
+    padding: 10px 0;
+  }
+
+  [data-nav-collapsed='true'] .active,
+  [data-nav-collapsed='true'] .active:hover {
+    padding-left: 0;
+    border-left: 0;
+    box-shadow: inset 2px 0 0 var(--ui-accent);
+  }
+
+  [data-nav-collapsed='true'] .createBtn {
+    gap: 0;
+    padding: 10px 0;
+  }
+
+  [data-nav-collapsed='true'] .footerLinks {
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0 4px;
+  }
+}
+
+/* Màn hẹp: thanh trái thành drawer trượt từ trái, mở bằng nút ☰ trên header */
+@media (max-width: 900px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .aside {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 40;
+    width: min(288px, 85vw);
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition:
+      transform 0.2s ease,
+      visibility 0.2s;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  }
+
+  .shellDrawerOpen .aside {
+    visibility: visible;
+    transform: none;
+  }
+
+  .backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: rgba(1, 15, 31, 0.55);
+  }
+
+  .menuButton,
+  .mobileOnly {
+    display: grid;
+  }
+
+  .desktopOnly {
+    display: none;
+  }
+
+  .logo {
+    padding: 0 4px;
+  }
+}
+
+/* Rất hẹp: ô tìm kiếm thu thành icon để header không chật */
+@media (max-width: 640px) {
+  .search {
+    display: none;
+  }
+
+  .searchShortcut {
+    display: grid;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell,
+  .aside {
+    transition: none;
+  }
 }
