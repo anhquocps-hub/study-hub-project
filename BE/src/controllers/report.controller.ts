@@ -6,7 +6,7 @@ import { requireUser } from './community.controller.js';
 export class ReportController {
   static async create(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      res.status(201).json(await ReportService.create(requireUser(req).userId, req.body));
+      res.status(201).json(await ReportService.create(requireUser(req), req.body));
     } catch (error) {
       next(error);
     }
