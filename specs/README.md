@@ -22,7 +22,7 @@ specs/
 │   └── tasks.md
 ├── api/
 │   └── openapi.yaml       # hợp đồng API (OpenAPI 3.1), CI lint ở mỗi PR
-└── F05-recruitment-posts/ # một thư mục cho mỗi feature
+└── F05-recruitment-posts/ # một thư mục cho mỗi feature (F04, F05, F07, F09 đã có)
     ├── spec.md
     ├── plan.md            # tạo khi spec đã Approved
     └── tasks.md
@@ -78,12 +78,12 @@ Sửa spec **trước**, qua một PR riêng, rồi mới sửa code. Không s�
 | F01 | Authentication | P1 | Chưa viết (code đã có, viết bù) |
 | F02 | Profile và dữ liệu học thuật | P1 | Chưa viết (code một phần, viết bù) |
 | F03 | Community | P0 | Chưa viết (PR #16 đang mở, viết bù) |
-| F04 | Post, Feed, Comment | P1 | Chưa viết |
-| [F05](F05-recruitment-posts/spec.md) | Find Teammate, Find Project, Find Study Group | P0 | `Review` |
-| [F07](F07-join-request-space/spec.md) | Join Request, Invitation, tự tạo Space | P0 | `Review` |
+| [F04](F04-post-feed-comment/spec.md) | Post, Feed, Comment, Like, Upload | P1 | `Review` (không còn câu hỏi mở) |
+| [F05](F05-recruitment-posts/spec.md) | Find Teammate, Find Project, Find Study Group | P0 | `Review` (không còn câu hỏi mở) |
 | F06 | Search | P0 | Chưa viết |
+| [F07](F07-join-request-space/spec.md) | Join Request, Invitation, tự tạo Space | P0 | `Review` (không còn câu hỏi mở) |
 | F08 | Space, Channel, quản lý thành viên | P1 | Chưa viết |
-| F09 | Realtime Chat | P0 | Chưa viết |
+| [F09](F09-realtime-chat/spec.md) | Realtime Chat | P0 | `Review` (không còn câu hỏi mở) |
 | F10 | Direct Message | P2 | Chưa viết |
 | F11 | Notification | P2 | Chưa viết |
 | F12 | Report và Admin | P2 | Chưa viết |

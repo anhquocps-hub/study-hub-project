@@ -18,7 +18,7 @@ Tài liệu này là luật nền cho mọi spec, plan và PR. Spec của từng
 | Frontend | React 19, TypeScript, Vite, React Router, React Hook Form + Zod, CSS Modules |
 | Backend | Node.js 22, Express 5, TypeScript, Prisma 6, Zod |
 | Database | PostgreSQL |
-| Realtime | WebSocket (thư viện chốt trong spec F09) |
+| Realtime | Socket.IO, chỉ để server đẩy sự kiện; ghi dữ liệu luôn qua REST (spec F09) |
 | Test | Vitest + Testing Library (FE), test chạy bằng `tsx` trên PostgreSQL thật (BE) |
 | CI | GitHub Actions: typecheck, test, build, lint API spec, kiểm tra conflict |
 

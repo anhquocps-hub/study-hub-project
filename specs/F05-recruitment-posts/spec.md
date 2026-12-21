@@ -7,7 +7,7 @@
 | **Người viết** | Trưởng nhóm (bản nháp đầu từ PRD) |
 | **Phụ trách** | BE: BE2 · FE: FE2 · Test: Tester |
 | **Nguồn PRD** | Mục 13, 15, 16, 17, 18, 33, 34, 35, 43 |
-| **Phụ thuộc** | F04 (model Post, feed). F02 (danh sách môn học cho Study Group). Model `Recruitment`, `ProjectRequirement`, `StudyGroupDetail` và `recruitment.policy.ts` trong PR #16 |
+| **Phụ thuộc** | [F04](../F04-post-feed-comment/spec.md) (model Post, feed). F02 (danh sách môn học, bắt buộc theo BR-F05-11). Model `Recruitment`, `ProjectRequirement`, `StudyGroupDetail` và `recruitment.policy.ts` trong PR #16 |
 
 ## 1. Mục tiêu
 
@@ -52,10 +52,13 @@ Cho sinh viên đăng bài tìm người **có cấu trúc**, thay cho bài vi�
 - **BR-F05-07:** Study Group mặc định lấy trường và ngành từ profile của người đăng; người đăng được đổi sang trường hoặc ngành khác (nhóm học liên trường).
 - **BR-F05-08:** Năm học có dạng `YYYY-YYYY`, năm sau lớn hơn năm trước đúng 1 (ví dụ `2026-2027`). Học kỳ là một trong `HK1`, `HK2`, `HE`.
 - **BR-F05-09:** Tech stack và kỹ năng được chuẩn hóa khi lưu: bỏ khoảng trắng thừa, không trùng lặp (so sánh không phân biệt hoa thường), giữ cách viết của lần nhập đầu tiên.
+- **BR-F05-10:** Nhóm học mặc định **theo lớp** (`classBased = true`): bắt buộc giảng viên và mã lớp. Người đăng có thể chọn "Không theo lớp cụ thể" (`classBased = false`), khi đó giảng viên và mã lớp bỏ trống. (Chốt Q-F05-01.)
+- **BR-F05-11:** Môn học của nhóm học được **chọn từ danh sách môn** của ngành đã chọn (F02). Nếu môn chưa có trong danh sách, người đăng nhập tên môn mới; hệ thống tạo môn đó và gắn vào ngành, trừ khi đã có môn trùng tên (so sánh không dấu, không phân biệt hoa thường), khi đó dùng môn sẵn có. (Chốt Q-F05-02.)
+- **BR-F05-12:** Thẻ bài hiện số thành viên **có cộng owner**: "X/Y thành viên", với X = `acceptedCount + 1`, Y = `maxMembers + 1`. Form vẫn hỏi "Cần thêm bao nhiêu bạn?". (Chốt Q-F05-03.)
 
 ## 5. Dữ liệu
 
-Phần chung mọi bài (do F04 định nghĩa đầy đủ): nội dung mô tả `content` (bắt buộc, 1–5000 ký tự), community đăng vào `communityId` (tùy chọn).
+Phần chung mọi bài do [F04](../F04-post-feed-comment/spec.md) định nghĩa: nội dung mô tả `content` (bắt buộc, 10–5000 ký tự), tag, đính kèm, community đăng vào `communityId` (tùy chọn).
 
 ### 5.1. Find Teammate (`FIND_TEAMMATE`)
 
@@ -74,15 +77,16 @@ Phần chung mọi bài (do F04 định nghĩa đầy đủ): nội dung mô t�
 |---|---|---|---|
 | Trường `universityId` | Có | phải tồn tại | Mặc định từ profile |
 | Ngành `majorId` | Không | phải thuộc trường đã chọn | Mặc định từ profile |
-| Môn học `subject` | Có | xem Q-F05-02 | |
+| Môn học `subjectId` hoặc `newSubjectName` | Có, đúng một trong hai | `subjectId` thuộc ngành đã chọn; `newSubjectName` 2–100 ký tự | BR-F05-11 |
 | Năm học `academicYear` | Có | BR-F05-08 | |
 | Học kỳ `semester` | Có | `HK1`, `HK2`, `HE` | |
-| Giảng viên `teacher` | Xem Q-F05-01 | tối đa 100 ký tự | |
-| Lớp `classCode` | Xem Q-F05-01 | tối đa 20 ký tự | Ví dụ: DB01 |
-| Mục tiêu `goal` | Xem Q-F05-01 | tối đa 200 ký tự | Ví dụ: Ôn giữa kỳ |
-| Lịch học `schedule` | Xem Q-F05-01 | tối đa 200 ký tự | Ví dụ: T3 / T5 — 20:00 |
+| Theo lớp cụ thể `classBased` | Có | true / false, mặc định true | BR-F05-10 |
+| Giảng viên `teacher` | Có khi `classBased = true` | 2–100 ký tự | Phải bỏ trống khi `classBased = false` |
+| Lớp `classCode` | Có khi `classBased = true` | 2–20 ký tự | Ví dụ: DB01. Phải bỏ trống khi `classBased = false` |
+| Mục tiêu `goal` | Không | tối đa 200 ký tự | Ví dụ: Ôn giữa kỳ |
+| Lịch học `schedule` | Không | tối đa 200 ký tự | Ví dụ: T3 / T5 — 20:00 |
 | Hình thức `learningMode` | Có | `ONLINE`, `OFFLINE`, `HYBRID` | Mặc định `ONLINE` |
-| Số thành viên cần tuyển `maxMembers` | Có | 1–20, không tính owner | Xem Q-F05-03 |
+| Số thành viên cần tuyển `maxMembers` | Có | 1–20, không tính owner | BR-F05-12 |
 | Mô tả | Có | dùng `content` của bài | |
 
 ### 5.3. Find Project (`FIND_PROJECT`)
@@ -121,6 +125,9 @@ Phần chung mọi bài (do F04 định nghĩa đầy đủ): nội dung mô t�
 - **AC-F05-04:** *Given* user có profile ở HCMUTE, ngành CNTT *When* gửi bài `FIND_STUDY_GROUP` hợp lệ (CSDL, `2026-2027`, `HK1`, giảng viên Nguyễn Văn A, lớp DB01, online, 4 người) *Then* nhận 201 và đọc lại bài thấy đủ các trường đúng như đã gửi.
 - **AC-F05-05:** *Given* bài `FIND_STUDY_GROUP` có `academicYear = "2026-2028"` hoặc `semester = "HK3"` *When* gửi *Then* nhận 400 với lỗi ở đúng trường đó.
 - **AC-F05-06:** *Given* `majorId` không thuộc `universityId` đã chọn *When* gửi *Then* nhận 400 với lỗi ở `majorId`.
+- **AC-F05-06a:** *Given* `classBased = true` và thiếu `teacher` hoặc `classCode` *When* gửi *Then* nhận 400 với lỗi ở trường thiếu. *Given* `classBased = false` và có `classCode` *When* gửi *Then* nhận 400 với lỗi ở `classCode`.
+- **AC-F05-06b:** *Given* ngành CNTT đã có môn "Cơ sở dữ liệu" *When* đăng nhóm học với `newSubjectName = "co so du lieu"` *Then* bài dùng môn "Cơ sở dữ liệu" sẵn có, không tạo môn mới. *Given* môn "Kiểm thử phần mềm" chưa có *When* đăng với `newSubjectName` đó *Then* môn mới được tạo, gắn vào ngành CNTT, và xuất hiện trong danh sách môn của ngành.
+- **AC-F05-06c:** *Given* gửi cả `subjectId` và `newSubjectName`, hoặc không gửi cái nào *When* đăng *Then* nhận 400 với lỗi ở `subjectId`.
 - **AC-F05-07:** *Given* bài `FIND_PROJECT` hợp lệ *When* gửi *Then* nhận 201, bài có `seeking` đầy đủ và `recruitment = null`.
 - **AC-F05-08:** *Given* `techStack = ["React", " react ", "Node"]` *When* tạo bài *Then* lưu thành `["React", "Node"]`.
 - **AC-F05-09:** *Given* chưa đăng nhập *When* gửi tạo bài *Then* nhận 401.
@@ -138,7 +145,8 @@ Phần chung mọi bài (do F04 định nghĩa đầy đủ): nội dung mô t�
 
 **Hiển thị**
 - **AC-F05-17:** *Given* bài `FIND_TEAMMATE` trên feed *Then* thẻ bài hiện theo thứ tự ở design.md mục 8.3: tác giả, trường, thời gian → tên project → mô tả → tech stack, vai trò × số lượng, trình độ, thời lượng → tiến độ "đã có X/Y" → hành động.
-- **AC-F05-18:** *Given* bài `FIND_STUDY_GROUP` *Then* thẻ bài hiện trường, môn, năm học, học kỳ, giảng viên, lớp, lịch, hình thức và tiến độ "đã có X/Y".
+- **AC-F05-18:** *Given* bài `FIND_STUDY_GROUP` *Then* thẻ bài hiện trường, môn, năm học, học kỳ, giảng viên và lớp (hoặc "Không theo lớp"), lịch, hình thức và tiến độ.
+- **AC-F05-18a:** *Given* bài có `maxMembers = 4`, `acceptedCount = 1` *Then* thẻ bài hiện "2/5 thành viên".
 - **AC-F05-19:** *Given* bài `CLOSED` hoặc `FULL` *Then* thẻ bài hiện nhãn trạng thái tương ứng ("Đã đóng" / "Đã đủ người") và người khác không thấy nút xin vào.
 
 ## 8. API
@@ -165,14 +173,21 @@ Endpoint trong [`specs/api/openapi.yaml`](../api/openapi.yaml), tag `F05`:
 
 ## 10. Câu hỏi còn mở
 
-- **Q-F05-01:** PRD mục 17 ghi giảng viên, lớp, mục tiêu, lịch là "Required Information", nhưng model trong PR #16 để tùy chọn. Kịch bản B lại tìm theo giảng viên và lớp. — *Đề xuất:* bắt buộc `teacher` và `classCode` khi nhóm học gắn với một lớp cụ thể, thêm ô "Không theo lớp cụ thể" để bỏ qua hai trường này; `goal` và `schedule` tùy chọn. — *Chặn Approved:* có
-- **Q-F05-02:** Môn học lưu dạng chữ tự do (như PR #16) hay chọn từ danh sách `Subject` của F02? Chữ tự do khiến "CSDL", "Cơ sở dữ liệu" và "Database" thành ba môn khác nhau khi tìm kiếm. — *Đề xuất:* chọn từ danh sách môn của ngành (F02), cho phép nhập môn mới nếu chưa có trong danh sách; F02 phải xong trước Sprint 2. — *Chặn Approved:* có
-- **Q-F05-03:** PRD ghi "Maximum Members: 5" cho nhóm học. Con số này tính cả người đăng hay không? — *Đề xuất:* form hỏi "Cần thêm bao nhiêu bạn?" và lưu đúng số đó (không tính owner, như PR #16); thẻ bài hiện tổng "X/Y thành viên" có cộng owner. — *Chặn Approved:* có
-- **Q-F05-04:** Bài `FIND_PROJECT` cần lưu `skills`, `desiredRole`, `availableTime`, nhưng PR #16 chưa có model cho phần này. — *Đề xuất:* thêm bảng `ProjectSeeking` gắn 1-1 với Post, cùng kiểu với `ProjectRequirement`. — *Chặn Approved:* không (BE chốt trong plan)
-- **Q-F05-05:** Có cho sửa bài tuyển khi đã có thành viên không? — *Đề xuất:* có, trừ việc giảm số chỗ dưới số người đã nhận (BR-F05-06). — *Chặn Approved:* không
+Không còn câu hỏi mở. Các quyết định đã chốt:
+
+| Mã | Câu hỏi | Quyết định |
+|---|---|---|
+| Q-F05-01 | Giảng viên và lớp có bắt buộc không? | Bắt buộc khi nhóm theo lớp; có lựa chọn "Không theo lớp cụ thể" (BR-F05-10). Mục tiêu và lịch tùy chọn |
+| Q-F05-02 | Môn học là chữ tự do hay chọn từ danh sách? | Chọn từ danh sách môn của ngành, cho phép tạo môn mới có chống trùng (BR-F05-11). **F02 phải có Subject trước Sprint 2.** Model `StudyGroupDetail.subject` (chữ) trong PR #16 cần đổi sang `subjectId` |
+| Q-F05-03 | `maxMembers` có tính owner không? | Không tính; thẻ bài hiện tổng có cộng owner (BR-F05-12) |
+| Q-F05-04 | Lưu thông tin Find Project ở đâu? | Bảng `ProjectSeeking` gắn 1-1 với Post, BE chi tiết trong `plan.md` |
+| Q-F05-05 | Sửa bài tuyển khi đã có thành viên? | Được, trừ giảm số chỗ dưới số người đã nhận (BR-F05-06) |
+
+**Ảnh hưởng tới code FE hiện có:** schema bài viết trong `FE/src/features/posts/model/post-schemas.ts` đang lưu thông tin tuyển dạng chữ (`techStack: string`, `roles: string`, `slotsFilled`…) và nhóm học dưới `course`. Khi nối API thật, FE đổi sang cấu trúc trong `openapi.yaml` (`recruitment.project`, `recruitment.studyGroup`, `seeking`).
 
 ## Lịch sử
 
 | Ngày | Thay đổi | Người |
 |---|---|---|
 | 21/12/2026 | Tạo bản nháp từ PRD v1.0 và model của PR #16 | Trưởng nhóm |
+| 21/12/2026 | Chốt Q-F05-01…05 theo đề xuất: thêm BR-F05-10…12, AC-F05-06a…c, AC-F05-18a; nội dung bài tối thiểu 10 ký tự theo F04 | Trưởng nhóm |

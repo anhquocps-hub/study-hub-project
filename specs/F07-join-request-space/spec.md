@@ -86,6 +86,7 @@ Biến "tôi thấy bài và muốn vào" thành "tôi đã là thành viên c�
   - Danh sách yêu cầu của một bài: chỉ owner xem được.
   - Yêu cầu của chính mình: người gửi xem được.
   - `spaceId` trên bài tuyển: chỉ owner và thành viên thấy; người khác nhận `null`.
+- **BR-F07-13:** Người đang bị ban khỏi Space của bài tuyển không gửi được yêu cầu (trả `REJECTED_BEFORE`) và không được mời. Gỡ ban (F08) thì hết chặn.
 
 ## 5. Dữ liệu
 
@@ -135,6 +136,7 @@ Biến "tôi thấy bài và muốn vào" thành "tôi đã là thành viên c�
 - **AC-F07-15:** *Given* C đang có yêu cầu `PENDING` với bài *When* owner mời C *Then* nhận 409, không tạo lời mời.
 - **AC-F07-16:** *Given* lời mời `PENDING` *When* C từ chối, hoặc owner hủy *Then* lời mời thành `DECLINED` hoặc `CANCELLED`, không ai được thêm vào Space; owner mời lại được.
 - **AC-F07-17:** *Given* owner mời chính mình hoặc mời người đã là thành viên *When* gửi *Then* nhận 409.
+- **AC-F07-17a:** *Given* D đang bị ban khỏi Space của bài *When* D gửi yêu cầu, hoặc owner mời D *Then* lần lượt nhận 409 `REJECTED_BEFORE` và 409.
 
 **Quyền xem**
 - **AC-F07-18:** *Given* bài đã có Space *When* người ngoài nhóm xem bài *Then* `recruitment.spaceId = null`; owner và thành viên thấy `spaceId` thật.
@@ -180,13 +182,18 @@ Endpoint trong [`specs/api/openapi.yaml`](../api/openapi.yaml), tag `F07`:
 
 ## 10. Câu hỏi còn mở
 
-- **Q-F07-01:** Khi bài `FULL` hoặc `CLOSED`, các yêu cầu và lời mời `PENDING` xử lý thế nào? PRD không nói. — *Đề xuất:* giữ nguyên và khóa nút chấp nhận (BR-F07-11), để owner mở lại bài thì vẫn còn danh sách. Phương án khác là tự chuyển `REJECTED`, nhưng người xin sẽ không gửi lại được nữa. — *Chặn Approved:* có
-- **Q-F07-02:** Người bị từ chối có bao giờ được gửi lại không? PR #16 đang chặn vĩnh viễn (`REJECTED_BEFORE`). — *Đề xuất:* giữ chặn trong MVP; owner vẫn mời được người đó (BR-F07-06 không chặn). — *Chặn Approved:* không
-- **Q-F07-03:** Khi thành viên rời hoặc bị kick (F08), chỗ có được trả lại để bài tự về `RECRUITING` không? — *Đề xuất:* có, theo BR-F05-04, trừ khi bài đã `CLOSED`. F08 phải gọi chung một hàm cập nhật số chỗ. — *Chặn Approved:* không (thuộc F08, ghi ở đây để không quên)
-- **Q-F07-04:** Người bị ban khỏi Space thì sao? — *Đề xuất:* coi như đã bị từ chối: không gửi yêu cầu lại được (`REJECTED_BEFORE`), owner không mời lại được cho đến khi gỡ ban. — *Chặn Approved:* không
+Không còn câu hỏi mở. Các quyết định đã chốt:
+
+| Mã | Câu hỏi | Quyết định |
+|---|---|---|
+| Q-F07-01 | Bài `FULL` / `CLOSED` thì yêu cầu, lời mời đang chờ xử lý thế nào? | Giữ nguyên, khóa chấp nhận cho đến khi bài mở lại (BR-F07-11) |
+| Q-F07-02 | Người bị từ chối có được gửi lại không? | Không, trong MVP. Owner vẫn mời được người đó |
+| Q-F07-03 | Thành viên rời hoặc bị kick có trả lại chỗ không? | Có, bài tự về `RECRUITING` nếu chưa `CLOSED` (BR-F05-04). F08 dùng chung hàm cập nhật số chỗ với F07 |
+| Q-F07-04 | Người bị ban khỏi Space thì sao? | Không gửi yêu cầu lại được, owner không mời lại được cho đến khi gỡ ban (BR-F07-13) |
 
 ## Lịch sử
 
 | Ngày | Thay đổi | Người |
 |---|---|---|
 | 21/12/2026 | Tạo bản nháp từ PRD v1.0, model và `recruitment.policy.ts` của PR #16 | Trưởng nhóm |
+| 21/12/2026 | Chốt Q-F07-01…04 theo đề xuất: thêm BR-F07-13, AC-F07-17a | Trưởng nhóm |
