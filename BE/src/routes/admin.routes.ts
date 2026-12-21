@@ -22,3 +22,6 @@ adminRouter.patch(
   validateBody(reviewCommunitySchema),
   AdminController.reviewCommunity,
 );
+
+adminRouter.get('/admin/spaces', AdminController.listSpaces);
+adminRouter.post('/admin/spaces/:id/close', AdminController.closeSpace);

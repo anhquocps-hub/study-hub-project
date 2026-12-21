@@ -2,7 +2,8 @@ import { prisma } from '../db/client.js';
 import { NEWEST_FIRST } from '../utils/cursor.js';
 import { BadRequestError, NotFoundError } from '../utils/errors.js';
 import { skipTake, toPaged } from '../utils/pagination.js';
-import type { AdminCommunitiesQuery, ReviewCommunityDto } from '../validations/admin.validation.js';
+import type { AdminCommunitiesQuery, AdminSpacesQuery, ReviewCommunityDto } from '../validations/admin.validation.js';
+import { closeSpace } from './space.service.js';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -19,6 +20,16 @@ const COMMUNITY_SELECT = {
   createdAt: true,
   university: { select: { id: true, name: true } },
   createdBy: PERSON,
+  _count: ACTIVE_MEMBERS,
+} as const;
+const SPACE_SELECT = {
+  id: true,
+  name: true,
+  status: true,
+  closedAt: true,
+  createdAt: true,
+  owner: PERSON,
+  recruitment: { select: { kind: true } },
   _count: ACTIVE_MEMBERS,
 } as const;
 
@@ -65,5 +76,22 @@ export class AdminService {
     if (!community) throw new NotFoundError('Không tìm thấy cộng đồng.');
     if (count === 0) throw new BadRequestError('Cộng đồng này không ở trạng thái chờ duyệt.');
     return withMemberCount(community);
+  }
+
+  static async listSpaces(query: AdminSpacesQuery) {
+    const where = { status: query.status, name: { contains: query.q, mode: 'insensitive' as const } };
+    const [total, rows] = await Promise.all([
+      prisma.space.count({ where }),
+      prisma.space.findMany({ where, select: SPACE_SELECT, orderBy: NEWEST_FIRST, ...skipTake(query) }),
+    ]);
+    return toPaged(rows.map(withMemberCount), total, query);
+  }
+
+  static async closeSpace(id: string) {
+    const closed = await prisma.$transaction((tx) => closeSpace(tx, id));
+    const space = await prisma.space.findUnique({ where: { id }, select: SPACE_SELECT });
+    if (!space) throw new NotFoundError('Không tìm thấy Space.');
+    if (!closed) throw new BadRequestError('Space này đã đóng.');
+    return withMemberCount(space);
   }
 }
