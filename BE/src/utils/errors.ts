@@ -1,12 +1,19 @@
 export class AppError extends Error {
   readonly status: number;
   readonly fieldErrors: Record<string, string>;
+  /** Mã lỗi máy đọc được, ví dụ NOT_RECRUITING (openapi `Error.code`). */
+  code?: string;
 
   constructor(status: number, message: string, fieldErrors: Record<string, string> = {}) {
     super(message);
     this.name = 'AppError';
     this.status = status;
     this.fieldErrors = fieldErrors;
+  }
+
+  withCode(code: string): this {
+    this.code = code;
+    return this;
   }
 }
 
@@ -42,5 +49,12 @@ export class ConflictError extends AppError {
   constructor(message: string, fieldErrors: Record<string, string> = {}) {
     super(409, message, fieldErrors);
     this.name = 'ConflictError';
+  }
+}
+
+export class TooManyRequestsError extends AppError {
+  constructor(message = 'Bạn thao tác quá nhanh, thử lại sau giây lát.') {
+    super(429, message);
+    this.name = 'TooManyRequestsError';
   }
 }

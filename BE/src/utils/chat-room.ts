@@ -8,6 +8,9 @@ interface ChatRoomInput {
   channels: { id: string; name: string }[];
   memberCount: number;
   members: { user: { id: string; fullName: string; profile: { avatarUrl: string | null } | null } }[];
+  /** F09: vai trò người xem (null = chưa tham gia) và có gửi tin được không (BR-F09-02). */
+  viewerRole: 'OWNER' | 'MODERATOR' | 'MEMBER' | null;
+  canPost: boolean;
 }
 
 /** Đúng shape chatRoomSchema của FE. Tin ghim và tin chưa đọc thuộc Chat API nên tạm để trống. */

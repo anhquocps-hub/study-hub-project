@@ -6,9 +6,10 @@
  *   được sau khi F5 và đăng xuất. Tài khoản mẫu luôn dùng mật khẩu demo1234.
  * - Muốn về dữ liệu ban đầu: đóng tab hoặc xóa Session Storage trong DevTools.
  */
-import type { Major, University } from '../features/academic';
+import type { Major, Subject, University } from '../features/academic';
 import type { User } from '../features/auth';
 import type { Profile } from '../features/profiles';
+import { MOCK_DIRECTORY_ACCOUNTS } from './mock-directory';
 
 const DB_KEY = 'unispace-mock-db';
 const SESSION_KEY = 'unispace-mock-session';
@@ -43,16 +44,57 @@ export const MOCK_MAJORS: Record<string, Major[]> = {
   ],
 };
 
-interface StoredAccount {
+const IT_SUBJECTS: Subject[] = [
+  { id: 'it204', code: 'IT204', name: 'Cơ sở dữ liệu', credits: 3 },
+  { id: 'se302', code: 'SE302', name: 'Lập trình Web nâng cao', credits: 3 },
+  { id: 'dsa201', code: 'DSA201', name: 'Cấu trúc dữ liệu & Giải thuật', credits: 4 },
+  { id: 'se402', code: 'SE402', name: 'Công nghệ phần mềm nâng cao', credits: 3 },
+  { id: 'os203', code: 'OS203', name: 'Hệ điều hành', credits: 3 },
+  { id: 'nt106', code: 'NT106', name: 'Mạng máy tính', credits: 3 },
+  { id: 'oop101', code: 'OOP101', name: 'Lập trình hướng đối tượng', credits: 4 },
+  { id: 'ma201', code: 'MA201', name: 'Xác suất thống kê', credits: 3 },
+  { id: 'ai301', code: 'AI301', name: 'Trí tuệ nhân tạo', credits: 3 },
+  { id: 'se347', code: 'SE347', name: 'Công nghệ Web và ứng dụng', credits: 3 },
+];
+
+const BUSINESS_SUBJECTS: Subject[] = [
+  { id: 'mkt201', code: 'MKT201', name: 'Marketing căn bản', credits: 3 },
+  { id: 'eco101', code: 'ECO101', name: 'Kinh tế vi mô', credits: 3 },
+  { id: 'fin202', code: 'FIN202', name: 'Tài chính doanh nghiệp', credits: 3 },
+  { id: 'mgt101', code: 'MGT101', name: 'Quản trị học', credits: 3 },
+];
+
+/** Môn học theo ngành (mã ngành → danh sách môn). Mọi trường dùng chung danh sách mẫu này. */
+export const MOCK_SUBJECTS: Record<string, Subject[]> = {
+  se: IT_SUBJECTS,
+  cs: IT_SUBJECTS,
+  is: IT_SUBJECTS,
+  ai: IT_SUBJECTS,
+  ns: IT_SUBJECTS,
+  ba: BUSINESS_SUBJECTS,
+  mkt: BUSINESS_SUBJECTS,
+  fin: BUSINESS_SUBJECTS,
+};
+
+export interface StoredAccount {
   email: string;
   role: User['role'];
+  /** Trạng thái giống BE: BANNED thì không đăng nhập được. */
+  status: 'ACTIVE' | 'BANNED';
+  /** Ngày tạo tài khoản (ISO). */
+  createdAt: string;
   profile: Profile;
 }
 
-const SEED: StoredAccount[] = [
+const DEFAULT_CREATED_AT = '2024-09-01T00:00:00.000Z';
+
+/** Tài khoản đăng nhập được (mật khẩu demo1234). */
+const LOGIN_SEED: StoredAccount[] = [
   {
     email: 'demo@unispace.vn',
     role: 'USER',
+    status: 'ACTIVE',
+    createdAt: '2024-09-05T02:30:00.000Z',
     profile: {
       userId: 'u-demo',
       fullName: 'Sinh viên Demo',
@@ -76,6 +118,8 @@ const SEED: StoredAccount[] = [
   {
     email: 'yennhi@unispace.vn',
     role: 'USER',
+    status: 'ACTIVE',
+    createdAt: '2024-09-12T08:10:00.000Z',
     profile: {
       userId: 'u-khac',
       fullName: 'Lê Hoàng Yến Nhi',
@@ -94,15 +138,44 @@ const SEED: StoredAccount[] = [
       projects: [],
     },
   },
+  {
+    email: 'admin@unispace.vn',
+    role: 'ADMIN',
+    status: 'ACTIVE',
+    createdAt: '2024-08-01T00:00:00.000Z',
+    profile: {
+      userId: 'u-admin',
+      fullName: 'Quản trị viên UniSpace',
+      avatarUrl: null,
+      studentId: null,
+      university: { id: 'hcmute', name: 'ĐH Sư phạm Kỹ thuật TP.HCM (HCMUTE)' },
+      major: { id: 'se', name: 'Kỹ thuật phần mềm' },
+      cohort: null,
+      bio: '',
+      skills: [],
+      interests: [],
+      links: { github: null, linkedin: null, portfolio: null },
+      projects: [],
+    },
+  },
 ];
 
+const SEED: StoredAccount[] = [...LOGIN_SEED, ...MOCK_DIRECTORY_ACCOUNTS];
+
 // Mật khẩu: chỉ trong bộ nhớ (xem ghi chú đầu file)
-const passwords = new Map<string, string>(SEED.map((account) => [account.profile.userId, MOCK_DEMO_PASSWORD]));
+const passwords = new Map<string, string>(LOGIN_SEED.map((account) => [account.profile.userId, MOCK_DEMO_PASSWORD]));
 
 function load(): StoredAccount[] {
   try {
     const raw = sessionStorage.getItem(DB_KEY);
-    if (raw) return JSON.parse(raw) as StoredAccount[];
+    if (raw) {
+      // Dữ liệu lưu từ phiên bản cũ có thể thiếu status/createdAt: điền mặc định.
+      return (JSON.parse(raw) as Partial<StoredAccount>[]).map((account) => ({
+        ...account,
+        status: account.status ?? 'ACTIVE',
+        createdAt: account.createdAt ?? DEFAULT_CREATED_AT,
+      })) as StoredAccount[];
+    }
   } catch {
     // dữ liệu hỏng: dùng lại dữ liệu mẫu
   }
@@ -145,11 +218,64 @@ export const mockDb = {
 
   createAccount(input: { email: string; password: string; profile: Profile }): User {
     const accounts = load();
-    const account: StoredAccount = { email: input.email, role: 'USER', profile: input.profile };
+    const account: StoredAccount = {
+      email: input.email,
+      role: 'USER',
+      status: 'ACTIVE',
+      createdAt: new Date().toISOString(),
+      profile: input.profile,
+    };
     accounts.push(account);
     save(accounts);
     passwords.set(input.profile.userId, input.password);
     return toUser(account);
+  },
+
+  /**
+   * Đảm bảo có tài khoản mock cho một người dùng đến từ BE thật (khi auth gọi API thật nhưng bảng tin/chat
+   * vẫn mock). Tài khoản này không có mật khẩu mock.
+   */
+  ensureAccount(user: User) {
+    const accounts = load();
+    if (accounts.some((item) => item.profile.userId === user.id)) return;
+    accounts.push({
+      email: user.email,
+      role: user.role,
+      status: 'ACTIVE',
+      createdAt: new Date().toISOString(),
+      profile: {
+        userId: user.id,
+        fullName: user.fullName,
+        avatarUrl: null,
+        studentId: null,
+        university: null,
+        major: null,
+        cohort: null,
+        bio: '',
+        skills: [],
+        interests: [],
+        links: { github: null, linkedin: null, portfolio: null },
+        projects: [],
+      },
+    });
+    save(accounts);
+  },
+
+  listAccounts(): StoredAccount[] {
+    return load();
+  },
+
+  getAccount(userId: string): StoredAccount | null {
+    return load().find((item) => item.profile.userId === userId) ?? null;
+  },
+
+  updateAccount(userId: string, patch: Partial<Pick<StoredAccount, 'role' | 'status'>>): StoredAccount | null {
+    const accounts = load();
+    const account = accounts.find((item) => item.profile.userId === userId);
+    if (!account) return null;
+    Object.assign(account, patch);
+    save(accounts);
+    return account;
   },
 
   getProfile(userId: string): Profile | null {

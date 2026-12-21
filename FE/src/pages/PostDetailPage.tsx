@@ -9,7 +9,7 @@ export function PostDetailPage() {
   const { postId = '' } = useParams();
   const navigate = useNavigate();
   const { viewer, composerAuthor } = useViewer();
-  const { state, retry, post, update, remove, toggleLike, adjustCommentCount } = usePost(postId);
+  const { state, retry, post, update, remove, toggleLike, setRecruitmentStatus, patchRecruitment, adjustCommentCount } = usePost(postId);
   const [isEditing, setIsEditing] = useState(false);
 
   const handleDelete = async () => {
@@ -52,6 +52,8 @@ export function PostDetailPage() {
             onEdit={() => setIsEditing(true)}
             onDelete={handleDelete}
             onToggleLike={toggleLike}
+            onRecruitmentAction={(_, action) => setRecruitmentStatus(action)}
+            onRecruitmentChange={(_, recruitment) => patchRecruitment(recruitment)}
             onCommentCountChange={(_, delta) => adjustCommentCount(delta)}
           />
       )}

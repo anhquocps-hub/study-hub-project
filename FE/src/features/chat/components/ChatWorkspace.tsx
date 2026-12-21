@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type UIEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import iconCalendar from '../../../assets/figma/com-calendar.svg';
 import iconChevron from '../../../assets/figma/chat-chevron.svg';
@@ -26,8 +26,9 @@ import iconComPin from '../../../assets/figma/com-pin.svg';
 import iconRules from '../../../assets/figma/com-rules.svg';
 import iconComSettings from '../../../assets/figma/com-settings.svg';
 import iconSyllabus from '../../../assets/figma/com-syllabus.svg';
-import { Avatar, ErrorState, Skeleton } from '../../../shared/ui';
-import { useChannelMessages } from '../hooks/useChat';
+import { useAuth } from '../../auth';
+import { Avatar, ButtonLink, ErrorState, Skeleton } from '../../../shared/ui';
+import { useChannelMessages, type ChatMessage } from '../hooks/useChat';
 import type { Channel, ChannelIcon, ChatRoom } from '../model/chat-schemas';
 import { ChatComposer } from './ChatComposer';
 import { MessageItem } from './MessageItem';
@@ -81,8 +82,34 @@ function ChannelLink({ channel, active, kind, onSelect }: { channel: Channel; ac
   );
 }
 
-function Sidebar({ room, activeId, onSelect }: { room: ChatRoom; activeId: string; onSelect: (id: string) => void }) {
+interface SidebarProps {
+  room: ChatRoom;
+  activeId: string;
+  onSelect: (id: string) => void;
+  settingsMenu?: ReactNode;
+}
+
+function Sidebar({ room, activeId, onSelect, settingsMenu }: SidebarProps) {
   const isCommunity = room.kind === 'COMMUNITY';
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLSpanElement>(null);
+
+  // Đóng menu khi bấm ra ngoài hoặc nhấn Esc
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
   return (
     <aside className={styles.sidebar} aria-label={`Kênh của ${room.name}`}>
       <div className={styles.roomHead}>
@@ -91,9 +118,18 @@ function Sidebar({ room, activeId, onSelect }: { room: ChatRoom; activeId: strin
             <h2 className={styles.roomName}>{room.name}</h2>
             <span className={`${styles.badge} ${styles.roomBadge} ${styles[room.badge.tone]}`}>{room.badge.text}</span>
           </div>
-          <button type="button" className={styles.iconBtn} aria-label="Cài đặt">
-            <img src={isCommunity ? iconComSettings : iconSettings} alt="" />
-          </button>
+          <span className={styles.settingsWrap} ref={menuRef}>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              aria-label="Cài đặt"
+              aria-expanded={settingsMenu ? menuOpen : undefined}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <img src={isCommunity ? iconComSettings : iconSettings} alt="" />
+            </button>
+            {settingsMenu && menuOpen && <div className={styles.settingsMenu}>{settingsMenu}</div>}
+          </span>
         </div>
         <p className={styles.roomSubtitle}>{room.subtitle}</p>
         {isCommunity && (
@@ -143,36 +179,112 @@ function MemberStack({ room }: { room: ChatRoom }) {
 
 interface ChatWorkspaceProps {
   room: ChatRoom;
+  /** Thay ô soạn tin, ví dụ thanh mời tham gia khi người xem chưa là thành viên. */
+  composer?: ReactNode;
+  /** Nội dung menu mở từ nút bánh răng, ví dụ nút Rời cộng đồng. */
+  settingsMenu?: ReactNode;
 }
 
+const REVOKED_TEXT: Record<string, string> = {
+  KICKED: 'Bạn đã bị mời ra khỏi nhóm này.',
+  BANNED: 'Bạn đã bị chặn khỏi nhóm này.',
+  LEFT: 'Bạn đã rời nhóm này.',
+  CHANNEL_DELETED: 'Kênh này đã bị xóa.',
+};
+
+/** Còn cách đáy bao nhiêu px thì coi như đang ở cuối (tự cuộn khi có tin mới). */
+const NEAR_BOTTOM = 80;
+/** Cuộn lên gần đỉnh bao nhiêu px thì tải tin cũ hơn. */
+const NEAR_TOP = 60;
+
 /** Màn hình chat dùng chung cho Không gian nhóm (SPACE) và Cộng đồng môn học (COMMUNITY). */
-export function ChatWorkspace({ room }: ChatWorkspaceProps) {
+export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspaceProps) {
   const isCommunity = room.kind === 'COMMUNITY';
   const allChannels = useMemo(() => room.channelGroups.flatMap((group) => group.channels), [room]);
   const [searchParams, setSearchParams] = useSearchParams();
   const channel = allChannels.find((item) => item.id === searchParams.get('channel')) ?? allChannels[0];
-  const { state, retry, messages, typingUsers, send } = useChannelMessages(channel.id);
+  const { user } = useAuth();
+  const viewer = useMemo(
+    () => (user ? { id: user.id, fullName: user.fullName, avatarUrl: null, role: room.viewerRole } : null),
+    [user, room.viewerRole],
+  );
+  const chat = useChannelMessages(channel.id, viewer);
   const [query, setQuery] = useState('');
   const [showPinned, setShowPinned] = useState(true);
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [newCount, setNewCount] = useState(0);
   const streamRef = useRef<HTMLDivElement>(null);
+  const atBottom = useRef(true);
+  const prepend = useRef<{ height: number; top: number } | null>(null);
+  const lastId = useRef<string | null>(null);
 
   const visible = query.trim()
-    ? messages.filter((message) => message.content.toLowerCase().includes(query.trim().toLowerCase()))
-    : messages;
+    ? chat.items.filter((message) => message.content.toLowerCase().includes(query.trim().toLowerCase()))
+    : chat.items;
+  const canDeleteOthers = room.viewerRole === 'OWNER' || room.viewerRole === 'MODERATOR';
+
+  const scrollToBottom = useCallback(() => {
+    const stream = streamRef.current;
+    if (stream) stream.scrollTop = stream.scrollHeight;
+    atBottom.current = true;
+    setNewCount(0);
+  }, []);
+
+  // Giữ vị trí khi chèn tin cũ lên đầu; tin mới ở cuối thì tự cuộn nếu đang ở đáy hoặc là tin mình gửi.
+  useLayoutEffect(() => {
+    const stream = streamRef.current;
+    if (!stream) return;
+    if (prepend.current) {
+      stream.scrollTop = stream.scrollHeight - prepend.current.height + prepend.current.top;
+      prepend.current = null;
+      return;
+    }
+    const last = chat.items[chat.items.length - 1];
+    const lastKey = last ? last.id : null;
+    if (lastKey === lastId.current) return;
+    const isNewTail = lastId.current !== null;
+    lastId.current = lastKey;
+    if (!isNewTail || atBottom.current || last?.author.id === viewer?.id) scrollToBottom();
+    else setNewCount((count) => count + 1);
+  }, [chat.items, viewer?.id, scrollToBottom]);
 
   useEffect(() => {
+    lastId.current = null;
+    atBottom.current = true;
+    setNewCount(0);
+    setReplyTo(null);
+  }, [channel.id]);
+
+  const loadOlder = () => {
     const stream = streamRef.current;
-    if (stream) stream.scrollTop = stream.scrollHeight; // luôn cuộn tới tin mới nhất
-  }, [visible.length, typingUsers.length, channel.id]);
+    if (!stream || !chat.hasOlder || chat.isLoadingOlder) return;
+    prepend.current = { height: stream.scrollHeight, top: stream.scrollTop };
+    void chat.loadOlder().catch(() => {
+      prepend.current = null;
+    });
+  };
+
+  const onScroll = (event: UIEvent<HTMLDivElement>) => {
+    const el = event.currentTarget;
+    atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM;
+    if (atBottom.current) setNewCount(0);
+    if (el.scrollTop < NEAR_TOP) loadOlder();
+  };
 
   const selectChannel = (id: string) => {
     setQuery('');
     setSearchParams({ channel: id }, { replace: true });
   };
 
+  const readOnlyBar = (
+    <div className={styles.readOnlyBar} role="note">
+      {isCommunity ? 'Bạn đang xem trước cộng đồng này, tham gia để nhắn tin.' : 'Nhóm đã đóng: bạn chỉ xem được tin nhắn.'}
+    </div>
+  );
+
   return (
     <div className={`${styles.root} ${isCommunity ? styles.community : styles.space}`}>
-      <Sidebar room={room} activeId={channel.id} onSelect={selectChannel} />
+      <Sidebar room={room} activeId={channel.id} onSelect={selectChannel} settingsMenu={settingsMenu} />
 
       <section className={styles.main} aria-label={`Kênh #${channel.name}`}>
         <header className={styles.topBar}>
@@ -208,7 +320,7 @@ export function ChatWorkspace({ room }: ChatWorkspaceProps) {
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder={isCommunity ? 'Tìm kiếm tin nhắn, tài liệu...' : 'Tìm kiếm tin nhắn...'}
+                placeholder="Tìm trong các tin đã tải..."
                 aria-label="Tìm kiếm tin nhắn"
               />
             </label>
@@ -221,6 +333,12 @@ export function ChatWorkspace({ room }: ChatWorkspaceProps) {
             </span>
           </div>
         </header>
+
+        {chat.connection === 'reconnecting' && !chat.revoked && (
+          <div className={styles.connectionBanner} role="status">
+            Đang kết nối lại…
+          </div>
+        )}
 
         {isCommunity && room.pinned && showPinned && (
           <div className={styles.pinned}>
@@ -238,71 +356,106 @@ export function ChatWorkspace({ room }: ChatWorkspaceProps) {
           </div>
         )}
 
-        <div className={styles.stream} ref={streamRef} aria-live="polite">
-          {isCommunity && (
-            <div className={styles.welcome}>
-              <span className={styles.welcomeIcon}>
-                <img src={iconDatabase} alt="" />
-              </span>
-              <h2 className={styles.welcomeTitle}>
-                Chào mừng đến với <span>#{channel.name}</span>!
-              </h2>
-              <p className={styles.welcomeText}>{room.description}</p>
-              {room.highlights.length > 0 && (
-                <div className={styles.highlights}>
-                  {room.highlights.map((item) => (
-                    <span key={item.icon} className={styles.highlight}>
-                      <img src={HIGHLIGHT_ICONS[item.icon]} alt="" />
-                      {item.text}
-                    </span>
-                  ))}
+        {chat.revoked ? (
+          <div className={styles.stream}>
+            <ErrorState
+              title="Không còn quyền xem kênh"
+              message={REVOKED_TEXT[chat.revoked] ?? 'Bạn không còn quyền xem kênh này.'}
+              action={
+                <ButtonLink to="/" variant="secondary">
+                  Về bảng tin
+                </ButtonLink>
+              }
+            />
+          </div>
+        ) : (
+          <div className={styles.streamWrap}>
+            <div className={styles.stream} ref={streamRef} onScroll={onScroll} aria-live="polite">
+              {isCommunity && !chat.hasOlder && (
+                <div className={styles.welcome}>
+                  <span className={styles.welcomeIcon}>
+                    <img src={iconDatabase} alt="" />
+                  </span>
+                  <h2 className={styles.welcomeTitle}>
+                    Chào mừng đến với <span>#{channel.name}</span>!
+                  </h2>
+                  <p className={styles.welcomeText}>{room.description}</p>
+                  {room.highlights.length > 0 && (
+                    <div className={styles.highlights}>
+                      {room.highlights.map((item) => (
+                        <span key={item.icon} className={styles.highlight}>
+                          <img src={HIGHLIGHT_ICONS[item.icon]} alt="" />
+                          {item.text}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
-          )}
 
-          {state.status === 'loading' && (
-            <div className={styles.loading} role="status" aria-label="Đang tải tin nhắn">
-              <Skeleton height="64px" />
-              <Skeleton height="64px" />
-            </div>
-          )}
-          {state.status === 'error' && (
-            <ErrorState title="Không tải được tin nhắn" message={state.message} onRetry={retry} />
-          )}
-          {state.status === 'success' && (
-            <>
-              {visible.length > 0 && (
-                <div className={styles.dateSep}>
-                  <span>{isCommunity ? `Hôm nay - ${new Date().toLocaleDateString('vi-VN', { day: '2-digit', month: 'long', year: 'numeric' })}` : 'Hôm nay'}</span>
+              {chat.load.status === 'loading' && (
+                <div className={styles.loading} role="status" aria-label="Đang tải tin nhắn">
+                  <Skeleton height="64px" />
+                  <Skeleton height="64px" />
                 </div>
               )}
-              {visible.map((message) => (
-                <MessageItem key={message.id} message={message} kind={room.kind} />
-              ))}
-              {visible.length === 0 && (
-                <p className={styles.empty}>
-                  {query ? 'Không có tin nhắn nào khớp từ khóa.' : 'Chưa có tin nhắn nào. Hãy mở đầu cuộc trò chuyện!'}
-                </p>
+              {chat.load.status === 'error' && (
+                <ErrorState title="Không tải được tin nhắn" message={chat.load.message} onRetry={chat.retryLoad} />
               )}
-            </>
-          )}
-
-          {typingUsers.length > 0 && (
-            <div className={styles.typing}>
-              <span className={styles.typingDots} aria-hidden="true">
-                <i />
-                <i />
-                <i />
-              </span>
-              <span>
-                <strong>{typingUsers.join(', ')}</strong> đang nhập câu trả lời...
-              </span>
+              {chat.load.status === 'ready' && (
+                <>
+                  {chat.hasOlder && (
+                    <button type="button" className={styles.loadOlder} onClick={loadOlder} disabled={chat.isLoadingOlder}>
+                      {chat.isLoadingOlder ? 'Đang tải tin cũ…' : 'Tải tin cũ hơn'}
+                    </button>
+                  )}
+                  {visible.map((message) => {
+                    const isMine = message.author.id === viewer?.id;
+                    return (
+                      <MessageItem
+                        key={message.clientId && message.status !== 'sent' ? message.clientId : message.id}
+                        message={message}
+                        kind={room.kind}
+                        canReply={room.canPost}
+                        canEdit={room.canPost && isMine}
+                        canDelete={room.canPost && (isMine || canDeleteOthers)}
+                        onReply={setReplyTo}
+                        onEdit={chat.edit}
+                        onDelete={chat.remove}
+                        onRetry={chat.retrySend}
+                        onDiscard={chat.discard}
+                      />
+                    );
+                  })}
+                  {visible.length === 0 && (
+                    <p className={styles.empty}>
+                      {query ? 'Không có tin nhắn nào khớp từ khóa.' : 'Chưa có tin nhắn nào. Hãy mở đầu cuộc trò chuyện!'}
+                    </p>
+                  )}
+                </>
+              )}
             </div>
-          )}
-        </div>
+            {newCount > 0 && (
+              <button type="button" className={styles.newMessages} onClick={scrollToBottom}>
+                {newCount} tin mới ↓
+              </button>
+            )}
+          </div>
+        )}
 
-        <ChatComposer kind={room.kind} channelName={channel.name} onSend={send} />
+        {!chat.revoked &&
+          (composer ??
+            (room.canPost ? (
+              <ChatComposer
+                kind={room.kind}
+                channelName={channel.name}
+                replyTo={replyTo}
+                onCancelReply={() => setReplyTo(null)}
+                onSend={chat.send}
+              />
+            ) : (
+              readOnlyBar
+            )))}
       </section>
     </div>
   );

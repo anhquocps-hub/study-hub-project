@@ -23,45 +23,95 @@ enum ResetTokenType {
 }
 
 model University {
-  id     String  @id
-  name   String
-  majors Major[]
-  users  User[]
+  id          String             @id
+  name        String
+  majors      Major[]
+  users       User[]
   communities Community[]
   studyGroups StudyGroupDetail[]
+  subjects    Subject[]
 
   @@map("universities")
 }
 
 model Major {
-  id           String     @id
+  id           String             @id
   name         String
-  universityId String     @map("university_id")
-  university   University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  universityId String             @map("university_id")
+  university   University         @relation(fields: [universityId], references: [id], onDelete: Cascade)
   profiles     Profile[]
-  studyGroups StudyGroupDetail[]
+  studyGroups  StudyGroupDetail[]
+  subjects     MajorSubject[]
 
   @@index([universityId])
   @@map("majors")
 }
 
-model User {
-  id               String               @id @default(uuid())
-  email            String               @unique
-  passwordHash     String               @map("password_hash")
-  fullName         String               @map("full_name")
-  studentId        String?              @map("student_id")
-  universityId     String?              @map("university_id")
-  university       University?          @relation(fields: [universityId], references: [id], onDelete: SetNull)
-  role             Role                 @default(USER)
-  status           UserStatus           @default(ACTIVE)
-  profileCompleted Boolean              @default(false) @map("profile_completed")
-  createdAt        DateTime             @default(now()) @map("created_at")
-  updatedAt        DateTime             @updatedAt @map("updated_at")
+/// Môn học thuộc một trường; gắn vào các ngành qua MajorSubject.
+model Subject {
+  id           String     @id @default(uuid())
+  universityId String     @map("university_id")
+  university   University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  /// Mã học phần, ví dụ "IT204". Môn do người dùng tạo (F05 BR-11) có thể chưa có mã.
+  code         String?
+  name         String
+  /// Tên bỏ dấu, chữ thường (nameKey) để chống trùng trong cùng trường.
+  nameKey      String     @map("name_key")
+  credits      Int?
+  createdAt    DateTime   @default(now()) @map("created_at")
 
-  profile          Profile?
-  refreshTokens    RefreshToken[]
-  passwordResets   PasswordResetToken[]
+  majors      MajorSubject[]
+  learners    UserSubject[]
+  studyGroups StudyGroupDetail[]
+
+  @@unique([universityId, nameKey])
+  @@map("subjects")
+}
+
+model MajorSubject {
+  majorId   String  @map("major_id")
+  major     Major   @relation(fields: [majorId], references: [id], onDelete: Cascade)
+  subjectId String  @map("subject_id")
+  subject   Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@id([majorId, subjectId])
+  @@index([subjectId])
+  @@map("major_subjects")
+}
+
+/// Môn người dùng đang học (bước onboarding), dùng cho bảng tin và nhóm học.
+model UserSubject {
+  userId    String  @map("user_id")
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subjectId String  @map("subject_id")
+  subject   Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@id([userId, subjectId])
+  @@index([subjectId])
+  @@map("user_subjects")
+}
+
+model User {
+  id               String      @id @default(uuid())
+  email            String      @unique
+  passwordHash     String      @map("password_hash")
+  fullName         String      @map("full_name")
+  studentId        String?     @map("student_id")
+  universityId     String?     @map("university_id")
+  university       University? @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  role             Role        @default(USER)
+  status           UserStatus  @default(ACTIVE)
+  profileCompleted Boolean     @default(false) @map("profile_completed")
+  /// F06: tên, trường, ngành, kỹ năng, giới thiệu, đã bỏ dấu và viết thường (search-index.ts).
+  searchText       String      @default("") @map("search_text")
+  /// F06: khóa lọc chính xác, ví dụ "skill:react", "level:ADVANCED" (search-index.ts).
+  facets           String[]    @default([])
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
+
+  profile        Profile?
+  refreshTokens  RefreshToken[]
+  passwordResets PasswordResetToken[]
 
   createdCommunities   Community[]       @relation("CommunityCreator")
   communityMemberships CommunityMember[]
@@ -72,12 +122,16 @@ model User {
   sentInvitations      Invitation[]      @relation("InvitationInviter")
   receivedInvitations  Invitation[]      @relation("InvitationInvitee")
   reports              Report[]          @relation("ReportReporter")
-
+  subjects             UserSubject[]
+  posts                Post[]            @relation("PostAuthor")
+  postLikes            PostLike[]
+  comments             Comment[]         @relation("CommentAuthor")
+  uploads              Upload[]          @relation("UploadOwner")
+  postMentions         PostMention[]
+  messages             Message[]         @relation("MessageAuthor")
 
   @@index([universityId])
   @@map("users")
-
-
 }
 
 model Profile {
@@ -177,6 +231,18 @@ enum RecruitmentStatus {
   CLOSED
 }
 
+enum SkillLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum Semester {
+  HK1
+  HK2
+  HE
+}
+
 enum LearningMode {
   ONLINE
   OFFLINE
@@ -219,7 +285,6 @@ enum ReportStatus {
   REJECTED
 }
 
-
 model Community {
   id           String              @id @default(uuid())
   slug         String              @unique
@@ -233,12 +298,15 @@ model Community {
   subjectCode  String?             @map("subject_code")
   avatarUrl    String?             @map("avatar_url")
   createdById  String              @map("created_by_id")
+  /// F06: tên, mô tả, mã môn, trường, đã bỏ dấu và viết thường.
+  searchText   String              @default("") @map("search_text")
   createdBy    User                @relation("CommunityCreator", fields: [createdById], references: [id])
   createdAt    DateTime            @default(now()) @map("created_at")
   updatedAt    DateTime            @updatedAt @map("updated_at")
 
   members  CommunityMember[]
   channels Channel[]
+  posts    Post[]
 
   @@index([type, universityId])
   @@index([status])
@@ -307,6 +375,8 @@ model Channel {
   createdById String?    @map("created_by_id")
   createdAt   DateTime   @default(now()) @map("created_at")
 
+  messages Message[]
+
   @@unique([spaceId, name])
   @@unique([communityId, name])
   @@map("channels")
@@ -314,8 +384,9 @@ model Channel {
 
 model Recruitment {
   id         String            @id @default(uuid())
-  /// Nối @relation tới Post ở Task 4.0 khi model Post đã có trên dev.
+  /// Mỗi bài tuyển (FIND_TEAMMATE, FIND_STUDY_GROUP) có đúng một bản ghi tuyển (BR-F05-01).
   postId     String            @unique @map("post_id")
+  post       Post              @relation(fields: [postId], references: [id], onDelete: Cascade)
   ownerId    String            @map("owner_id")
   owner      User              @relation("RecruitmentOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   kind       RecruitmentKind
@@ -336,13 +407,13 @@ model Recruitment {
 }
 
 model ProjectRequirement {
-  recruitmentId String      @id @map("recruitment_id")
-  recruitment   Recruitment @relation(fields: [recruitmentId], references: [id], onDelete: Cascade)
-  projectName   String      @map("project_name")
-  techStack     String[]    @map("tech_stack")
+  recruitmentId String       @id @map("recruitment_id")
+  recruitment   Recruitment  @relation(fields: [recruitmentId], references: [id], onDelete: Cascade)
+  projectName   String       @map("project_name")
+  techStack     String[]     @map("tech_stack")
   /// [{ role: "Frontend", count: 1 }]
-  roles         Json        @default("[]")
-  level         String?
+  roles         Json         @default("[]")
+  levels        SkillLevel[] @default([])
   duration      String?
 
   @@map("project_requirements")
@@ -355,17 +426,21 @@ model StudyGroupDetail {
   university    University?  @relation(fields: [universityId], references: [id], onDelete: SetNull)
   majorId       String?      @map("major_id")
   major         Major?       @relation(fields: [majorId], references: [id], onDelete: SetNull)
-  /// Chưa có bảng Subject (chưa ai nhận) nên tạm lưu text.
-  subject       String
+  subjectId     String       @map("subject_id")
+  subject       Subject      @relation(fields: [subjectId], references: [id])
   academicYear  String       @map("academic_year")
-  semester      String
+  semester      Semester
+  /// Nhóm theo một lớp cụ thể: bắt buộc giảng viên và mã lớp (BR-F05-10).
+  classBased    Boolean      @default(true) @map("class_based")
   teacher       String?
+  /// Tên giảng viên bỏ dấu, chữ thường, để lọc "nguyen van a" ra "Nguyễn Văn A" (F06).
+  teacherKey    String?      @map("teacher_key")
   classCode     String?      @map("class_code")
   goal          String?
   schedule      String?
   learningMode  LearningMode @default(ONLINE) @map("learning_mode")
 
-  @@index([subject, academicYear, semester])
+  @@index([subjectId, academicYear, semester])
   @@index([universityId])
   @@map("study_group_details")
 }
@@ -425,4 +500,170 @@ model Report {
   @@index([status, createdAt])
   @@index([targetType, targetId])
   @@map("reports")
+}
+
+// ---------- F04: bài viết, bình luận, like, upload ----------
+
+enum PostType {
+  GENERAL
+  QUESTION
+  FIND_TEAMMATE
+  FIND_PROJECT
+  FIND_STUDY_GROUP
+}
+
+enum AttachmentKind {
+  IMAGE
+  FILE
+}
+
+/// Người được gắn thẻ (@tên) trong bài viết. F11 dùng để gửi thông báo.
+model PostMention {
+  postId    String   @map("post_id")
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Thứ tự gắn thẻ trong bài.
+  position  Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([postId, userId])
+  @@index([userId])
+  @@map("post_mentions")
+}
+
+model Post {
+  id          String     @id @default(uuid())
+  authorId    String     @map("author_id")
+  author      User       @relation("PostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  type        PostType
+  title       String?
+  content     String
+  /// Tag hiển thị, đã chuẩn hóa (BR-F04-03).
+  tags        String[]   @default([])
+  /// Tag chữ thường, để so khớp với skill / interest không phân biệt hoa thường (BR-F04-09).
+  tagKeys     String[]   @default([]) @map("tag_keys")
+  /// F06: tiêu đề, nội dung, tag và thông tin tuyển, đã bỏ dấu và viết thường (search-index.ts).
+  searchText  String     @default("") @map("search_text")
+  /// F06: khóa lọc chính xác, ví dụ "skill:react", "role:FRONTEND", "level:BEGINNER" (search-index.ts).
+  facets      String[]   @default([])
+  communityId String?    @map("community_id")
+  community   Community? @relation(fields: [communityId], references: [id], onDelete: SetNull)
+  editedAt    DateTime?  @map("edited_at")
+  /// Xóa mềm (BR-F04-08).
+  deletedAt   DateTime?  @map("deleted_at")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  likes       PostLike[]
+  comments    Comment[]
+  attachments Upload[]
+  recruitment Recruitment?
+  seeking     ProjectSeeking?
+  mentions    PostMention[]
+
+  @@index([createdAt, id])
+  @@index([authorId])
+  @@index([communityId])
+  @@index([tagKeys], type: Gin)
+  @@map("posts")
+}
+
+model PostLike {
+  postId    String   @map("post_id")
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([postId, userId])
+  @@index([userId])
+  @@map("post_likes")
+}
+
+/// Chỉ 1 cấp trả lời: parentId luôn là id một bình luận gốc (BR-F04-12).
+model Comment {
+  id        String    @id @default(uuid())
+  postId    String    @map("post_id")
+  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String    @map("author_id")
+  author    User      @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  parentId  String?   @map("parent_id")
+  parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("CommentReplies")
+  content   String
+  editedAt  DateTime? @map("edited_at")
+  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@index([postId, parentId, createdAt])
+  @@index([parentId])
+  @@map("comments")
+}
+
+/// File đã upload. Gắn vào bài khi đăng; dùng chung cho tin nhắn ở F09.
+model Upload {
+  id         String         @id @default(uuid())
+  ownerId    String         @map("owner_id")
+  owner      User           @relation("UploadOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  kind       AttachmentKind
+  fileName   String         @map("file_name")
+  mimeType   String         @map("mime_type")
+  size       Int
+  /// Tên file trên đĩa (uuid + đuôi), phục vụ ở /files/<storedName>.
+  storedName String         @unique @map("stored_name")
+  postId     String?        @map("post_id")
+  post       Post?          @relation(fields: [postId], references: [id], onDelete: SetNull)
+  /// Gắn vào tin nhắn (F09). Một file chỉ thuộc một bài hoặc một tin.
+  messageId  String?        @map("message_id")
+  message    Message?       @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  /// Thứ tự hiển thị trong bài / tin.
+  position   Int            @default(0)
+  createdAt  DateTime       @default(now()) @map("created_at")
+
+  @@index([ownerId])
+  @@index([postId])
+  @@index([messageId])
+  @@map("uploads")
+}
+
+/// Bài FIND_PROJECT: người tìm project giới thiệu kỹ năng (F05 mục 5.3). Không phải bài tuyển.
+model ProjectSeeking {
+  postId        String  @id @map("post_id")
+  post          Post    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  /// [{ name: "React", level: "INTERMEDIATE" }]
+  skills        Json    @default("[]")
+  desiredRole   String  @map("desired_role")
+  availableTime String? @map("available_time")
+
+  @@map("project_seekings")
+}
+
+/// Tin nhắn trong kênh của Space hoặc community (F09).
+model Message {
+  id          String    @id @default(uuid())
+  /// Thứ tự server lưu (BR-F09-11); dùng cho before / after, không lộ ra API.
+  seq         Int       @unique @default(autoincrement())
+  channelId   String    @map("channel_id")
+  channel     Channel   @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  authorId    String    @map("author_id")
+  author      User      @relation("MessageAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  /// Do FE tạo; gửi lại cùng giá trị không tạo tin mới (BR-F09-10).
+  clientId    String    @map("client_id")
+  content     String    @default("")
+  replyToId   String?   @map("reply_to_id")
+  replyTo     Message?  @relation("MessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies     Message[] @relation("MessageReply")
+  editedAt    DateTime? @map("edited_at")
+  /// Xóa mềm (BR-F09-04).
+  deletedAt   DateTime? @map("deleted_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  attachments Upload[]
+
+  @@unique([authorId, clientId])
+  @@index([channelId, seq])
+  @@map("messages")
 }

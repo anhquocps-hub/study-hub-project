@@ -35,10 +35,10 @@ test('lý do chặn gửi Join Request', () => {
 test('tên Space lấy từ tên project hoặc môn + lớp', () => {
   assert.equal(spaceNameFor({ project: { projectName: 'Expense Tracker' }, studyGroup: null }), 'Expense Tracker');
   assert.equal(
-    spaceNameFor({ project: null, studyGroup: { subject: 'Cơ sở dữ liệu', classCode: 'DB01' } }),
+    spaceNameFor({ project: null, studyGroup: { subjectName: 'Cơ sở dữ liệu', classCode: 'DB01' } }),
     'Cơ sở dữ liệu · DB01',
   );
-  assert.equal(spaceNameFor({ project: null, studyGroup: { subject: 'CSDL', classCode: null } }), 'Nhóm học CSDL');
+  assert.equal(spaceNameFor({ project: null, studyGroup: { subjectName: 'CSDL', classCode: null } }), 'Nhóm học CSDL');
 });
 
 test('biên của số chỗ: vượt quá max vẫn là FULL', () => {

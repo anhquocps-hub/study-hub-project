@@ -1,5 +1,6 @@
 import { prisma } from '../db/client.js';
 import { NotFoundError } from '../utils/errors.js';
+import { reindexUser } from './search-index.js';
 
 export interface UpdateProfileDto {
   fullName?: string;
@@ -129,6 +130,7 @@ export class ProfileService {
         update: profileUpdateData,
       }),
     ]);
+    await reindexUser(userId);
 
     return this.getProfile(userId, userId, false);
   }

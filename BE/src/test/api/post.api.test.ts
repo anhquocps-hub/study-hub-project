@@ -1,0 +1,181 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { an, binh, lan, newCommunity, RUN } from './helpers.js';
+
+const TEXT = 'Nội dung bài viết thử nghiệm';
+
+async function newPost(user = lan, extra: object = {}) {
+  const res = await user.call('POST', '/posts', { type: 'GENERAL', content: TEXT, ...extra });
+  assert.equal(res.status, 201, res.text);
+  return res.json;
+}
+
+test('AC-F04-01/03: tạo bài có tag và ảnh, tag được chuẩn hóa', async () => {
+  const image = await lan.upload('so-do.png', 'image/png', 2048);
+  assert.equal(image.status, 201, image.text);
+  assert.equal(image.json.kind, 'IMAGE');
+
+  const post = await newPost(lan, { tags: ['#React', 'react', 'Node.js'], attachmentIds: [image.json.id] });
+  assert.deepEqual(post.tags, ['React', 'Node.js']);
+  assert.equal(post.attachments.length, 1);
+  assert.equal(post.attachments[0].kind, 'IMAGE');
+  assert.equal(post.likeCount, 0);
+  assert.equal(post.commentCount, 0);
+  assert.equal(post.likedByMe, false);
+  assert.equal(post.isEdited, false);
+  assert.equal(post.author.id, lan.id);
+});
+
+test('AC-F04-02: dữ liệu sai → 400, fieldErrors chỉ đúng trường lỗi', async () => {
+  const short = await lan.call('POST', '/posts', { type: 'GENERAL', content: '123456789' });
+  assert.equal(short.status, 400);
+  assert.deepEqual(Object.keys(short.json.fieldErrors), ['content']);
+
+  const badTag = await lan.call('POST', '/posts', { type: 'GENERAL', content: TEXT, tags: ['có khoảng trắng'] });
+  assert.equal(badTag.status, 400);
+  assert.deepEqual(Object.keys(badTag.json.fieldErrors), ['tags']);
+
+  const tooMany = await lan.call('POST', '/posts', { type: 'GENERAL', content: TEXT, tags: 'abcdefghi'.split('') });
+  assert.equal(tooMany.status, 400);
+});
+
+test('AC-F04-04: đính kèm của người khác hoặc đã dùng → 400; upload .exe → 400', async () => {
+  const mine = await lan.upload('a.png', 'image/png', 100);
+  const theirs = await an.call('POST', '/posts', { type: 'GENERAL', content: TEXT, attachmentIds: [mine.json.id] });
+  assert.equal(theirs.status, 400);
+  assert.ok(theirs.json.fieldErrors.attachmentIds);
+
+  await newPost(lan, { attachmentIds: [mine.json.id] });
+  const reused = await lan.call('POST', '/posts', { type: 'GENERAL', content: TEXT, attachmentIds: [mine.json.id] });
+  assert.equal(reused.status, 400);
+
+  const exe = await lan.upload('virus.exe', 'application/octet-stream', 100);
+  assert.equal(exe.status, 400);
+  const bigImage = await lan.upload('to.png', 'image/png', 6 * 1024 * 1024);
+  assert.equal(bigImage.status, 400);
+});
+
+test('BR-F04-04: trình duyệt gửi mime chung chung (octet-stream) → xét theo đuôi file, lưu mime chuẩn', async () => {
+  const docx = await lan.upload('Bao cao.DOCX', 'application/octet-stream', 100);
+  assert.equal(docx.status, 201);
+  assert.equal(docx.json.kind, 'FILE');
+  assert.equal(docx.json.mimeType, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+
+  const zip = await lan.upload('code.zip', 'application/octet-stream', 100);
+  assert.equal(zip.json.mimeType, 'application/zip');
+
+  // Mime cụ thể nhưng sai đuôi vẫn bị chặn
+  assert.equal((await lan.upload('anh.pdf', 'image/png', 100)).status, 400);
+});
+
+test('AC-F04-05/06: community PRIVATE — người ngoài không đăng được, không thấy bài (404)', async () => {
+  const id = await newCommunity('Posts private', { visibility: 'PRIVATE' });
+  assert.equal((await an.call('POST', '/posts', { type: 'GENERAL', content: TEXT, communityId: id })).status, 403);
+
+  const post = await newPost(lan, { communityId: id });
+  assert.equal((await an.call('GET', `/posts/${post.id}`)).status, 404);
+  const byAuthor = await an.call('GET', `/posts?authorId=${lan.id}`);
+  assert.ok(!byAuthor.json.items.some((p: { id: string }) => p.id === post.id));
+  assert.equal((await lan.call('GET', `/posts/${post.id}`)).status, 200);
+});
+
+test('AC-F04-07/08: tác giả sửa được, loại bài giữ nguyên; người khác sửa / xóa → 403', async () => {
+  const post = await newPost();
+  const edited = await lan.call('PATCH', `/posts/${post.id}`, { content: 'Nội dung đã sửa lại', type: 'QUESTION' });
+  assert.equal(edited.status, 200, edited.text);
+  assert.equal(edited.json.content, 'Nội dung đã sửa lại');
+  assert.equal(edited.json.type, 'GENERAL');
+  assert.equal(edited.json.isEdited, true);
+
+  assert.equal((await an.call('PATCH', `/posts/${post.id}`, { content: 'Không phải bài của tôi' })).status, 403);
+  assert.equal((await an.call('DELETE', `/posts/${post.id}`)).status, 403);
+  assert.equal((await lan.call('DELETE', `/posts/${post.id}`)).status, 204);
+  assert.equal((await lan.call('GET', `/posts/${post.id}`)).status, 404);
+});
+
+test('AC-F04-10: bảng tin có bài cùng trường và bài trùng interest, không có bài không liên quan', async () => {
+  const flutter = `Flutter${RUN}`;
+  const react = `React${RUN}`;
+  await lan.call('PATCH', '/profiles/me', { interests: [react] });
+  const sameSchool = await newPost(an);
+  const byInterest = await newPost(binh, { tags: [react] });
+  const unrelated = await newPost(binh, { tags: [flutter] });
+
+  const feed = await lan.call('GET', '/posts?limit=50');
+  const ids = feed.json.items.map((p: { id: string }) => p.id);
+  assert.ok(ids.includes(sameSchool.id), 'bài cùng trường');
+  assert.ok(ids.includes(byInterest.id), 'bài trùng interest');
+  assert.ok(!ids.includes(unrelated.id), 'bài không liên quan');
+});
+
+test('AC-F04-12/13: phân trang cursor không trùng bài, kể cả khi có bài mới', async () => {
+  for (let i = 0; i < 3; i++) await newPost(binh);
+  const page1 = await binh.call('GET', `/posts?authorId=${binh.id}&limit=2`);
+  assert.equal(page1.json.items.length, 2);
+  await newPost(binh); // bài mới chen vào giữa lúc cuộn
+  const page2 = await binh.call('GET', `/posts?authorId=${binh.id}&limit=2&cursor=${page1.json.nextCursor}`);
+  const first = page1.json.items.map((p: { id: string }) => p.id);
+  for (const p of page2.json.items) assert.ok(!first.includes(p.id));
+});
+
+test('AC-F04-15/16: trả lời phản hồi gắn vào gốc; xóa gốc còn phản hồi thì giữ chỗ', async () => {
+  const post = await newPost();
+  const root = (await an.call('POST', `/posts/${post.id}/comments`, { content: 'Bình luận gốc' })).json;
+  const reply = await binh.call('POST', `/posts/${post.id}/comments`, { content: 'Phản hồi', parentId: root.id });
+  assert.equal(reply.json.parentId, root.id);
+  const nested = await lan.call('POST', `/posts/${post.id}/comments`, { content: 'Trả lời phản hồi', parentId: reply.json.id });
+  assert.equal(nested.json.parentId, root.id);
+
+  let roots = (await lan.call('GET', `/posts/${post.id}/comments`)).json.items;
+  assert.equal(roots[0].replyCount, 2);
+  assert.equal((await lan.call('GET', `/posts/${post.id}`)).json.commentCount, 3);
+
+  assert.equal((await lan.call('DELETE', `/comments/${root.id}`)).status, 403);
+  assert.equal((await an.call('PATCH', `/comments/${reply.json.id}`, { content: 'Sửa hộ' })).status, 403);
+  assert.equal((await an.call('DELETE', `/comments/${root.id}`)).status, 204);
+
+  roots = (await lan.call('GET', `/posts/${post.id}/comments`)).json.items;
+  assert.equal(roots[0].isDeleted, true);
+  assert.equal(roots[0].content, '');
+  assert.equal(roots[0].replyCount, 2);
+  assert.equal((await lan.call('GET', `/posts/${post.id}`)).json.commentCount, 2);
+});
+
+test('AC-F04-18/19: like bật/tắt, hai người like cùng lúc tăng đúng 2', async () => {
+  const post = await newPost();
+  const liked = await an.call('POST', `/posts/${post.id}/like`);
+  assert.equal(liked.json.likedByMe, true);
+  assert.equal(liked.json.likeCount, 1);
+  const unliked = await an.call('POST', `/posts/${post.id}/like`);
+  assert.equal(unliked.json.likedByMe, false);
+  assert.equal(unliked.json.likeCount, 0);
+
+  await Promise.all([an.call('POST', `/posts/${post.id}/like`), binh.call('POST', `/posts/${post.id}/like`)]);
+  assert.equal((await lan.call('GET', `/posts/${post.id}`)).json.likeCount, 2);
+});
+
+test('Gắn thẻ: tìm người không lộ email, bỏ chính mình; cùng trường xếp trước', async () => {
+  const name = `${RUN}`; // tên tài khoản test có dạng "Test <tên> <RUN>"
+  const res = await lan.call('GET', `/users/search?q=${name}`);
+  assert.equal(res.status, 200, res.text);
+  const ids = res.json.map((u: { id: string }) => u.id);
+  assert.ok(ids.includes(an.id) && ids.includes(binh.id));
+  assert.ok(!ids.includes(lan.id));
+  assert.ok(ids.indexOf(an.id) < ids.indexOf(binh.id), 'an cùng trường HCMUTE với lan nên đứng trước binh (UIT)');
+  assert.equal(res.json[0].email, undefined);
+
+  assert.deepEqual((await lan.call('GET', '/users/search?q=')).json, []);
+});
+
+test('Gắn thẻ: lưu người được gắn theo thứ tự, sửa bài thay được danh sách; id sai → 400', async () => {
+  const post = await newPost(lan, { content: `${TEXT} cùng @an và @binh`, mentionIds: [an.id, binh.id, an.id, lan.id] });
+  assert.deepEqual(post.mentions.map((m: { id: string }) => m.id), [an.id, binh.id]);
+
+  const edited = await lan.call('PATCH', `/posts/${post.id}`, { mentionIds: [binh.id] });
+  assert.equal(edited.status, 200, edited.text);
+  assert.deepEqual(edited.json.mentions.map((m: { id: string }) => m.id), [binh.id]);
+
+  const bad = await lan.call('POST', '/posts', { type: 'GENERAL', content: TEXT, mentionIds: ['00000000-0000-4000-8000-000000000000'] });
+  assert.equal(bad.status, 400);
+  assert.ok(bad.json.fieldErrors.mentionIds);
+});

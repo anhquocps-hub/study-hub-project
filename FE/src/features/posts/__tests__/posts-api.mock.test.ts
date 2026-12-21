@@ -46,10 +46,8 @@ describe('mock posts API', () => {
         type: 'GENERAL',
         content: 'Bài viết mới đăng trong lúc đang cuộn feed',
         tags: [],
-        subject: '',
-        classCode: '',
-        semester: null,
-        lecturer: null,
+        attachmentIds: [],
+        mentionIds: [],
       });
       const second = await postsApi.listPosts({ limit: 2, cursor: first.nextCursor });
       const firstIds = first.items.map((post) => post.id);
@@ -59,7 +57,7 @@ describe('mock posts API', () => {
     it('lọc theo môn học vẫn phân trang', async () => {
       const page = await postsApi.listPosts({ subject: 'Cơ sở dữ liệu', limit: 10 });
       expect(page.items.length).toBeGreaterThan(0);
-      expect(page.items.every((post) => post.course?.subject === 'Cơ sở dữ liệu')).toBe(true);
+      expect(page.items.every((post) => post.recruitment?.studyGroup?.subjectName === 'Cơ sở dữ liệu')).toBe(true);
     });
 
     it('yêu cầu đăng nhập', async () => {

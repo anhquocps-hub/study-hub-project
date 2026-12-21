@@ -1,5 +1,22 @@
-// Chọn API thật hay mock theo biến môi trường VITE_USE_MOCK_API trong FE/.env.
+import { isMockApi } from '../../../shared/lib/api-mode';
 import * as realApi from './chat-api';
 import * as mockApi from './chat-api.mock';
+import * as realSpaceApi from './space-api';
+import * as mockSpaceApi from './space-api.mock';
 
-export const chatApi = import.meta.env.VITE_USE_MOCK_API === 'true' ? mockApi : realApi;
+// Hai công tắc: 'rooms' cho phòng chat (Space, cộng đồng), 'chat' cho tin nhắn và realtime (F09).
+const rooms = isMockApi('rooms') ? mockApi : realApi;
+const messages = isMockApi('chat') ? mockApi : realApi;
+
+export const chatApi = {
+  getMyRooms: rooms.getMyRooms,
+  getRoom: rooms.getRoom,
+  getMessages: messages.getMessages,
+  sendMessage: messages.sendMessage,
+  updateMessage: messages.updateMessage,
+  deleteMessage: messages.deleteMessage,
+  subscribe: messages.subscribe,
+};
+
+/** F08: quản lý Space (thành viên, kênh). Theo công tắc 'rooms'. */
+export const spaceApi = isMockApi('rooms') ? mockSpaceApi : realSpaceApi;

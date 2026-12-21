@@ -14,30 +14,147 @@ import iconSubject from '../../../assets/figma/post-subject.svg';
 import iconTimeline from '../../../assets/figma/post-timeline.svg';
 import { getErrorMessage } from '../../../services/http-client';
 import { Avatar, ConfirmDialog } from '../../../shared/ui';
-import type { Post } from '../model/post-schemas';
+import { shortUniversityName, type Post } from '../model/post-schemas';
+import {
+  LEARNING_MODE_LABELS,
+  memberProgress,
+  RECRUITMENT_STATUS_LABELS,
+  SEMESTER_LABELS,
+  SKILL_LEVEL_LABELS,
+  type Recruitment,
+} from '../model/recruitment-schemas';
 import { formatFullDate, timeAgo } from '../utils/time-ago';
+import { InviteButton } from './InviteDialog';
+import { JoinAction } from './JoinAction';
 import type { CommentViewer } from './CommentItem';
 import { CommentSection } from './CommentSection';
+import { ContentWithMentions } from './ContentWithMentions';
+import { PostAttachments } from './PostAttachments';
 import styles from './PostCard.module.css';
 
 interface PostCardProps {
   post: Post;
   /** Người đang xem; null = khách. Dùng để biết bài/bình luận nào là của mình. */
   currentUser: CommentViewer | null;
-  onEdit: (post: Post) => void;
-  onDelete: (post: Post) => Promise<void>;
+  /** Bỏ trống cả hai thì không hiện nút sửa/xóa (vd trang tìm kiếm). */
+  onEdit?: (post: Post) => void;
+  onDelete?: (post: Post) => Promise<void>;
   onToggleLike: (post: Post) => Promise<void>;
   onCommentCountChange: (post: Post, delta: number) => void;
+  /** Chủ bài ngừng tuyển / mở lại tuyển (BR-F05-05). Bỏ trống thì không hiện nút. */
+  onRecruitmentAction?: (post: Post, action: RecruitmentAction) => Promise<void>;
+  /** Xin vào / hủy / nhận người làm đổi phần tuyển của bài (F07). Bỏ trống thì không hiện nút tham gia. */
+  onRecruitmentChange?: (post: Post, recruitment: Recruitment) => void;
   /** Trang chi tiết: mở sẵn phần bình luận. */
   defaultCommentsOpen?: boolean;
 }
 
-const SPEC_ITEMS = [
-  { key: 'techStack', label: 'TECH STACK', icon: iconStack },
-  { key: 'roles', label: 'VỊ TRÍ CẦN TUYỂN', icon: iconRoles },
-  { key: 'level', label: 'YÊU CẦU TRÌNH ĐỘ', icon: iconLevel },
-  { key: 'timeline', label: 'THỜI LƯỢNG & TIMELINE', icon: iconTimeline },
-] as const;
+export type RecruitmentAction = 'close' | 'reopen';
+
+type ConfirmKind = 'delete' | 'close';
+
+const CONFIRM_TEXT: Record<ConfirmKind, { title: string; message: string; label: string }> = {
+  delete: {
+    title: 'Xóa bài viết?',
+    message: 'Bài viết và toàn bộ bình luận sẽ bị xóa vĩnh viễn. Thao tác không thể hoàn tác.',
+    label: 'Xóa bài viết',
+  },
+  close: {
+    title: 'Ngừng tuyển?',
+    message: 'Bài vẫn hiển thị nhưng không ai gửi yêu cầu tham gia được nữa. Bạn có thể mở lại khi nhóm còn chỗ.',
+    label: 'Ngừng tuyển',
+  },
+};
+
+/** Dòng ngay dưới tên tác giả: tên project hoặc môn học + lớp. */
+function headline(r: Recruitment): string | null {
+  if (r.project) return r.project.projectName;
+  const g = r.studyGroup;
+  if (!g) return null;
+  return g.classBased ? `${g.subjectName} • Lớp ${g.classCode}` : `${g.subjectName} • Không theo lớp`;
+}
+
+function Progress({ recruitment }: { recruitment: Recruitment }) {
+  const { current, total, percent } = memberProgress(recruitment);
+  return (
+    <div className={styles.progress}>
+      <p className={styles.progressHead}>
+        <span>Tiến độ lập nhóm (tính cả chủ bài)</span>
+        <span className={styles.progressValue}>
+          {current}/{total} thành viên
+        </span>
+      </p>
+      <div className={styles.track} role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Tiến độ lập nhóm">
+        <span className={styles.fill} style={{ width: `${percent}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function ProjectBox({ recruitment }: { recruitment: Recruitment }) {
+  const project = recruitment.project;
+  if (!project) return null;
+  const items = [
+    { label: 'TECH STACK', icon: iconStack, value: project.techStack.join(', ') },
+    { label: 'VỊ TRÍ CẦN TUYỂN', icon: iconRoles, value: project.roles.map((r) => `${r.role} × ${r.count}`).join(', ') },
+    {
+      label: 'YÊU CẦU TRÌNH ĐỘ',
+      icon: iconLevel,
+      value: project.levels.length ? project.levels.map((l) => SKILL_LEVEL_LABELS[l]).join(', ') : 'Không yêu cầu',
+    },
+    { label: 'THỜI LƯỢNG', icon: iconTimeline, value: project.duration ?? '—' },
+  ];
+  return (
+    <div className={styles.specBox}>
+      <dl className={styles.specGrid}>
+        {items.map((item) => (
+          <div key={item.label} className={styles.specItem}>
+            <img src={item.icon} alt="" className={styles.specIcon} />
+            <div>
+              <dt className={styles.label}>{item.label}</dt>
+              <dd className={styles.specValue}>{item.value}</dd>
+            </div>
+          </div>
+        ))}
+      </dl>
+      <Progress recruitment={recruitment} />
+    </div>
+  );
+}
+
+function StudyGroupBox({ recruitment }: { recruitment: Recruitment }) {
+  const g = recruitment.studyGroup;
+  if (!g) return null;
+  const items = [
+    { label: 'MÔN HỌC & MÃ LỚP', value: g.classBased ? `${g.subjectName} • Lớp ${g.classCode}` : `${g.subjectName} • Không theo lớp` },
+    { label: 'GIẢNG VIÊN', value: g.teacher ?? '—' },
+    { label: 'NĂM HỌC / HỌC KỲ', value: `${g.academicYear} • ${SEMESTER_LABELS[g.semester]}` },
+    { label: 'LỊCH HỌC / REVIEW', value: g.schedule ?? '—', purple: true },
+    { label: 'HÌNH THỨC', value: LEARNING_MODE_LABELS[g.learningMode] },
+    { label: 'TRƯỜNG', value: g.majorName ? `${shortUniversityName(g.universityName)} • ${g.majorName}` : g.universityName },
+  ];
+  return (
+    <div className={`${styles.specBox} ${styles.studyBox}`}>
+      <dl className={styles.studyGrid}>
+        {items.map((item) => (
+          <div key={item.label}>
+            <dt className={styles.label}>{item.label}</dt>
+            <dd className={item.purple ? `${styles.studyValue} ${styles.purpleText}` : styles.studyValue}>{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {g.goal && (
+        <p className={styles.goal}>
+          <img src={iconGoal} alt="" />
+          <span>
+            <strong>Mục tiêu:</strong> {g.goal}
+          </span>
+        </p>
+      )}
+      <Progress recruitment={recruitment} />
+    </div>
+  );
+}
 
 export function PostCard({
   post,
@@ -46,18 +163,23 @@ export function PostCard({
   onDelete,
   onToggleLike,
   onCommentCountChange,
+  onRecruitmentAction,
+  onRecruitmentChange,
   defaultCommentsOpen = false,
 }: PostCardProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isCommentsOpen, setIsCommentsOpen] = useState(defaultCommentsOpen);
-  const [confirmState, setConfirmState] = useState<{ busy: boolean; error: string | null } | null>(null);
+  const [confirmState, setConfirmState] = useState<{ kind: ConfirmKind; busy: boolean; error: string | null } | null>(null);
   const isMine = currentUser?.id === post.author.id;
+  const canManage = isMine && onEdit !== undefined && onDelete !== undefined;
   const commentsId = `post-${post.id}-comments`;
-  const { author, recruitment, studyGroup, seeking, course } = post;
+  const { author, recruitment, seeking } = post;
   const isStudy = post.type === 'FIND_STUDY_GROUP';
-  const courseLine = recruitment?.courseLabel ?? (course && `${course.subject} • ${course.classCode}`);
-  const percent = recruitment ? Math.round((recruitment.slotsFilled / recruitment.slotsTotal) * 100) : 0;
+  const courseLine = recruitment && headline(recruitment);
+  const canSetStatus = isMine && recruitment !== null && onRecruitmentAction !== undefined;
+  // BR-F05-05: chỉ mở lại được khi nhóm còn chỗ.
+  const canReopen = recruitment?.status === 'CLOSED' && recruitment.acceptedCount < recruitment.maxMembers;
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -71,12 +193,17 @@ export function PostCard({
     }
   };
 
-  const handleDelete = async () => {
-    setConfirmState({ busy: true, error: null });
+  const handleConfirm = async (kind: ConfirmKind) => {
+    setConfirmState({ kind, busy: true, error: null });
     try {
-      await onDelete(post); // thành công: thẻ bài bị gỡ (feed) hoặc trang chuyển về feed (chi tiết)
+      if (kind === 'delete') {
+        await onDelete?.(post); // thành công: thẻ bài bị gỡ (feed) hoặc trang chuyển về feed (chi tiết)
+      } else {
+        await onRecruitmentAction?.(post, 'close');
+        setConfirmState(null);
+      }
     } catch (err) {
-      setConfirmState({ busy: false, error: getErrorMessage(err) });
+      setConfirmState({ kind, busy: false, error: getErrorMessage(err) });
     }
   };
 
@@ -92,10 +219,12 @@ export function PostCard({
               <Link to={`/users/${author.id}`} className={styles.authorName}>
                 {author.fullName}
               </Link>
-              {author.headline && (
+              {author.universityName && (
                 <>
                   <span className={styles.dot}>•</span>
-                  <span className={isStudy ? `${styles.chip} ${styles.chipStudy}` : styles.chip}>{author.headline}</span>
+                  <span className={isStudy ? `${styles.chip} ${styles.chipStudy}` : styles.chip} title={author.universityName}>
+                    {shortUniversityName(author.universityName)}
+                  </span>
                 </>
               )}
               <span className={styles.dot}>•</span>
@@ -104,25 +233,49 @@ export function PostCard({
                 <Link to={`/posts/${post.id}`} className={styles.timeLink} title={formatFullDate(post.createdAt)}>
                   <time dateTime={post.createdAt}>{timeAgo(post.createdAt)}</time>
                 </Link>
-                {post.updatedAt !== post.createdAt && ' (đã sửa)'}
+                {post.isEdited && ' (đã sửa)'}
               </span>
             </p>
             {courseLine && (
               <p className={isStudy ? `${styles.course} ${styles.courseStudy}` : styles.course}>
                 <img src={isStudy ? iconSubject : iconCourse} alt="" />
-                {isStudy ? `${course?.subject} • Học phần ${course?.classCode}` : courseLine}
+                {courseLine}
+                {recruitment && recruitment.status !== 'RECRUITING' && (
+                  <span className={`${styles.status} ${recruitment.status === 'FULL' ? styles.statusFull : styles.statusClosed}`}>
+                    {RECRUITMENT_STATUS_LABELS[recruitment.status]}
+                  </span>
+                )}
               </p>
             )}
           </div>
         </div>
-        {isMine && (
+        {(canManage || canSetStatus) && (
           <div className={styles.ownerActions}>
-            <button type="button" className={styles.textBtn} onClick={() => onEdit(post)} disabled={busy}>
-              Sửa
-            </button>
-            <button type="button" className={`${styles.textBtn} ${styles.danger}`} onClick={() => setConfirmState({ busy: false, error: null })} disabled={busy}>
-              Xóa
-            </button>
+            {canSetStatus && recruitment.status !== 'CLOSED' && (
+              <button type="button" className={styles.textBtn} onClick={() => setConfirmState({ kind: 'close', busy: false, error: null })} disabled={busy}>
+                Ngừng tuyển
+              </button>
+            )}
+            {canSetStatus && canReopen && (
+              <button type="button" className={styles.textBtn} onClick={() => run(() => onRecruitmentAction(post, 'reopen'))} disabled={busy}>
+                Mở lại tuyển
+              </button>
+            )}
+            {canManage && (
+              <>
+                <button type="button" className={styles.textBtn} onClick={() => onEdit?.(post)} disabled={busy}>
+                  Sửa
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.textBtn} ${styles.danger}`}
+                  onClick={() => setConfirmState({ kind: 'delete', busy: false, error: null })}
+                  disabled={busy}
+                >
+                  Xóa
+                </button>
+              </>
+            )}
           </div>
         )}
       </header>
@@ -134,83 +287,41 @@ export function PostCard({
           </h2>
         )}
         <p id={post.title ? undefined : `post-${post.id}`} className={styles.content}>
-          {post.content}
+          <ContentWithMentions content={post.content} mentions={post.mentions} />
         </p>
       </div>
 
-      {recruitment && (
-        <div className={styles.specBox}>
-          <dl className={styles.specGrid}>
-            {SPEC_ITEMS.map((item) => (
-              <div key={item.key} className={styles.specItem}>
-                <img src={item.icon} alt="" className={styles.specIcon} />
-                <div>
-                  <dt className={styles.label}>{item.label}</dt>
-                  <dd className={styles.specValue}>{recruitment[item.key]}</dd>
-                </div>
-              </div>
-            ))}
-          </dl>
-          <div className={styles.progress}>
-            <p className={styles.progressHead}>
-              <span>Tiến độ lập nhóm (Slots filled)</span>
-              <span className={styles.progressValue}>
-                {percent}% • {recruitment.slotsFilled} / {recruitment.slotsTotal} Thành viên
-              </span>
-            </p>
-            <div
-              className={styles.track}
-              role="progressbar"
-              aria-valuenow={percent}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label="Tiến độ lập nhóm"
-            >
-              <span className={styles.fill} style={{ width: `${percent}%` }} />
-            </div>
-          </div>
-        </div>
+      <PostAttachments attachments={post.attachments} />
+
+      {recruitment?.kind === 'PROJECT' && <ProjectBox recruitment={recruitment} />}
+      {recruitment?.kind === 'STUDY_GROUP' && <StudyGroupBox recruitment={recruitment} />}
+
+      {recruitment && currentUser && onRecruitmentChange && (
+        <JoinAction post={post} recruitment={recruitment} onChange={(next) => onRecruitmentChange(post, next)} />
       )}
 
-      {studyGroup && course && (
-        <div className={`${styles.specBox} ${styles.studyBox}`}>
-          <dl className={styles.studyGrid}>
-            <div>
-              <dt className={styles.label}>MÔN HỌC &amp; MÃ LỚP</dt>
-              <dd className={styles.studyValue}>
-                {course.subject} • Lớp {course.classCode}
-              </dd>
-            </div>
-            <div>
-              <dt className={styles.label}>GIẢNG VIÊN PHỤ TRÁCH</dt>
-              <dd className={styles.studyValue}>{course.lecturer ?? '—'}</dd>
-            </div>
-            <div>
-              <dt className={styles.label}>LỊCH HỌC / REVIEW</dt>
-              <dd className={`${styles.studyValue} ${styles.purpleText}`}>{studyGroup.schedule}</dd>
-            </div>
-          </dl>
-          <p className={styles.goal}>
-            <img src={iconGoal} alt="" />
-            <span>
-              <strong>Mục tiêu:</strong> {studyGroup.goal}
-            </span>
-          </p>
+      {seeking && currentUser && !isMine && (
+        <div className={styles.inviteRow}>
+          <InviteButton invitee={author} viewerId={currentUser.id} />
         </div>
       )}
 
       {seeking && (
-        <ul className={styles.tags}>
+        <ul className={styles.tags} aria-label="Hồ sơ tìm project">
+          <li className={`${styles.skill} ${styles.seekingRole}`}>Muốn làm: {seeking.desiredRole}</li>
           {seeking.skills.map((skill, index) => (
-            <li key={skill} className={styles.skill}>
+            <li key={skill.name} className={styles.skill}>
               <span className={index < 2 ? styles.skillDot : `${styles.skillDot} ${styles.skillDotPurple}`} />
-              {skill}
+              {skill.name}
+              {skill.level && <span className={styles.skillLevel}>{SKILL_LEVEL_LABELS[skill.level]}</span>}
             </li>
           ))}
-          <li className={`${styles.skill} ${styles.available}`}>
-            <img src={iconClock} alt="" />
-            {seeking.availability}
-          </li>
+          {seeking.availableTime && (
+            <li className={`${styles.skill} ${styles.available}`}>
+              <img src={iconClock} alt="" />
+              {seeking.availableTime}
+            </li>
+          )}
         </ul>
       )}
 
@@ -274,12 +385,12 @@ export function PostCard({
 
       {confirmState && (
         <ConfirmDialog
-          title="Xóa bài viết?"
-          message="Bài viết và toàn bộ bình luận sẽ bị xóa vĩnh viễn. Thao tác không thể hoàn tác."
-          confirmLabel="Xóa bài viết"
+          title={CONFIRM_TEXT[confirmState.kind].title}
+          message={CONFIRM_TEXT[confirmState.kind].message}
+          confirmLabel={CONFIRM_TEXT[confirmState.kind].label}
           isBusy={confirmState.busy}
           error={confirmState.error}
-          onConfirm={() => void handleDelete()}
+          onConfirm={() => void handleConfirm(confirmState.kind)}
           onCancel={() => setConfirmState(null)}
         />
       )}

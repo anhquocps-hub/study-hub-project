@@ -115,10 +115,34 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: API tests (seed, start server, call real endpoints)
+        run: |
+          npm run db:seed
+          node dist/server.js > server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:3000/health > /dev/null && break
+            sleep 1
+          done
+          npx tsx --test src/test/api/*.test.ts || { cat server.log; exit 1; }
+
+  api-spec:
+    name: API spec (OpenAPI lint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Lint specs/api/openapi.yaml
+        run: npx --yes @redocly/cli@2.80.0 lint --format=github-actions
+
   ci-passed:
     name: CI passed
     if: always()
-    needs: [frontend, backend]
+    needs: [frontend, backend, api-spec]
     runs-on: ubuntu-latest
     steps:
       - name: Check job results

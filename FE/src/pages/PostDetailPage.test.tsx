@@ -61,10 +61,8 @@ describe('PostDetailPage', () => {
       type: 'GENERAL',
       content: 'Bài viết của demo để thử xóa',
       tags: [],
-      subject: '',
-      classCode: '',
-      semester: null,
-      lecturer: null,
+      attachmentIds: [],
+      mentionIds: [],
     });
     const { user } = renderAt(`/posts/${created.id}`);
     await screen.findByText('Bài viết của demo để thử xóa');

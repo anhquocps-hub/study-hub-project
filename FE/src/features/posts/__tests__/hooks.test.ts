@@ -46,10 +46,8 @@ describe('usePosts', () => {
         type: 'GENERAL',
         content: 'Bài viết về chủ đề khác hoàn toàn',
         tags: [],
-        subject: '',
-        classCode: '',
-        semester: null,
-        lecturer: null,
+        attachmentIds: [],
+        mentionIds: [],
       }),
     );
 
@@ -110,7 +108,7 @@ describe('useCommentThread', () => {
     expect(last?.parentId).toBe('c-1');
   });
 
-  it('xóa bình luận gốc trả về số bình luận bị xóa (gồm cả phản hồi)', async () => {
+  it('xóa bình luận gốc còn phản hồi: giữ chỗ "đã xóa" và chỉ bớt 1 bình luận', async () => {
     mockDb.session.start('u-bao'); // tác giả c-1, c-1 có 1 phản hồi
     const { result } = renderHook(() => useCommentThread(POST_ID, null, true));
     await waitFor(() => expect(result.current.status).toBe('success'));
@@ -120,8 +118,8 @@ describe('useCommentThread', () => {
       removed = await result.current.remove('c-1');
     });
 
-    expect(removed).toBe(2);
-    expect(result.current.comments.some((comment) => comment.id === 'c-1')).toBe(false);
+    expect(removed).toBe(1);
+    expect(result.current.comments.find((comment) => comment.id === 'c-1')).toMatchObject({ isDeleted: true, content: '' });
   });
 
   it('sửa bình luận cập nhật đúng phần tử', async () => {

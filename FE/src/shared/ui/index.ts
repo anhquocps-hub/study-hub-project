@@ -13,4 +13,8 @@ export { SelectField, type SelectOption } from './SelectField';
 export { Skeleton } from './Skeleton';
 export { TextArea } from './TextArea';
 export { TextField, type TextFieldProps } from './TextField';
+export { ThemeToggle } from './ThemeToggle';
 export { ConfirmDialog, FOCUS_FALLBACK_ATTR } from './ConfirmDialog';
+export { INERT_PROPS } from './inert';
+export { EmojiPicker, COMMON_EMOJIS } from './EmojiPicker';
+export { Modal } from './Modal';

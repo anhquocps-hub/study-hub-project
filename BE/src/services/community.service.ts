@@ -6,6 +6,7 @@ import { ROOM_INCLUDE, toChatRoom } from '../utils/chat-room.js';
 import { decodeCursor, parseLimit, toPage } from '../utils/cursor.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { normalizeSearch, nameKey } from '../utils/slug.js';
+import { reindexCommunity } from './search-index.js';
 import type {
   CreateCommunityDto,
   ListCommunitiesQuery,
@@ -27,7 +28,7 @@ function slugFor(c: { type: string; universityId?: string | null; name: string }
 }
 
 /** Những gì cần đọc kèm để dựng CommunityView cho người đang xem. */
-function viewInclude(viewerId: string | null) {
+export function viewInclude(viewerId: string | null) {
   return {
     university: true,
     members: { where: { userId: viewerId ?? '' }, select: { status: true } },
@@ -35,10 +36,10 @@ function viewInclude(viewerId: string | null) {
   } satisfies Prisma.CommunityInclude;
 }
 
-type CommunityRow = Prisma.CommunityGetPayload<{ include: ReturnType<typeof viewInclude> }>;
+export type CommunityRow = Prisma.CommunityGetPayload<{ include: ReturnType<typeof viewInclude> }>;
 
 /** Đúng shape communitySchema của FE, thêm status để người tạo biết còn chờ duyệt. */
-function toView(row: CommunityRow, viewerUniversityId: string | null) {
+export function toCommunityView(row: CommunityRow, viewerUniversityId: string | null) {
   const status = row.members[0]?.status ?? null;
   return {
     id: row.id,
@@ -105,7 +106,7 @@ export class CommunityService {
     return rows
       .filter((r) => normalizeSearch(`${r.name} ${r.subjectCode ?? ''} ${r.university?.name ?? ''}`).includes(keyword))
       .slice(0, 100)
-      .map((r) => toView(r, universityId));
+      .map((r) => toCommunityView(r, universityId));
   }
 
   static async create(actor: Actor, dto: CreateCommunityDto) {
@@ -120,6 +121,7 @@ export class CommunityService {
         channels: { create: { name: 'general', isDefault: true, createdById: actor.userId } },
       },
     });
+    await reindexCommunity(community.id);
     return CommunityService.getView(community.id, actor);
   }
 
@@ -134,7 +136,7 @@ export class CommunityService {
     if (!row || row.status === 'ARCHIVED' || (row.status !== 'ACTIVE' && !isInsider)) {
       throw new NotFoundError(NOT_FOUND);
     }
-    return toView(row, universityId);
+    return toCommunityView(row, universityId);
   }
 
   static async update(id: string, actor: Actor, dto: UpdateCommunityDto) {
@@ -147,6 +149,7 @@ export class CommunityService {
     }
     const slug = dto.name ? slugFor({ ...community, name: dto.name }) : undefined;
     await prisma.community.update({ where: { id }, data: { ...dto, slug } });
+    await reindexCommunity(id);
     return CommunityService.getView(id, actor);
   }
 
@@ -154,7 +157,11 @@ export class CommunityService {
   static async getChatRoom(id: string, actor: Actor) {
     const view = await CommunityService.getView(id, actor);
     if (!canReadChat(view)) throw new ForbiddenError('Chỉ thành viên mới xem được nội dung cộng đồng này.');
-    const community = await prisma.community.findUniqueOrThrow({ where: { id }, include: ROOM_INCLUDE });
+    const [community, me] = await Promise.all([
+      prisma.community.findUniqueOrThrow({ where: { id }, include: ROOM_INCLUDE }),
+      prisma.communityMember.findUnique({ where: { communityId_userId: { communityId: id, userId: actor.userId } } }),
+    ]);
+    const viewerRole = me?.status === 'ACTIVE' ? me.role : null;
     return toChatRoom({
       id,
       kind: 'COMMUNITY',
@@ -165,6 +172,8 @@ export class CommunityService {
       channels: community.channels,
       memberCount: view.memberCount,
       members: community.members,
+      viewerRole,
+      canPost: viewerRole !== null && view.status === 'ACTIVE',
     });
   }
 

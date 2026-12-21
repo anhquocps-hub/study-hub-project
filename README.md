@@ -65,6 +65,20 @@ Trong từng thư mục `FE` và `BE`, chạy `npm run typecheck` và `npm run b
 
 Database được lưu trong Docker volume `postgres_data` để dữ liệu vẫn còn sau khi dừng container. Chạy `docker compose down` để dừng dịch vụ mà vẫn giữ dữ liệu.
 
+## Phát triển theo spec
+
+Dự án làm theo kiểu spec-driven: mỗi tính năng có spec được duyệt trước, rồi mới viết code theo spec đó.
+
+```text
+spec.md (Approved) → specs/api/openapi.yaml → code BE + FE → test theo mã AC
+```
+
+- Quy trình, trạng thái spec và danh mục feature: [specs/README.md](specs/README.md).
+- Nguyên tắc chung (API, bảo mật, chất lượng): [specs/constitution.md](specs/constitution.md).
+- Hợp đồng API: [specs/api/openapi.yaml](specs/api/openapi.yaml). Xem dạng tài liệu trên máy bằng `npx @redocly/cli@2.80.0 preview-docs specs/api/openapi.yaml`.
+
+Không mở PR code cho một tính năng khi spec của nó chưa `Approved`.
+
 ## Quy trình làm việc với Git
 
 Dự án sử dụng hai nhánh cố định:
@@ -210,7 +224,8 @@ Mỗi Pull Request vào `dev` hoặc `main` tự động chạy hai workflow tro
 | `pr-check.yml` | **Branch rules & merge conflicts** | Thử merge PR vào nhánh đích. Khi có conflict, GitHub hiển thị trên PR và chờ giải quyết trước khi chạy workflow. PR vào `main` chỉ được mở từ `dev` hoặc `hotfix/*`. |
 | `ci.yml` | **Frontend** | `npm ci`, `typecheck`, `test`, `build` trong `FE`. |
 | `ci.yml` | **Backend** | `npm ci`, `prisma validate`, `db:generate`, `typecheck`, `test`, `build` trong `BE`. |
-| `ci.yml` | **CI passed** | Chỉ xanh khi cả Frontend và Backend đều xanh. |
+| `ci.yml` | **API spec** | `redocly lint` kiểm tra `specs/api/openapi.yaml` hợp lệ. |
+| `ci.yml` | **CI passed** | Chỉ xanh khi Frontend, Backend và API spec đều xanh. |
 
 `ci.yml` cũng chạy lại sau mỗi lần merge vào `dev` hoặc `main` để chắc chắn nhánh vẫn sạch.
 

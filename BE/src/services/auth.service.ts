@@ -12,6 +12,7 @@ import {
 import { comparePassword, hashPassword } from '../utils/hash.js';
 import { hashToken, signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/jwt.js';
 import { sendResetOtpEmail } from '../utils/mailer.js';
+import { reindexUser } from './search-index.js';
 
 export interface RegisterDto {
   fullName: string;
@@ -97,6 +98,7 @@ export class AuthService {
         },
       },
     });
+    await reindexUser(user.id);
 
     const payload: TokenPayload = {
       userId: user.id,

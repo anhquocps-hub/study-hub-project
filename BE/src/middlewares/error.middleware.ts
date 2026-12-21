@@ -22,6 +22,7 @@ export function errorHandler(
   if (err instanceof AppError) {
     res.status(err.status).json({
       message: err.message,
+      ...(err.code && { code: err.code }),
       fieldErrors: err.fieldErrors,
     });
     return;
