@@ -1,6 +1,7 @@
 import { prisma } from '../db/client.js';
 import { BadRequestError, NotFoundError } from '../utils/errors.js';
 import type { SaveAcademicDto } from '../validations/academic.validation.js';
+import { reindexUser } from './search-index.js';
 
 export interface UniversityDto {
   id: string;
@@ -99,6 +100,7 @@ export class AcademicService {
       prisma.userSubject.deleteMany({ where: { userId } }),
       prisma.userSubject.createMany({ data: dto.subjectIds.map((subjectId) => ({ userId, subjectId })) }),
     ]);
+    await reindexUser(userId);
     return { universityId: dto.universityId, majorId: dto.majorId, subjectIds: dto.subjectIds };
   }
 }

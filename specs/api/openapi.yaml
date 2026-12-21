@@ -29,6 +29,8 @@ tags:
     description: Join Request, Invitation, tự tạo Space — specs/F07-join-request-space/spec.md
   - name: F08
     description: Space, kênh, thành viên — specs/F08-space-channel-member/spec.md
+  - name: F06
+    description: Tìm kiếm bài viết, người, cộng đồng, nhóm — specs/F06-search/spec.md
   - name: F09
     description: Realtime chat (REST; sự kiện socket mô tả trong spec mục 8.2) — specs/F09-realtime-chat/spec.md
 
@@ -898,6 +900,130 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+
+  /search:
+    get:
+      tags: [F06]
+      operationId: search
+      summary: Tìm bài viết, người, cộng đồng, nhóm
+      description: |
+        Bộ lọc không áp dụng cho tab đang chọn bị bỏ qua. Mới nhất trước.
+        `counts` là số kết quả của cả 4 tab với cùng từ khóa và bộ lọc, để hiện trên tab.
+        Chỉ trả bài người xem được thấy (BR-F04-06), người dùng đang hoạt động, cộng đồng đang hoạt động.
+      parameters:
+        - name: tab
+          in: query
+          required: false
+          description: Loại kết quả. Mặc định `posts`.
+          schema:
+            type: string
+            enum: [posts, people, communities, groups]
+            default: posts
+        - name: q
+          in: query
+          required: false
+          description: Từ khóa. Không phân biệt hoa thường và dấu; mọi từ phải có mặt (AC-F06-01/02).
+          schema:
+            type: string
+            maxLength: 120
+        - name: universityId
+          in: query
+          required: false
+          description: Trường (posts, people, communities, groups)
+          schema:
+            type: string
+            maxLength: 120
+        - name: majorId
+          in: query
+          required: false
+          description: Ngành (posts, people, groups)
+          schema:
+            type: string
+            maxLength: 120
+        - name: subject
+          in: query
+          required: false
+          description: Tên môn không dấu hoặc đúng mã môn, ví dụ `co so du lieu`, `IT204` (posts, people, communities, groups)
+          schema:
+            type: string
+            maxLength: 120
+        - name: classCode
+          in: query
+          required: false
+          description: Mã lớp, khớp một phần (posts, groups)
+          schema:
+            type: string
+            maxLength: 120
+        - name: lecturer
+          in: query
+          required: false
+          description: Tên giảng viên, không dấu, khớp một phần (posts, groups)
+          schema:
+            type: string
+            maxLength: 120
+        - name: term
+          in: query
+          required: false
+          description: Năm học và học kỳ (posts, groups)
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{4}:(HK1|HK2|HE)$'
+            example: '2026-2027:HK1'
+        - name: skill
+          in: query
+          required: false
+          description: Kỹ năng, so trọn tên, không phân biệt hoa thường (posts, people, groups)
+          schema:
+            type: string
+            maxLength: 120
+        - name: technology
+          in: query
+          required: false
+          description: Công nghệ, như `skill`
+          schema:
+            type: string
+            maxLength: 120
+        - name: role
+          in: query
+          required: false
+          description: Nhóm vai trò cần tuyển (posts, groups)
+          schema:
+            type: string
+            enum: [FRONTEND, BACKEND, FULLSTACK, MOBILE, UI_UX, DATA_AI, TESTER]
+        - name: level
+          in: query
+          required: false
+          description: Trình độ. Tab people đi cùng `skill` thì là trình độ của chính kỹ năng đó
+          schema:
+            type: string
+            enum: [BEGINNER, INTERMEDIATE, ADVANCED]
+        - name: postType
+          in: query
+          required: false
+          description: Loại bài (posts)
+          schema:
+            type: string
+            enum: [GENERAL, QUESTION, FIND_TEAMMATE, FIND_PROJECT, FIND_STUDY_GROUP]
+        - name: status
+          in: query
+          required: false
+          description: Trạng thái tuyển (posts, groups)
+          schema:
+            type: string
+            enum: [RECRUITING, FULL, CLOSED]
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Một trang kết quả của tab đã chọn
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /me/spaces:
     get:
@@ -1870,6 +1996,103 @@ components:
             $ref: '#/components/schemas/Post'
         nextCursor:
           type: [string, 'null']
+
+    SearchPage:
+      type: object
+      required: [items, nextCursor, counts]
+      properties:
+        items:
+          type: array
+          description: Phần tử theo tab — `posts` là Post, `people` là SearchPerson, `communities` là SearchCommunity, `groups` là SearchGroup
+          items:
+            oneOf:
+              - $ref: '#/components/schemas/Post'
+              - $ref: '#/components/schemas/SearchPerson'
+              - $ref: '#/components/schemas/SearchCommunity'
+              - $ref: '#/components/schemas/SearchGroup'
+        nextCursor:
+          type: [string, 'null']
+        counts:
+          type: object
+          required: [posts, people, communities, groups]
+          properties:
+            posts: { type: integer }
+            people: { type: integer }
+            communities: { type: integer }
+            groups: { type: integer }
+
+    SearchPerson:
+      type: object
+      description: Thông tin công khai, không có email
+      required: [id, fullName, avatarUrl, university, major, cohort, role, skills, headline]
+      properties:
+        id: { type: string, format: uuid }
+        fullName: { type: string }
+        avatarUrl: { type: [string, 'null'] }
+        university:
+          type: [string, 'null']
+          description: Tên viết tắt, ví dụ HCMUTE
+        major: { type: [string, 'null'] }
+        cohort: { type: [string, 'null'] }
+        role:
+          type: 'null'
+          description: Hồ sơ chưa có vai trò; luôn null
+        skills:
+          type: array
+          items: { type: string }
+        headline:
+          type: [string, 'null']
+          description: Dòng đầu của phần giới thiệu, tối đa 140 ký tự
+
+    SearchCommunity:
+      type: object
+      required: [id, name, type, visibility, status, university, subjectCode, description, memberCount, membership, canJoin]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        type: { type: string, enum: [UNIVERSITY, SUBJECT, INTEREST] }
+        visibility: { type: string, enum: [PUBLIC, SCHOOL_ONLY, PRIVATE] }
+        status: { type: string, enum: [ACTIVE] }
+        university:
+          type: [object, 'null']
+          required: [id, shortName]
+          properties:
+            id: { type: string }
+            shortName: { type: string }
+        subjectCode: { type: [string, 'null'] }
+        description: { type: string }
+        memberCount: { type: integer }
+        membership: { type: string, enum: [NONE, PENDING, MEMBER] }
+        canJoin: { type: boolean }
+
+    SearchGroup:
+      type: object
+      description: Một bài tuyển (FIND_TEAMMATE, FIND_STUDY_GROUP) và nhóm của nó
+      required: [id, postId, spaceId, name, kind, status, memberCount, maxMembers, subject, university, lookingFor, isMember]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: id bản ghi tuyển
+        postId: { type: string, format: uuid }
+        spaceId:
+          type: [string, 'null']
+          description: Chỉ owner và thành viên thấy (BR-F07-12)
+        name: { type: string }
+        kind: { type: string, enum: [PROJECT, STUDY] }
+        status: { type: string, enum: [RECRUITING, FULL, CLOSED] }
+        memberCount:
+          type: integer
+          description: Số người đã nhận, không tính owner (như Recruitment.acceptedCount)
+        maxMembers: { type: integer }
+        subject: { type: [string, 'null'] }
+        university: { type: [string, 'null'] }
+        lookingFor:
+          type: array
+          items: { type: string }
+        isMember:
+          type: boolean
+          description: Là owner hoặc thành viên
 
     CreateCommentRequest:
       type: object
