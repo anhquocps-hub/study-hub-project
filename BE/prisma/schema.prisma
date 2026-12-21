@@ -29,6 +29,7 @@ model University {
   users  User[]
   communities Community[]
   studyGroups StudyGroupDetail[]
+  subjects    Subject[]
 
   @@map("universities")
 }
@@ -40,9 +41,53 @@ model Major {
   university   University @relation(fields: [universityId], references: [id], onDelete: Cascade)
   profiles     Profile[]
   studyGroups StudyGroupDetail[]
+  subjects     MajorSubject[]
 
   @@index([universityId])
   @@map("majors")
+}
+
+/// Môn học thuộc một trường; gắn vào các ngành qua MajorSubject.
+model Subject {
+  id           String         @id @default(uuid())
+  universityId String         @map("university_id")
+  university   University     @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  /// Mã học phần, ví dụ "IT204". Môn do người dùng tạo (F05 BR-11) có thể chưa có mã.
+  code         String?
+  name         String
+  /// Tên bỏ dấu, chữ thường (nameKey) để chống trùng trong cùng trường.
+  nameKey      String         @map("name_key")
+  credits      Int?
+  createdAt    DateTime       @default(now()) @map("created_at")
+
+  majors   MajorSubject[]
+  learners UserSubject[]
+
+  @@unique([universityId, nameKey])
+  @@map("subjects")
+}
+
+model MajorSubject {
+  majorId   String  @map("major_id")
+  major     Major   @relation(fields: [majorId], references: [id], onDelete: Cascade)
+  subjectId String  @map("subject_id")
+  subject   Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@id([majorId, subjectId])
+  @@index([subjectId])
+  @@map("major_subjects")
+}
+
+/// Môn người dùng đang học (bước onboarding), dùng cho bảng tin và nhóm học.
+model UserSubject {
+  userId    String  @map("user_id")
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subjectId String  @map("subject_id")
+  subject   Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@id([userId, subjectId])
+  @@index([subjectId])
+  @@map("user_subjects")
 }
 
 model User {
@@ -72,6 +117,7 @@ model User {
   sentInvitations      Invitation[]      @relation("InvitationInviter")
   receivedInvitations  Invitation[]      @relation("InvitationInvitee")
   reports              Report[]          @relation("ReportReporter")
+  subjects             UserSubject[]
 
 
   @@index([universityId])
