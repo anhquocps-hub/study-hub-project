@@ -5,6 +5,7 @@ import { BadRequestError, ForbiddenError, NotFoundError } from '../utils/errors.
 import type { CreatePostDto, ListPostsQuery, UpdatePostDto } from '../validations/post.validation.js';
 import type { Actor } from './community.service.js';
 import { createPostDetails, recruitmentInclude, toRecruitmentView, toSeekingView } from './recruitment.service.js';
+import { reindexPost } from './search-index.js';
 
 const NOT_FOUND = 'Không tìm thấy bài viết.';
 export const MAX_IMAGES = 4;
@@ -71,7 +72,7 @@ export function relevanceWhere(viewer: Viewer): Prisma.PostWhereInput {
   return conditions.length === 1 ? {} : { OR: conditions };
 }
 
-function postInclude(viewerId: string) {
+export function postInclude(viewerId: string) {
   return {
     author: { select: { id: true, fullName: true, university: { select: { name: true } }, profile: { select: { avatarUrl: true } } } },
     attachments: { orderBy: { position: 'asc' } },
@@ -83,7 +84,7 @@ function postInclude(viewerId: string) {
   } satisfies Prisma.PostInclude;
 }
 
-type PostRow = Prisma.PostGetPayload<{ include: ReturnType<typeof postInclude> }>;
+export type PostRow = Prisma.PostGetPayload<{ include: ReturnType<typeof postInclude> }>;
 
 export function userSummary(user: { id: string; fullName: string; university: { name: string } | null; profile: { avatarUrl: string | null } | null }) {
   return {
@@ -106,7 +107,7 @@ export function toAttachment(upload: { id: string; kind: 'IMAGE' | 'FILE'; store
 }
 
 /** Đúng schema `Post` trong openapi.yaml. */
-function toView(row: PostRow, viewerId: string) {
+export function toPostView(row: PostRow, viewerId: string) {
   return {
     id: row.id,
     type: row.type,
@@ -137,7 +138,7 @@ export async function findVisiblePost(postId: string, viewer: Viewer) {
 
 async function view(postId: string, viewerId: string) {
   const row = await prisma.post.findUniqueOrThrow({ where: { id: postId }, include: postInclude(viewerId) });
-  return toView(row, viewerId);
+  return toPostView(row, viewerId);
 }
 
 /**
@@ -210,7 +211,7 @@ export class PostService {
       take: limit + 1,
     });
     const page = toPage(rows, limit);
-    return { items: page.items.map((row) => toView(row, actor.userId)), nextCursor: page.nextCursor };
+    return { items: page.items.map((row) => toPostView(row, actor.userId)), nextCursor: page.nextCursor };
   }
 
   static async get(postId: string, actor: Actor) {
@@ -247,6 +248,7 @@ export class PostService {
       await attach(tx, created.id, dto.attachmentIds);
       await saveMentions(tx, created.id, mentionIds);
       await createPostDetails(tx, created.id, actor.userId, dto);
+      await reindexPost(created.id, tx);
       return created;
     });
     return view(post.id, actor.userId);
@@ -270,6 +272,7 @@ export class PostService {
       });
       if (dto.attachmentIds) await attach(tx, postId, dto.attachmentIds);
       if (mentionIds) await saveMentions(tx, postId, mentionIds);
+      await reindexPost(postId, tx);
     });
     return view(postId, actor.userId);
   }

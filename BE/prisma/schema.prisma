@@ -102,6 +102,10 @@ model User {
   role             Role        @default(USER)
   status           UserStatus  @default(ACTIVE)
   profileCompleted Boolean     @default(false) @map("profile_completed")
+  /// F06: tên, trường, ngành, kỹ năng, giới thiệu, đã bỏ dấu và viết thường (search-index.ts).
+  searchText       String      @default("") @map("search_text")
+  /// F06: khóa lọc chính xác, ví dụ "skill:react", "level:ADVANCED" (search-index.ts).
+  facets           String[]    @default([])
   createdAt        DateTime    @default(now()) @map("created_at")
   updatedAt        DateTime    @updatedAt @map("updated_at")
 
@@ -294,6 +298,8 @@ model Community {
   subjectCode  String?             @map("subject_code")
   avatarUrl    String?             @map("avatar_url")
   createdById  String              @map("created_by_id")
+  /// F06: tên, mô tả, mã môn, trường, đã bỏ dấu và viết thường.
+  searchText   String              @default("") @map("search_text")
   createdBy    User                @relation("CommunityCreator", fields: [createdById], references: [id])
   createdAt    DateTime            @default(now()) @map("created_at")
   updatedAt    DateTime            @updatedAt @map("updated_at")
@@ -427,6 +433,8 @@ model StudyGroupDetail {
   /// Nhóm theo một lớp cụ thể: bắt buộc giảng viên và mã lớp (BR-F05-10).
   classBased    Boolean      @default(true) @map("class_based")
   teacher       String?
+  /// Tên giảng viên bỏ dấu, chữ thường, để lọc "nguyen van a" ra "Nguyễn Văn A" (F06).
+  teacherKey    String?      @map("teacher_key")
   classCode     String?      @map("class_code")
   goal          String?
   schedule      String?
@@ -535,6 +543,10 @@ model Post {
   tags        String[]   @default([])
   /// Tag chữ thường, để so khớp với skill / interest không phân biệt hoa thường (BR-F04-09).
   tagKeys     String[]   @default([]) @map("tag_keys")
+  /// F06: tiêu đề, nội dung, tag và thông tin tuyển, đã bỏ dấu và viết thường (search-index.ts).
+  searchText  String     @default("") @map("search_text")
+  /// F06: khóa lọc chính xác, ví dụ "skill:react", "role:FRONTEND", "level:BEGINNER" (search-index.ts).
+  facets      String[]   @default([])
   communityId String?    @map("community_id")
   community   Community? @relation(fields: [communityId], references: [id], onDelete: SetNull)
   editedAt    DateTime?  @map("edited_at")

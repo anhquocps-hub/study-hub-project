@@ -74,14 +74,17 @@ export function GroupCard({ group }: { group: Group }) {
             </span>
           </div>
         </div>
-        {group.isMember ? (
-          <Link to={`/spaces/${group.id}`} className={styles.action}>
+        {group.isMember && group.spaceId ? (
+          <Link to={`/spaces/${group.spaceId}`} className={styles.action}>
             Vào nhóm <IconArrowRight size={16} />
           </Link>
         ) : (
-          <span className={styles.note}>
-            {group.status === 'RECRUITING' ? 'Gửi yêu cầu từ bài tuyển' : 'Không nhận thêm thành viên'}
-          </span>
+          <div className={styles.actionCol}>
+            <Link to={`/posts/${group.postId}`} className={styles.action}>
+              {group.status === 'RECRUITING' && !group.isMember ? 'Xem và xin vào' : 'Xem bài tuyển'}
+            </Link>
+            {group.status !== 'RECRUITING' && !group.isMember && <span className={styles.note}>Không nhận thêm thành viên</span>}
+          </div>
         )}
       </div>
     </article>

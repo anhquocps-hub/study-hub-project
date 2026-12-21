@@ -69,7 +69,8 @@ export const FILTER_KEYS: FilterKey[] = [
 /** Bộ lọc nào có nghĩa với tab nào; bộ lọc không áp dụng được ẩn khỏi popup và không gửi lên API. */
 export const TAB_FILTERS: Record<SearchTab, FilterKey[]> = {
   posts: FILTER_KEYS,
-  people: ['universityId', 'majorId', 'subject', 'skill', 'technology', 'role', 'level'],
+  // Hồ sơ chưa có vai trò nên tab Người không lọc theo vai trò; trình độ là trình độ của kỹ năng.
+  people: ['universityId', 'majorId', 'subject', 'skill', 'technology', 'level'],
   communities: ['universityId', 'majorId', 'subject'],
   groups: ['universityId', 'majorId', 'subject', 'classCode', 'lecturer', 'term', 'skill', 'technology', 'role', 'level', 'status'],
 };
@@ -139,9 +140,14 @@ export const personSchema = z.object({
 });
 export type Person = z.infer<typeof personSchema>;
 
-/** Nhóm = Space hình thành từ bài tuyển (PRD mục 21–22). */
+/** Nhóm = bài tuyển và Space hình thành từ nó (PRD mục 21–22). */
 export const groupSchema = z.object({
+  /** id bản ghi tuyển. */
   id: z.string(),
+  /** Bài tuyển, nơi gửi yêu cầu tham gia. */
+  postId: z.string(),
+  /** Chỉ owner và thành viên thấy (BR-F07-12). */
+  spaceId: z.string().nullable(),
   name: z.string(),
   kind: z.enum(['PROJECT', 'STUDY']),
   status: groupStatusSchema,
@@ -150,6 +156,7 @@ export const groupSchema = z.object({
   subject: z.string().nullable(),
   university: z.string().nullable(),
   lookingFor: z.array(z.string()),
+  /** Là owner hoặc thành viên. */
   isMember: z.boolean(),
 });
 export type Group = z.infer<typeof groupSchema>;

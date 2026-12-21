@@ -12,6 +12,7 @@ import {
 import { prisma } from './client.js';
 import { hashPassword } from '../utils/hash.js';
 import { nameKey } from '../utils/slug.js';
+import { reindexMissing } from '../services/search-index.js';
 
 const UNIVERSITIES = [
   { id: 'hcmute', name: 'ĐH Sư phạm Kỹ thuật TP.HCM (HCMUTE)' },
@@ -148,6 +149,9 @@ export async function seed() {
 
   await seedPosts(subjectIds);
   console.log('✓ Seed bài viết và bình luận mẫu');
+
+  await reindexMissing(true);
+  console.log('✓ Dựng chỉ mục tìm kiếm');
 
   console.log('--- Hoàn tất Seeding ---');
 }
