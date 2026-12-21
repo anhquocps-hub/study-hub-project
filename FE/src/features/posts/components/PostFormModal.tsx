@@ -18,18 +18,21 @@ import iconTagPlus from '../../../assets/figma/modal-tag-plus.svg';
 import iconType from '../../../assets/figma/modal-type.svg';
 import iconUserPlus from '../../../assets/figma/modal-user-plus.svg';
 import iconUser from '../../../assets/figma/modal-user.svg';
-import { ApiError, GENERIC_ERROR } from '../../../services/http-client';
+import { ApiError, fileUrl, GENERIC_ERROR } from '../../../services/http-client';
 import { Avatar } from '../../../shared/ui';
+import { SUPPORTED_POST_TYPES } from '../api';
+import { useAttachmentUploads } from '../hooks/useAttachmentUploads';
 import {
+  ATTACHMENT_LIMITS,
   COURSE_REQUIRED_TYPES,
   normalizeTag,
   POST_TYPE_LABELS,
   postFormSchema,
-  postTypeSchema,
   type Post,
   type PostFormInput,
   type PostInput,
 } from '../model/post-schemas';
+import { fileExtension, formatFileSize } from './PostAttachments';
 import styles from './PostFormModal.module.css';
 
 interface PostFormModalProps {
@@ -44,29 +47,35 @@ const TAG_TONES = ['accent', 'accent', 'green', 'purple'] as const;
 
 function toFormValues(post: Post | null): PostFormInput {
   return {
-    type: post?.type ?? 'FIND_TEAMMATE',
+    type: post?.type ?? (SUPPORTED_POST_TYPES.includes('FIND_TEAMMATE') ? 'FIND_TEAMMATE' : SUPPORTED_POST_TYPES[0]),
     content: post?.content ?? '',
     tags: post?.tags ?? [],
     subject: post?.course?.subject ?? '',
     classCode: post?.course?.classCode ?? '',
     semester: post?.course?.semester ?? '',
     lecturer: post?.course?.lecturer ?? '',
+    attachmentIds: post?.attachments.map((a) => a.id) ?? [],
   };
 }
 
-const ADD_TOOLS = [
-  { icon: iconImage, label: 'Ảnh' },
+/** Công cụ chưa làm; "Ảnh" và "Tệp đính kèm" là nút thật ở ngay đầu thanh. */
+const SOON_TOOLS = [
   { icon: iconUserPlus, label: 'Gắn thẻ bạn bè' },
   { icon: iconBookOpen, label: 'Tài liệu môn học' },
   { icon: iconEmoji, label: 'Cảm xúc' },
-  { icon: iconAttach, label: 'Tệp đính kèm' },
 ];
+
+/** Chỉ hiện phần "Thông tin học thuật & Học phần" khi có loại bài cần môn học (bài tuyển, F05). */
+const HAS_COURSE_TYPES = SUPPORTED_POST_TYPES.some((type) => COURSE_REQUIRED_TYPES.includes(type));
 
 /** Popup "Tạo bài viết", dùng chung cho tạo và sửa. */
 export function PostFormModal({ post, author, onSubmit, onClose }: PostFormModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [tagDraft, setTagDraft] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const uploads = useAttachmentUploads(post?.attachments ?? []);
+  const imageInput = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const {
     register,
     control,
@@ -89,8 +98,12 @@ export function PostFormModal({ post, author, onSubmit, onClose }: PostFormModal
 
   const submit = handleSubmit(async (values) => {
     setFormError(null);
+    if (uploads.isUploading) {
+      setFormError('Đang tải tệp đính kèm, vui lòng đợi một chút.');
+      return;
+    }
     try {
-      await onSubmit(values);
+      await onSubmit({ ...values, attachmentIds: uploads.attachmentIds });
       onClose();
     } catch (error) {
       if (error instanceof ApiError) {
@@ -144,7 +157,7 @@ export function PostFormModal({ post, author, onSubmit, onClose }: PostFormModal
                 <label className={`${styles.pill} ${styles.pillType}`}>
                   <img src={iconType} alt="" />
                   <select {...register('type')} aria-label="Loại bài viết">
-                    {postTypeSchema.options.map((type) => (
+                    {SUPPORTED_POST_TYPES.map((type) => (
                       <option key={type} value={type}>
                         {POST_TYPE_LABELS[type]}
                       </option>
@@ -159,7 +172,7 @@ export function PostFormModal({ post, author, onSubmit, onClose }: PostFormModal
           <div className={styles.statusBlock}>
             <textarea
               className={styles.status}
-              placeholder={`${author.fullName} ơi, bạn đang tìm teammate hay cần lập nhóm học?`}
+              placeholder={HAS_COURSE_TYPES ? `${author.fullName} ơi, bạn đang tìm teammate hay cần lập nhóm học?` : `${author.fullName} ơi, bạn muốn chia sẻ hay hỏi điều gì?`}
               aria-label="Nội dung bài viết"
               aria-invalid={errors.content ? true : undefined}
               aria-describedby={errors.content ? 'content-error' : undefined}
@@ -230,6 +243,53 @@ export function PostFormModal({ post, author, onSubmit, onClose }: PostFormModal
             {errors.tags && <p className={styles.fieldError}>{errors.tags.message}</p>}
           </div>
 
+          {uploads.items.length > 0 && (
+            <ul className={styles.uploads} aria-label="Tệp đính kèm đã chọn">
+              {uploads.items.map((item) => (
+                <li key={item.key} className={item.kind === 'IMAGE' ? styles.uploadImage : styles.uploadFile} data-status={item.status}>
+                  {item.kind === 'IMAGE' && item.previewUrl ? (
+                    <img src={fileUrl(item.previewUrl)} alt={item.fileName} className={styles.uploadThumb} />
+                  ) : (
+                    <>
+                      <span className={styles.uploadExt}>{fileExtension(item.fileName)}</span>
+                      <span className={styles.uploadName}>{item.fileName}</span>
+                      <span className={styles.uploadSize}>{formatFileSize(item.size)}</span>
+                    </>
+                  )}
+                  {item.status === 'uploading' && (
+                    <span className={styles.uploadState} role="status">
+                      Đang tải…
+                    </span>
+                  )}
+                  {item.status === 'error' && (
+                    <span className={`${styles.uploadState} ${styles.uploadError}`} role="alert" title={item.error ?? undefined}>
+                      Lỗi tải lên
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    className={styles.uploadRemove}
+                    onClick={() => uploads.remove(item.key)}
+                    aria-label={`Gỡ ${item.fileName}`}
+                    title="Gỡ"
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {uploads.notice && (
+            <p className={styles.fieldError} role="alert">
+              {uploads.notice}
+            </p>
+          )}
+          {uploads.hasErrors && (
+            <p className={styles.fieldError}>Tệp bị lỗi sẽ không được đăng kèm. Hãy gỡ ra rồi chọn lại.</p>
+          )}
+          {errors.attachmentIds && <p className={styles.fieldError}>{errors.attachmentIds.message}</p>}
+
+          {HAS_COURSE_TYPES && (
           <fieldset className={styles.academic}>
             <legend className={styles.academicHead}>
               <span className={styles.academicTitle}>
@@ -301,11 +361,30 @@ export function PostFormModal({ post, author, onSubmit, onClose }: PostFormModal
               </label>
             </div>
           </fieldset>
+          )}
 
           <div className={styles.addBar}>
             <span className={styles.addTitle}>Thêm vào bài viết của bạn</span>
             <span className={styles.addTools}>
-              {ADD_TOOLS.map((tool) => (
+              <button
+                type="button"
+                className={styles.addTool}
+                onClick={() => imageInput.current?.click()}
+                aria-label={`Thêm ảnh (tối đa ${ATTACHMENT_LIMITS.IMAGE.max}, mỗi ảnh 5 MB)`}
+                title="Thêm ảnh"
+              >
+                <img src={iconImage} alt="" />
+              </button>
+              <button
+                type="button"
+                className={styles.addTool}
+                onClick={() => fileInput.current?.click()}
+                aria-label={`Thêm tệp PDF, DOCX, PPTX, XLSX, ZIP (tối đa ${ATTACHMENT_LIMITS.FILE.max}, mỗi tệp 10 MB)`}
+                title="Thêm tệp đính kèm"
+              >
+                <img src={iconAttach} alt="" />
+              </button>
+              {SOON_TOOLS.map((tool) => (
                 <button
                   key={tool.label}
                   type="button"
@@ -319,14 +398,30 @@ export function PostFormModal({ post, author, onSubmit, onClose }: PostFormModal
             </span>
           </div>
 
+          {(['IMAGE', 'FILE'] as const).map((kind) => (
+            <input
+              key={kind}
+              ref={kind === 'IMAGE' ? imageInput : fileInput}
+              type="file"
+              hidden
+              multiple
+              accept={ATTACHMENT_LIMITS[kind].accept}
+              data-testid={`attach-${kind.toLowerCase()}`}
+              onChange={(event) => {
+                uploads.addFiles(kind, Array.from(event.target.files ?? []));
+                event.target.value = ''; // chọn lại cùng file vẫn kích hoạt onChange
+              }}
+            />
+          ))}
+
           {formError && (
             <p className={styles.formError} role="alert">
               {formError}
             </p>
           )}
 
-          <button type="submit" className={styles.submit} disabled={isSubmitting}>
-            {isSubmitting ? 'Đang lưu…' : post ? 'Lưu thay đổi' : 'Đăng'}
+          <button type="submit" className={styles.submit} disabled={isSubmitting || uploads.isUploading}>
+            {isSubmitting ? 'Đang lưu…' : uploads.isUploading ? 'Đang tải tệp…' : post ? 'Lưu thay đổi' : 'Đăng'}
           </button>
         </div>
       </form>

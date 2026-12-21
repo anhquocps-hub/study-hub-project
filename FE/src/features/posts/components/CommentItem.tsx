@@ -62,6 +62,7 @@ export function CommentItem({ comment, currentUser, onUpdate, onDelete, onReplie
     setConfirmState({ busy: true, error: null });
     try {
       await onDelete(comment); // thành công: bình luận bị gỡ, focus chuyển về vùng danh sách
+      setConfirmState(null); // gốc còn phản hồi thì vẫn hiện dạng "đã xóa": phải tự đóng hộp xác nhận
     } catch (error) {
       setConfirmState({ busy: false, error: getErrorMessage(error) });
     }
@@ -104,11 +105,17 @@ export function CommentItem({ comment, currentUser, onUpdate, onDelete, onReplie
             onCancel={closeEditor}
           />
         ) : (
-          <div className={styles.bubble}>
-            <Link to={`/users/${comment.author.id}`} className={styles.commentAuthor}>
-              {author}
-            </Link>
-            <p className={styles.commentContent}>{comment.content}</p>
+          <div className={comment.isDeleted ? `${styles.bubble} ${styles.deleted}` : styles.bubble}>
+            {comment.isDeleted ? (
+              <p className={styles.commentContent}>Bình luận đã bị xóa</p>
+            ) : (
+              <>
+                <Link to={`/users/${comment.author.id}`} className={styles.commentAuthor}>
+                  {author}
+                </Link>
+                <p className={styles.commentContent}>{comment.content}</p>
+              </>
+            )}
           </div>
         )}
 
@@ -117,13 +124,13 @@ export function CommentItem({ comment, currentUser, onUpdate, onDelete, onReplie
             <time dateTime={comment.createdAt} title={formatFullDate(comment.createdAt)}>
               {timeAgo(comment.createdAt)}
             </time>
-            {comment.updatedAt !== comment.createdAt && <span>(đã sửa)</span>}
-            {isRoot && currentUser && (
+            {comment.isEdited && !comment.isDeleted && <span>(đã sửa)</span>}
+            {isRoot && currentUser && !comment.isDeleted && (
               <button ref={replyBtnRef} type="button" className={styles.metaBtn} onClick={startReply}>
                 Trả lời
               </button>
             )}
-            {isMine && (
+            {isMine && !comment.isDeleted && (
               <>
                 <button
                   ref={editBtnRef}
@@ -222,7 +229,7 @@ export function CommentItem({ comment, currentUser, onUpdate, onDelete, onReplie
           title="Xóa bình luận?"
           message={
             isRoot && comment.replyCount > 0
-              ? `Bình luận và ${comment.replyCount} phản hồi của nó sẽ bị xóa vĩnh viễn.`
+              ? `Bình luận sẽ bị xóa. ${comment.replyCount} phản hồi bên dưới vẫn được giữ lại.`
               : 'Bình luận sẽ bị xóa vĩnh viễn.'
           }
           confirmLabel="Xóa bình luận"

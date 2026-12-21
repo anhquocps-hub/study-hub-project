@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Trạng thái** | Review |
+| **Trạng thái** | Đang làm (BE + FE phần chung xong, xem mục 11) |
 | **Ưu tiên** | P1 |
 | **Người viết** | Trưởng nhóm (bản nháp đầu từ PRD và FE hiện có) |
 | **Phụ trách** | BE: BE1 · FE: FE1 · Test: Tester |
@@ -70,7 +70,7 @@ FE đã có giao diện và mock cho phần này (`FE/src/features/posts`). Spec
 - **BR-F04-11:** Mọi danh sách bài và bình luận phân trang bằng cursor (constitution mục 3.6), mặc định 20 mục. Bài mới đăng trong lúc đang cuộn không làm lặp hay mất bài ở trang sau.
 
 **Bình luận và like**
-- **BR-F04-12:** Bình luận 1–2000 ký tự, văn bản thuần. Chỉ có 1 cấp trả lời: trả lời một phản hồi thì phản hồi mới gắn vào bình luận gốc. Bình luận gốc sắp cũ nhất trước; phản hồi sắp cũ nhất trước.
+- **BR-F04-12:** Bình luận 1–2000 ký tự, văn bản thuần. Chỉ có 1 cấp trả lời: trả lời một phản hồi thì phản hồi mới gắn vào bình luận gốc. Bình luận gốc sắp **mới nhất trước** (bình luận vừa gửi hiện trên cùng, như FE); phản hồi sắp cũ nhất trước.
 - **BR-F04-13:** Tác giả sửa được bình luận của mình. Tác giả hoặc Admin xóa được. Xóa bình luận gốc còn phản hồi thì giữ chỗ với nội dung "Bình luận đã bị xóa" và giữ các phản hồi; không còn phản hồi thì ẩn hẳn.
 - **BR-F04-14:** Mỗi user like một bài tối đa một lần; bấm lại là bỏ like. `likeCount` và `commentCount` luôn khớp dữ liệu thật (không tính bình luận đã xóa).
 - **BR-F04-15:** Sau khi lưu thành công, phát sự kiện cho F11:
@@ -174,8 +174,24 @@ Không còn câu hỏi mở. Các quyết định đã chốt:
 | Q-F04-01 | Tác giả bài có xóa được bình luận người khác dưới bài mình không? | Không trong MVP; dùng report (F12) |
 | Q-F04-02 | Bài viết có hỗ trợ Markdown không? | Không; văn bản thuần có nhận link (BR-F04-01). Markdown chỉ dùng trong chat (F09) |
 
+## 11. Trạng thái triển khai (tuần 2)
+
+Đã làm: mọi endpoint ở mục 8, bảng tin theo BR-F04-09/10, xóa mềm, giữ chỗ bình luận đã xóa, upload ảnh / file và hiển thị trên FE. Test API: `BE/src/test/api/post.api.test.ts` phủ AC-F04-01 → 08, 10, 12, 13, 15 → 20.
+
+Còn lại, có chủ đích:
+
+| Mục | Lý do / khi nào làm |
+|---|---|
+| Tạo bài `FIND_*` | BE trả 400 cho tới F05 (tuần 3); FE chế độ BE thật chỉ cho chọn "Bài viết thường" và "Đặt câu hỏi" |
+| BR-F04-09 điều kiện 3 (bài nhóm học của môn đang học) | Chưa có bài nhóm học (F05). Tạm thời: mã môn đang học được so như một interest với tag của bài |
+| AC-F04-09 (xóa bài tuyển vẫn giữ Space) | Cần F05 + F07 |
+| Xóa file upload chưa gắn sau 24 giờ | Chưa có job dọn dẹp; file mồ côi chỉ tốn đĩa, không lộ ra ngoài |
+| BR-F04-15 (sự kiện cho F11) | F11 chưa làm; đã đánh dấu chỗ phát sự kiện trong `comment.service.ts` |
+| Thanh tiến độ upload | FE hiện "Đang tải…" cho từng file, chưa có phần trăm |
+
 ## Lịch sử
 
 | Ngày | Thay đổi | Người |
 |---|---|---|
 | 21/12/2026 | Tạo bản nháp từ PRD v1.0 và FE `features/posts` hiện có | Trưởng nhóm |
+| 21/12/2026 | BR-F04-12: bình luận gốc mới nhất trước (giữ hành vi FE). Thêm mục 11 trạng thái triển khai | Trưởng nhóm |

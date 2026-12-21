@@ -113,7 +113,7 @@ describe('CommentSection', () => {
     expect(within(mine).getByRole('button', { name: /^Sửa bình luận của/ })).toHaveFocus(); // focus trở lại nút Sửa
   });
 
-  it('xóa bình luận qua hộp xác nhận: mất khỏi danh sách và trừ cả phản hồi', async () => {
+  it('xóa bình luận qua hộp xác nhận: còn phản hồi nên hiện "Bình luận đã bị xóa"', async () => {
     const { onCountChange, user } = renderSection(BAO);
     const mine = await findComment('Mình làm .NET được 1 năm rồi, có thể xem spec trước không bạn?');
 
@@ -122,8 +122,10 @@ describe('CommentSection', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Xóa bình luận' }));
 
     await waitFor(() => expect(screen.queryByText(/có thể xem spec trước không/)).not.toBeInTheDocument());
+    expect(screen.getByText('Bình luận đã bị xóa')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Xem 1 phản hồi' })).toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(onCountChange).toHaveBeenCalledWith(-2);
+    expect(onCountChange).toHaveBeenCalledWith(-1);
     expect(screen.getByLabelText('Danh sách bình luận')).toHaveFocus(); // không rơi focus về <body>
   });
 

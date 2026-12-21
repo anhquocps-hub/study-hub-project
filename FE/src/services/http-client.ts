@@ -125,7 +125,8 @@ async function send(path: string, init: RequestInit): Promise<Response> {
       signal,
       credentials: 'include',
       // Chỉ gắn Content-Type khi có body, để request GET không phải qua bước CORS preflight.
-      headers: init.body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      // FormData (upload file): để trình duyệt tự đặt multipart/form-data kèm boundary.
+      headers: init.body === undefined || init.body instanceof FormData ? undefined : { 'Content-Type': 'application/json' },
     });
   } catch (error) {
     if (init.signal?.aborted) throw error; // Nơi gọi chủ động hủy: giữ nguyên lỗi gốc.
@@ -173,6 +174,11 @@ export async function request(path: string, init: RequestInit = {}): Promise<unk
     throw error;
   }
   return response.json().catch(() => null);
+}
+
+/** URL tải file BE trả về (vd "/files/abc.png" → "http://localhost:3000/files/abc.png"). URL đầy đủ hoặc blob: giữ nguyên. */
+export function fileUrl(url: string): string {
+  return url.startsWith('/') ? `${API_BASE_URL}${url}` : url;
 }
 
 /** Thông báo lỗi an toàn để hiện cho người dùng: chỉ dùng message của ApiError, còn lại là lỗi chung. */

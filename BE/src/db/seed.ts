@@ -1,4 +1,4 @@
-import { CommunityType, CommunityVisibility, GroupRole, Role, UserStatus } from '@prisma/client';
+import { CommunityType, CommunityVisibility, GroupRole, PostType, Role, UserStatus } from '@prisma/client';
 import { prisma } from './client.js';
 import { hashPassword } from '../utils/hash.js';
 import { nameKey } from '../utils/slug.js';
@@ -135,6 +135,9 @@ export async function seed() {
 
   await seedCommunities(admin.id, [demoUser.id, ...demoUsers]);
   console.log('✓ Seed cộng đồng mẫu');
+
+  await seedPosts();
+  console.log('✓ Seed bài viết và bình luận mẫu');
 
   console.log('--- Hoàn tất Seeding ---');
 }
@@ -351,6 +354,99 @@ async function seedCommunities(adminId: string, memberIds: string[]) {
         update: {},
         create: { communityId: community.id, userId: m.id },
       });
+    }
+  }
+}
+
+// ---------- Bài viết mẫu (F04) ----------
+
+interface SeedComment {
+  by: string;
+  content: string;
+  replies?: { by: string; content: string }[];
+}
+
+const POSTS: {
+  by: string;
+  type: PostType;
+  title?: string;
+  content: string;
+  tags: string[];
+  community?: string;
+  likedBy?: string[];
+  comments?: SeedComment[];
+}[] = [
+  {
+    by: 'minh@studyhub.vn',
+    type: PostType.QUESTION,
+    title: 'Chuẩn hóa 3NF hay BCNF cho đồ án CSDL?',
+    content:
+      'Nhóm mình đang thiết kế CSDL quản lý thư viện. Thầy yêu cầu tối thiểu 3NF, nhưng có bảng Mượn–Trả nếu lên BCNF thì phải tách thêm 2 bảng.\nCác bạn thường dừng ở 3NF hay cố lên BCNF? Có ảnh hưởng điểm không?',
+    tags: ['IT204', 'SQL', 'PostgreSQL'],
+    community: 'Cơ sở dữ liệu – HCMUTE',
+    likedBy: ['lan@studyhub.vn'],
+    comments: [
+      {
+        by: 'lan@studyhub.vn',
+        content: 'Nhóm mình năm trước dừng ở 3NF, chỉ cần giải thích rõ phụ thuộc hàm trong báo cáo là được điểm tối đa.',
+        replies: [{ by: 'minh@studyhub.vn', content: 'Cảm ơn Lan, vậy mình giữ 3NF và viết kỹ phần phụ thuộc hàm.' }],
+      },
+    ],
+  },
+  {
+    by: 'lan@studyhub.vn',
+    type: PostType.GENERAL,
+    content:
+      'Chia sẻ checklist mình dùng khi review UI cho đồ án React: kiểm tra trạng thái loading / lỗi / rỗng, focus bàn phím, và chế độ tối. Bạn nào cần file Figma mẫu thì bình luận nhé!',
+    tags: ['React', 'UI/UX', 'SE302'],
+    community: 'Lập trình Web nâng cao – HCMUTE',
+    likedBy: ['minh@studyhub.vn', 'demo@studyhub.vn'],
+    comments: [{ by: 'demo@studyhub.vn', content: 'Cho mình xin file Figma với, cảm ơn bạn!' }],
+  },
+  {
+    by: 'khoa@studyhub.vn',
+    type: PostType.GENERAL,
+    content:
+      'Tổng hợp tài liệu tự học PyTorch cho người mới: bắt đầu từ tensor, autograd rồi tới huấn luyện CNN trên CIFAR-10. Ai học cùng thì mình lập nhóm ôn mỗi tối thứ 5.',
+    tags: ['Python', 'PyTorch', 'AI'],
+  },
+  {
+    by: 'demo@studyhub.vn',
+    type: PostType.QUESTION,
+    content: 'Mọi người dùng gì để quản lý task cho đồ án nhóm 4 người? Trello, Notion hay GitHub Projects thì tiện hơn?',
+    tags: ['TeamWork'],
+  },
+];
+
+/** Bài mẫu chỉ tạo một lần: đã có bài cùng tác giả và nội dung thì bỏ qua. */
+async function seedPosts() {
+  const users = await prisma.user.findMany({ select: { id: true, email: true } });
+  const idOf = (email: string) => {
+    const id = users.find((u) => u.email === email)?.id;
+    if (!id) throw new Error(`Seed: thiếu tài khoản ${email}`);
+    return id;
+  };
+  for (const p of POSTS) {
+    const authorId = idOf(p.by);
+    if (await prisma.post.findFirst({ where: { authorId, content: p.content } })) continue;
+    const community = p.community ? await prisma.community.findFirst({ where: { name: p.community } }) : null;
+    const post = await prisma.post.create({
+      data: {
+        authorId,
+        type: p.type,
+        title: p.title ?? null,
+        content: p.content,
+        tags: p.tags,
+        tagKeys: p.tags.map((t) => t.toLowerCase()),
+        communityId: community?.id ?? null,
+        likes: { create: (p.likedBy ?? []).map((email) => ({ userId: idOf(email) })) },
+      },
+    });
+    for (const c of p.comments ?? []) {
+      const root = await prisma.comment.create({ data: { postId: post.id, authorId: idOf(c.by), content: c.content } });
+      for (const r of c.replies ?? []) {
+        await prisma.comment.create({ data: { postId: post.id, authorId: idOf(r.by), parentId: root.id, content: r.content } });
+      }
     }
   }
 }

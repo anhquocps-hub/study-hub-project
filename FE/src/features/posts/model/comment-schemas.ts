@@ -15,8 +15,13 @@ export const commentSchema = z.object({
     id: z.string(),
     fullName: z.string(),
     avatarUrl: z.string().nullable(),
+    universityName: z.string().nullable().optional(),
   }),
+  /** Rỗng khi isDeleted: FE hiện "Bình luận đã bị xóa". */
   content: z.string(),
+  /** Bình luận gốc đã xóa nhưng còn phản hồi thì vẫn giữ chỗ (BR-F04-13). */
+  isDeleted: z.boolean().default(false),
+  isEdited: z.boolean().default(false),
   replyCount: z.number(),
   createdAt: z.string(),
   updatedAt: z.string(),

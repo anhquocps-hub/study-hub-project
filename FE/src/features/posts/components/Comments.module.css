@@ -263,3 +263,13 @@
     margin-left: -24px;
   }
 }
+
+.deleted {
+  background: none;
+  border: 1px dashed var(--ui-border-soft);
+}
+
+.deleted .commentContent {
+  color: var(--ui-text-3);
+  font-style: italic;
+}

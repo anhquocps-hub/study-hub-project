@@ -15,6 +15,7 @@ async function newPost() {
     classCode: '',
     semester: null,
     lecturer: null,
+    attachmentIds: [],
   });
 }
 
@@ -108,7 +109,7 @@ describe('mock comments API', () => {
     await expect(commentsApi.deleteComment(comment.id)).rejects.toMatchObject({ status: 403 });
   });
 
-  it('xóa bình luận gốc xóa luôn phản hồi và giảm commentCount tương ứng', async () => {
+  it('xóa bình luận gốc còn phản hồi: giữ chỗ "đã xóa", phản hồi còn nguyên, commentCount giảm 1', async () => {
     const post = await newPost();
     const parent = await commentsApi.createComment(post.id, { content: 'Gốc', parentId: null });
     await commentsApi.createComment(post.id, { content: 'R1', parentId: parent.id });
@@ -118,6 +119,18 @@ describe('mock comments API', () => {
 
     await commentsApi.deleteComment(parent.id);
 
+    const [root] = (await commentsApi.listComments(post.id, {})).items;
+    expect(root).toMatchObject({ id: parent.id, isDeleted: true, content: '', replyCount: 2 });
+    expect((await commentsApi.listComments(post.id, { parentId: parent.id })).items).toHaveLength(2);
+    expect((await postsApi.getPost(post.id)).commentCount).toBe(2);
+  });
+
+  it('xóa phản hồi cuối của bình luận gốc đã xóa thì gốc ẩn hẳn', async () => {
+    const post = await newPost();
+    const parent = await commentsApi.createComment(post.id, { content: 'Gốc', parentId: null });
+    const reply = await commentsApi.createComment(post.id, { content: 'Con', parentId: parent.id });
+    await commentsApi.deleteComment(parent.id);
+    await commentsApi.deleteComment(reply.id);
     expect((await commentsApi.listComments(post.id, {})).items).toHaveLength(0);
     expect((await postsApi.getPost(post.id)).commentCount).toBe(0);
   });
