@@ -21,6 +21,7 @@ Monorepo đơn giản gồm React (`FE`), Node.js/Express (`BE`) và PostgreSQL.
    cd BE
    cp .env.example .env
    npm install
+   npx prisma migrate deploy
    npm run db:generate
    npm run dev
    ```
@@ -40,13 +41,17 @@ Trên PowerShell, dùng `Copy-Item .env.example .env` thay cho `cp` nếu cần.
 
 ## Database và migration
 
-`BE/prisma/schema.prisma` hiện chưa có model vì các thực thể UniSpace chưa được xác định. Sau khi thêm model, chạy trong `BE`:
+Chạy các lệnh sau trong `BE`. Với DB mới, `npx prisma migrate deploy` tạo bảng và áp dụng các migration đã commit.
+
+Nếu DB đã có các bảng **đúng theo schema của dev trước PR #15** nhưng chưa có lịch sử Prisma Migrate (ví dụ tạo bằng `db push`), sao lưu DB, rồi ghi nhận migration tạo bảng trước khi triển khai:
 
 ```sh
-npm run db:migrate -- --name initial
+npx prisma migrate resolve --applied 20261127083152_add_reset_otp_attempts
+npx prisma migrate deploy
 ```
 
-Prisma sẽ tạo migration và cập nhật PostgreSQL. Dùng `npm run db:generate` sau khi thay đổi schema nếu cần tạo lại Prisma Client.
+Migration tiếp theo bổ sung các trường OTP còn thiếu. Với DB đã áp dụng migration của PR #15, chỉ chạy `npx prisma migrate deploy`. Kiểm tra schema và lịch sử riêng nếu DB có migration tự tạo.
+
 
 ## Kiểm tra bản build
 
@@ -59,6 +64,20 @@ Trong từng thư mục `FE` và `BE`, chạy `npm run typecheck` và `npm run b
 - `compose.yaml`: tài khoản PostgreSQL mặc định chỉ dành cho phát triển cục bộ. Đổi thông tin này và `DATABASE_URL` tương ứng trước khi dùng ở môi trường khác.
 
 Database được lưu trong Docker volume `postgres_data` để dữ liệu vẫn còn sau khi dừng container. Chạy `docker compose down` để dừng dịch vụ mà vẫn giữ dữ liệu.
+
+## Phát triển theo spec
+
+Dự án làm theo kiểu spec-driven: mỗi tính năng có spec được duyệt trước, rồi mới viết code theo spec đó.
+
+```text
+spec.md (Approved) → specs/api/openapi.yaml → code BE + FE → test theo mã AC
+```
+
+- Quy trình, trạng thái spec và danh mục feature: [specs/README.md](specs/README.md).
+- Nguyên tắc chung (API, bảo mật, chất lượng): [specs/constitution.md](specs/constitution.md).
+- Hợp đồng API: [specs/api/openapi.yaml](specs/api/openapi.yaml). Xem dạng tài liệu trên máy bằng `npx @redocly/cli@2.80.0 preview-docs specs/api/openapi.yaml`.
+
+Không mở PR code cho một tính năng khi spec của nó chưa `Approved`.
 
 ## Quy trình làm việc với Git
 
@@ -202,10 +221,11 @@ Mỗi Pull Request vào `dev` hoặc `main` tự động chạy hai workflow tro
 
 | Workflow | Check | Nội dung |
 |---|---|---|
-| `pr-check.yml` | **Branch rules & merge conflicts** | Thử merge PR vào nhánh đích. Nếu conflict, check báo đỏ và bot comment danh sách file bị conflict kèm cách sửa. PR vào `main` chỉ được mở từ `dev` hoặc `hotfix/*`. |
+| `pr-check.yml` | **Branch rules & merge conflicts** | Thử merge PR vào nhánh đích. Khi có conflict, GitHub hiển thị trên PR và chờ giải quyết trước khi chạy workflow. PR vào `main` chỉ được mở từ `dev` hoặc `hotfix/*`. |
 | `ci.yml` | **Frontend** | `npm ci`, `typecheck`, `test`, `build` trong `FE`. |
 | `ci.yml` | **Backend** | `npm ci`, `prisma validate`, `db:generate`, `typecheck`, `test`, `build` trong `BE`. |
-| `ci.yml` | **CI passed** | Chỉ xanh khi cả Frontend và Backend đều xanh. |
+| `ci.yml` | **API spec** | `redocly lint` kiểm tra `specs/api/openapi.yaml` hợp lệ. |
+| `ci.yml` | **CI passed** | Chỉ xanh khi Frontend, Backend và API spec đều xanh. |
 
 `ci.yml` cũng chạy lại sau mỗi lần merge vào `dev` hoặc `main` để chắc chắn nhánh vẫn sạch.
 

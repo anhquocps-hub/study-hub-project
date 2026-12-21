@@ -1,9 +1,19 @@
 import assert from 'node:assert';
-import { Role } from '@prisma/client';
+import { Role, UserStatus } from '@prisma/client';
+import { UserService } from '../services/user.service.js';
 import { comparePassword, hashPassword } from '../utils/hash.js';
 import { hashToken, signAccessToken, signRefreshToken, verifyAccessToken, verifyRefreshToken } from '../utils/jwt.js';
-import { AppError, BadRequestError, ForbiddenError, UnauthorizedError } from '../utils/errors.js';
-import { loginSchema, registerSchema } from '../validations/auth.validation.js';
+import {
+  BadRequestError,
+  ForbiddenError,
+  UnauthorizedError,
+} from '../utils/errors.js';
+import {
+  loginSchema,
+  registerSchema,
+  resetPasswordSchema,
+  verifyResetOtpSchema,
+} from '../validations/auth.validation.js';
 
 async function runTests() {
   console.log('--- Bắt đầu kiểm thử Auth Logic & Validation ---');
@@ -72,6 +82,30 @@ async function runTests() {
   const validLogin = { email: 'user@test.com', password: 'password123' };
   assert.strictEqual(loginSchema.safeParse(validLogin).success, true);
   console.log('✓ Zod Validation cho form Đăng nhập hoạt động chính xác');
+
+  assert.strictEqual(verifyResetOtpSchema.safeParse({ email: 'user@test.com', otp: '123456' }).success, true);
+  assert.strictEqual(verifyResetOtpSchema.safeParse({ email: 'user@test.com', otp: '12ab56' }).success, false);
+  assert.strictEqual(verifyResetOtpSchema.safeParse({ email: 'user@test.com', otp: '12345' }).success, false);
+  assert.strictEqual(
+    resetPasswordSchema.safeParse({ token: 'a'.repeat(64), newPassword: 'NewStrongPassword123' }).success,
+    true
+  );
+  assert.strictEqual(
+    resetPasswordSchema.safeParse({ token: 'user-1:123456', newPassword: 'NewStrongPassword123' }).success,
+    false
+  );
+  console.log('✓ Zod Validation cho form Xác thực OTP và Đặt lại mật khẩu hoạt động chính xác');
+
+  // 6. Chặn Admin tự khóa / tự gỡ quyền chính mình
+  await assert.rejects(
+    () => UserService.updateUserStatus('admin-1', UserStatus.BANNED, 'admin-1'),
+    (err: unknown) => err instanceof BadRequestError
+  );
+  await assert.rejects(
+    () => UserService.updateUserRole('admin-1', Role.USER, 'admin-1'),
+    (err: unknown) => err instanceof BadRequestError
+  );
+  console.log('✓ Chặn Admin tự khóa hoặc tự gỡ quyền chính mình thành công');
 
   console.log('--- TOÀN BỘ KIỂM THỬ THÀNH CÔNG ---');
 }
