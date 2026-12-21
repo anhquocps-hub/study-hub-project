@@ -5,6 +5,7 @@ import { NEWEST_FIRST } from '../utils/cursor.js';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { skipTake, toPaged } from '../utils/pagination.js';
 import type { HandleReportDto, ListReportsQuery } from '../validations/admin.validation.js';
+import { toAttachment } from './post.service.js';
 import { closeSpace } from './space.service.js';
 
 const WITH_REPORTER = { reporter: { select: { id: true, fullName: true, email: true } } } as const;
@@ -15,21 +16,42 @@ async function findReport(id: string) {
   return report;
 }
 
+const PERSON = { select: { id: true, fullName: true, email: true, role: true, status: true } } as const;
+
 /** Thông tin hiện tại của đối tượng bị báo cáo, để Admin không phải mở thêm trang khác. */
 async function targetOf(type: ReportTargetType, id: string) {
-  if (type === 'USER') {
-    return prisma.user.findUnique({
-      where: { id },
-      select: { id: true, fullName: true, email: true, role: true, status: true },
-    });
+  const where = { id };
+  switch (type) {
+    case 'USER':
+      return prisma.user.findUnique({ where, ...PERSON });
+    case 'SPACE':
+      return prisma.space.findUnique({
+        where,
+        select: { id: true, name: true, status: true, owner: { select: { id: true, fullName: true } } },
+      });
+    case 'POST': {
+      // Bài đã gỡ vẫn trả nội dung: Admin cần xem lại bằng chứng.
+      const post = await prisma.post.findUnique({
+        where,
+        select: {
+          id: true,
+          type: true,
+          title: true,
+          content: true,
+          createdAt: true,
+          deletedAt: true,
+          author: PERSON,
+          attachments: { orderBy: { position: 'asc' } },
+        },
+      });
+      return post && { ...post, attachments: post.attachments.map(toAttachment) };
+    }
+    case 'COMMENT':
+      return prisma.comment.findUnique({
+        where,
+        select: { id: true, postId: true, content: true, createdAt: true, deletedAt: true, author: PERSON },
+      });
   }
-  if (type === 'SPACE') {
-    return prisma.space.findUnique({
-      where: { id },
-      select: { id: true, name: true, status: true, owner: { select: { id: true, fullName: true } } },
-    });
-  }
-  return null; // Bài viết và bình luận: chờ model Post/Comment.
 }
 
 /** Khóa tài khoản và mọi phiên đăng nhập của người đó. Không khóa được Admin, kể cả chính mình. */
