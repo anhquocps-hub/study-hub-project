@@ -5,6 +5,7 @@ import { mergeById } from '../../../shared/lib/pagination';
 import { postsApi } from '../api';
 import type { RecruitmentAction } from '../components/PostCard';
 import type { Post, PostInput } from '../model/post-schemas';
+import type { Recruitment } from '../model/recruitment-schemas';
 
 /** Số bài mỗi lần tải trên bảng tin. */
 export const FEED_PAGE_SIZE = 5;
@@ -92,6 +93,11 @@ export function usePosts(subject: string) {
     setPosts((list) => list.map((post) => (post.id === postId ? { ...post, recruitment } : post)));
   }, []);
 
+  /** F07: xin vào / hủy / nhận người trả về phần tuyển mới: thay tại chỗ. */
+  const patchRecruitment = useCallback((postId: string, recruitment: Recruitment) => {
+    setPosts((list) => list.map((post) => (post.id === postId ? { ...post, recruitment } : post)));
+  }, []);
+
   /** Bình luận được thêm/xóa trong CommentSection: cập nhật số đếm trên thẻ bài. */
   const adjustCommentCount = useCallback((postId: string, delta: number) => {
     setPosts((list) =>
@@ -112,6 +118,7 @@ export function usePosts(subject: string) {
     remove,
     toggleLike,
     setRecruitmentStatus,
+    patchRecruitment,
     adjustCommentCount,
   };
 }

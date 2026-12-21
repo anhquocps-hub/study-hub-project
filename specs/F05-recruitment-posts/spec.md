@@ -201,7 +201,7 @@ Còn lại, có chủ đích:
 |---|---|
 | Sửa phần Find Project (`seeking`) sau khi đăng | openapi chưa có endpoint; form khóa phần này khi sửa |
 | Đổi loại bài khi sửa | Không cho phép (BR-F04-07); form hiện loại bài dạng chữ |
-| Nút xin vào và ẩn nút khi `CLOSED` / `FULL` (AC-F05-19 vế sau) | Thuộc F07 (tuần 4). `acceptedCount` hiện chỉ tăng khi có thành viên Space |
+| Nút xin vào và ẩn nút khi `CLOSED` / `FULL` (AC-F05-19 vế sau) | Đã làm ở F07 (tuần 4), xem spec F07 mục 11 |
 | Tech stack dùng `ChipEditor` của profile | Dùng ô chip riêng gọn hơn trong form; hành vi tương tự |
 
 ## Lịch sử

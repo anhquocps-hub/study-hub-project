@@ -1050,7 +1050,10 @@ components:
           examples: ['Bài đăng không còn tuyển thành viên.']
         code:
           type: string
-          description: Mã lỗi máy đọc được, có khi FE cần xử lý riêng
+          description: |
+            Mã lỗi máy đọc được, có khi FE cần xử lý riêng. F07 dùng:
+            `OWNER` (chủ bài tự xin vào / tự mời), `ALREADY_MEMBER`, `NOT_RECRUITING`, `ALREADY_PENDING`,
+            `REJECTED_BEFORE`, `BANNED`, `FULL`, `REQUEST_PENDING` (người được mời đang xin vào), `ALREADY_INVITED`.
           examples: [NOT_RECRUITING]
         fieldErrors:
           type: object
@@ -1072,6 +1075,19 @@ components:
           type: [string, 'null']
         universityName:
           type: [string, 'null']
+
+    MemberCandidate:
+      description: UserSummary kèm tối đa 8 kỹ năng, để chủ bài xem nhanh người xin vào / được mời.
+      allOf:
+        - $ref: '#/components/schemas/UserSummary'
+        - type: object
+          required: [skills]
+          properties:
+            skills:
+              type: array
+              maxItems: 8
+              items:
+                type: string
 
     PostType:
       type: string
@@ -1407,7 +1423,7 @@ components:
 
     Recruitment:
       type: object
-      required: [id, kind, status, maxMembers, acceptedCount, project, studyGroup, spaceId, viewer]
+      required: [id, kind, status, maxMembers, acceptedCount, project, studyGroup, spaceId, pendingRequestCount, viewer]
       properties:
         id:
           type: string
@@ -1436,6 +1452,9 @@ components:
           type: [string, 'null']
           format: uuid
           description: Chỉ owner và thành viên thấy (BR-F07-12). Null nếu chưa có Space hoặc không có quyền.
+        pendingRequestCount:
+          type: [integer, 'null']
+          description: Số yêu cầu tham gia đang chờ duyệt. Chỉ owner thấy; người khác nhận null.
         viewer:
           $ref: '#/components/schemas/RecruitmentViewer'
 
@@ -1756,7 +1775,7 @@ components:
 
     JoinRequest:
       type: object
-      required: [id, postId, recruitmentId, user, message, status, createdAt, decidedAt]
+      required: [id, postId, recruitmentId, title, user, message, status, createdAt, decidedAt]
       properties:
         id:
           type: string
@@ -1767,8 +1786,12 @@ components:
         recruitmentId:
           type: string
           format: uuid
+        title:
+          type: string
+          description: Tên nhóm, giống tên Space sẽ tạo (tên project, "Môn · Lớp" hoặc "Nhóm học Môn")
+          examples: [Expense Tracker]
         user:
-          $ref: '#/components/schemas/UserSummary'
+          $ref: '#/components/schemas/MemberCandidate'
         message:
           type: string
         status:
@@ -1804,7 +1827,7 @@ components:
 
     Invitation:
       type: object
-      required: [id, postId, recruitmentId, inviter, invitee, message, status, createdAt, respondedAt]
+      required: [id, postId, recruitmentId, title, inviter, invitee, message, status, createdAt, respondedAt]
       properties:
         id:
           type: string
@@ -1815,10 +1838,14 @@ components:
         recruitmentId:
           type: string
           format: uuid
+        title:
+          type: string
+          description: Tên nhóm, như `JoinRequest.title`
+          examples: [Expense Tracker]
         inviter:
-          $ref: '#/components/schemas/UserSummary'
+          $ref: '#/components/schemas/MemberCandidate'
         invitee:
-          $ref: '#/components/schemas/UserSummary'
+          $ref: '#/components/schemas/MemberCandidate'
         message:
           type: string
         status:

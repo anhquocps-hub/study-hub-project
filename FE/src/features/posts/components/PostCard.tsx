@@ -24,6 +24,8 @@ import {
   type Recruitment,
 } from '../model/recruitment-schemas';
 import { formatFullDate, timeAgo } from '../utils/time-ago';
+import { InviteButton } from './InviteDialog';
+import { JoinAction } from './JoinAction';
 import type { CommentViewer } from './CommentItem';
 import { CommentSection } from './CommentSection';
 import { ContentWithMentions } from './ContentWithMentions';
@@ -41,6 +43,8 @@ interface PostCardProps {
   onCommentCountChange: (post: Post, delta: number) => void;
   /** Chủ bài ngừng tuyển / mở lại tuyển (BR-F05-05). Bỏ trống thì không hiện nút. */
   onRecruitmentAction?: (post: Post, action: RecruitmentAction) => Promise<void>;
+  /** Xin vào / hủy / nhận người làm đổi phần tuyển của bài (F07). Bỏ trống thì không hiện nút tham gia. */
+  onRecruitmentChange?: (post: Post, recruitment: Recruitment) => void;
   /** Trang chi tiết: mở sẵn phần bình luận. */
   defaultCommentsOpen?: boolean;
 }
@@ -160,6 +164,7 @@ export function PostCard({
   onToggleLike,
   onCommentCountChange,
   onRecruitmentAction,
+  onRecruitmentChange,
   defaultCommentsOpen = false,
 }: PostCardProps) {
   const [busy, setBusy] = useState(false);
@@ -290,6 +295,16 @@ export function PostCard({
 
       {recruitment?.kind === 'PROJECT' && <ProjectBox recruitment={recruitment} />}
       {recruitment?.kind === 'STUDY_GROUP' && <StudyGroupBox recruitment={recruitment} />}
+
+      {recruitment && currentUser && onRecruitmentChange && (
+        <JoinAction post={post} recruitment={recruitment} onChange={(next) => onRecruitmentChange(post, next)} />
+      )}
+
+      {seeking && currentUser && !isMine && (
+        <div className={styles.inviteRow}>
+          <InviteButton invitee={author} viewerId={currentUser.id} />
+        </div>
+      )}
 
       {seeking && (
         <ul className={styles.tags} aria-label="Hồ sơ tìm project">

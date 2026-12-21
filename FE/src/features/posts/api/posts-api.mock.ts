@@ -5,6 +5,7 @@ import { MOCK_MAJORS, MOCK_SUBJECTS, MOCK_UNIVERSITIES, mockDb } from '../../../
 import type { MentionCandidate, Post, PostInput } from '../model/post-schemas';
 import type { Recruitment, StudyGroupInput } from '../model/recruitment-schemas';
 import type { PostQuery } from './posts-api';
+import { recruitmentForViewer } from './membership-mock-store';
 import { findPost, mockStore, nowIso, paginate, requireSession } from './posts-mock-store';
 import { resolveMockUploads } from './uploads-api.mock';
 
@@ -18,11 +19,9 @@ function findOwnPost(posts: Post[], postId: string, userId: string) {
   return post;
 }
 
-/** Phần `viewer` phụ thuộc người đang xem nên tính lại mỗi lần trả về. */
+/** Phần `viewer` phụ thuộc người đang xem nên tính lại mỗi lần trả về (dùng chung luật với mock F07). */
 function forViewer(post: Post, userId: string): Post {
-  if (!post.recruitment) return post;
-  const isOwner = post.author.id === userId;
-  return { ...post, recruitment: { ...post.recruitment, viewer: { ...post.recruitment.viewer, isOwner } } };
+  return post.recruitment ? { ...post, recruitment: recruitmentForViewer(post, userId) } : post;
 }
 
 function studyGroupDetail(input: StudyGroupInput): NonNullable<Recruitment['studyGroup']> {
@@ -46,6 +45,7 @@ function buildRecruitment(input: PostInput, previous: Recruitment | null): Recru
     acceptedCount: previous?.acceptedCount ?? 0,
     spaceId: previous?.spaceId ?? null,
     viewer: previous?.viewer ?? { isOwner: true, isMember: false, joinRequestStatus: null, invitationId: null, invitationStatus: null },
+    pendingRequestCount: null,
   };
   let next: Recruitment | null = null;
   if (input.project) {
@@ -89,9 +89,10 @@ export async function listPosts(query: PostQuery = {}, signal?: AbortSignal): Pr
   const keyword = query.subject?.trim().toLowerCase();
   const { posts } = mockStore.load();
   const userId = requireSession();
+  const byAuthor = query.authorId ? posts.filter((post) => post.author.id === query.authorId) : posts;
   const matched = keyword
-    ? posts.filter((post) => searchableText(post).some((text) => text?.toLowerCase().includes(keyword)))
-    : posts;
+    ? byAuthor.filter((post) => searchableText(post).some((text) => text?.toLowerCase().includes(keyword)))
+    : byAuthor;
   const page = paginate(matched, 'desc', query.cursor, query.limit ?? DEFAULT_LIMIT);
   return { ...page, items: page.items.map((post) => forViewer(post, userId)) };
 }

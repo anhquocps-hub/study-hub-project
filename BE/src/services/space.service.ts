@@ -4,6 +4,7 @@ import { can, canManageMember, type GroupAction } from '../policies/group.policy
 import { ROOM_INCLUDE, toChatRoom } from '../utils/chat-room.js';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import type { ChangeRoleDto, CreateChannelDto, UpdateSpaceDto } from '../validations/space.validation.js';
+import { syncSeatsOfSpace } from './membership.service.js';
 import { CHANNEL_FIELDS } from './channel.service.js';
 
 const BADGE = { text: 'Nhóm', tone: 'accent' as const };
@@ -106,6 +107,7 @@ export class SpaceService {
     const role = await requireRole(id, userId, 'member.kick');
     const key = await requireTarget(id, targetId, role);
     await prisma.spaceMember.delete({ where: key });
+    await syncSeatsOfSpace(id);
   }
 
   /** Khác kick: giữ lại dòng thành viên với trạng thái BANNED để người này không được thêm vào lại. */
@@ -113,12 +115,14 @@ export class SpaceService {
     const role = await requireRole(id, userId, 'member.ban');
     const key = await requireTarget(id, targetId, role);
     await prisma.spaceMember.update({ where: key, data: { status: 'BANNED' } });
+    await syncSeatsOfSpace(id);
   }
 
   static async leave(id: string, userId: string) {
     const role = await requireRole(id, userId);
     if (role === 'OWNER') throw new BadRequestError('Chủ nhóm không thể rời nhóm. Bạn có thể đóng nhóm.');
     await prisma.spaceMember.delete({ where: { spaceId_userId: { spaceId: id, userId } } });
+    await syncSeatsOfSpace(id);
   }
 
   static async listChannels(id: string, userId: string) {

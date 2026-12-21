@@ -47,6 +47,7 @@ async function signUp(name: string, universityId: string) {
 export const lan = await signUp('lan', 'hcmute');
 export const an = await signUp('an', 'hcmute');
 export const binh = await signUp('binh', 'uit');
+export const cuong = await signUp('cuong', 'hcmute');
 
 /** Lan tạo một cộng đồng mới, mỗi test một cái để các test không ảnh hưởng nhau. */
 export async function newCommunity(name: string, extra: object = {}) {

@@ -18,7 +18,7 @@ import { useAuth } from '../../features/auth';
 import { useMyRooms, type RoomSummary } from '../../features/chat';
 import { useMyCommunities, type Community } from '../../features/communities';
 import { useProfile } from '../../features/profiles';
-import { Avatar, IconMenu, IconSearch, IconShieldCheck, ThemeToggle } from '../../shared/ui';
+import { Avatar, IconMenu, IconSearch, IconShieldCheck, IconUserPlus, ThemeToggle } from '../../shared/ui';
 import styles from './AppLayout.module.css';
 import { NAV_ID, NavToggle, ShellFrame, useCollapsedTitle, useNavShell } from './nav-shell';
 
@@ -88,6 +88,10 @@ function Sidebar() {
         <NavLink to="/search" className={navLinkClass} title={titleWhenCollapsed('Khám phá & Tìm kiếm')}>
           <img src={iconExplore} alt="" />
           <span className={styles.label}>Khám phá &amp; Tìm kiếm</span>
+        </NavLink>
+        <NavLink to="/me/requests" className={navLinkClass} title={titleWhenCollapsed('Lời mời & yêu cầu')}>
+          <IconUserPlus size={16} />
+          <span className={styles.label}>Lời mời &amp; yêu cầu</span>
         </NavLink>
         {user?.role === 'ADMIN' && (
           <NavLink to="/admin/users" className={styles.link} title={titleWhenCollapsed('Quản trị hệ thống')}>

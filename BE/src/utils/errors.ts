@@ -1,12 +1,19 @@
 export class AppError extends Error {
   readonly status: number;
   readonly fieldErrors: Record<string, string>;
+  /** Mã lỗi máy đọc được, ví dụ NOT_RECRUITING (openapi `Error.code`). */
+  code?: string;
 
   constructor(status: number, message: string, fieldErrors: Record<string, string> = {}) {
     super(message);
     this.name = 'AppError';
     this.status = status;
     this.fieldErrors = fieldErrors;
+  }
+
+  withCode(code: string): this {
+    this.code = code;
+    return this;
   }
 }
 

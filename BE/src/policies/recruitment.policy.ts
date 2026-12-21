@@ -46,9 +46,9 @@ export const JOIN_BLOCKER_MESSAGES: Record<JoinBlocker, string> = {
 
 export function spaceNameFor(r: {
   project: { projectName: string } | null;
-  studyGroup: { subject: string; classCode: string | null } | null;
+  studyGroup: { subjectName: string; classCode: string | null } | null;
 }): string {
   if (r.project) return r.project.projectName;
-  if (r.studyGroup?.classCode) return `${r.studyGroup.subject} · ${r.studyGroup.classCode}`;
-  return `Nhóm học ${r.studyGroup?.subject ?? ''}`.trim();
+  if (r.studyGroup?.classCode) return `${r.studyGroup.subjectName} · ${r.studyGroup.classCode}`;
+  return `Nhóm học ${r.studyGroup?.subjectName ?? ''}`.trim();
 }
