@@ -1,0 +1,59 @@
+import { NextFunction, Request, Response } from 'express';
+import { CommentService } from '../services/comment.service.js';
+import { PostService } from '../services/post.service.js';
+import { toUploadError, uploadSingle, UploadService } from '../services/upload.service.js';
+import { getParamId } from '../utils/params.js';
+import { listCommentsQuery, listPostsQuery } from '../validations/post.validation.js';
+import { requireUser } from './community.controller.js';
+
+type Handler = (req: Request, res: Response) => Promise<void>;
+
+/** Gói handler async: lỗi nào cũng chuyển cho errorHandler. */
+const handle = (fn: Handler) => (req: Request, res: Response, next: NextFunction) => fn(req, res).catch(next);
+
+export const PostController = {
+  list: handle(async (req, res) => {
+    res.status(200).json(await PostService.list(requireUser(req), listPostsQuery.parse(req.query)));
+  }),
+  create: handle(async (req, res) => {
+    res.status(201).json(await PostService.create(requireUser(req), req.body));
+  }),
+  get: handle(async (req, res) => {
+    res.status(200).json(await PostService.get(getParamId(req.params.postId), requireUser(req)));
+  }),
+  update: handle(async (req, res) => {
+    res.status(200).json(await PostService.update(getParamId(req.params.postId), requireUser(req), req.body));
+  }),
+  remove: handle(async (req, res) => {
+    await PostService.remove(getParamId(req.params.postId), requireUser(req));
+    res.status(204).send();
+  }),
+  toggleLike: handle(async (req, res) => {
+    res.status(200).json(await PostService.toggleLike(getParamId(req.params.postId), requireUser(req)));
+  }),
+
+  listComments: handle(async (req, res) => {
+    const query = listCommentsQuery.parse(req.query);
+    res.status(200).json(await CommentService.list(getParamId(req.params.postId), requireUser(req), query));
+  }),
+  createComment: handle(async (req, res) => {
+    res.status(201).json(await CommentService.create(getParamId(req.params.postId), requireUser(req), req.body));
+  }),
+  updateComment: handle(async (req, res) => {
+    const id = getParamId(req.params.commentId);
+    res.status(200).json(await CommentService.update(id, requireUser(req), req.body.content));
+  }),
+  removeComment: handle(async (req, res) => {
+    await CommentService.remove(getParamId(req.params.commentId), requireUser(req));
+    res.status(204).send();
+  }),
+
+  upload: (req: Request, res: Response, next: NextFunction) => {
+    uploadSingle(req, res, (error: unknown) => {
+      if (error) return next(toUploadError(error));
+      UploadService.save(requireUser(req).userId, req.file)
+        .then((attachment) => res.status(201).json(attachment))
+        .catch(next);
+    });
+  },
+};

@@ -90,8 +90,8 @@ function matchPost(post: Post, q: string, f: SearchFilters) {
   const skills = [...post.tags, post.recruitment?.techStack, ...(post.seeking?.skills ?? [])];
   return (
     has([post.title, post.content, ...post.tags, post.course?.subject], q) &&
-    // Mock chưa có mã trường/ngành trên bài viết: so tên trường viết tắt trong dòng giới thiệu tác giả
-    (!f.universityId || has([post.author.headline, post.author.cohort], shortNameOf(f.universityId))) &&
+    // Mock chưa có mã trường/ngành trên bài viết: so tên trường viết tắt trong tên trường của tác giả
+    (!f.universityId || has([post.author.universityName, post.author.cohort], shortNameOf(f.universityId))) &&
     has([post.course?.subject, post.course?.classCode, post.recruitment?.courseLabel], f.subject) &&
     has([post.course?.classCode], f.classCode) &&
     has([post.course?.lecturer], f.lecturer) &&

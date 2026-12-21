@@ -50,6 +50,7 @@ describe('mock posts API', () => {
         classCode: '',
         semester: null,
         lecturer: null,
+        attachmentIds: [],
       });
       const second = await postsApi.listPosts({ limit: 2, cursor: first.nextCursor });
       const firstIds = first.items.map((post) => post.id);

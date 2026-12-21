@@ -11,8 +11,9 @@ type ThreadStatus = 'idle' | 'loading' | 'error' | 'success';
 /**
  * Một luồng bình luận: bình luận gốc của bài (parentId = null) hoặc phản hồi của một bình luận gốc.
  * - Chỉ tải khi `enabled` (ví dụ người dùng bấm mở bình luận / "Xem phản hồi").
- * - create/update/remove ném lỗi để form hiển thị; remove trả về số bình luận đã bị xóa (gồm phản hồi)
+ * - create/update/remove ném lỗi để form hiển thị; remove trả về số bình luận bớt đi (luôn 1)
  *   để nơi gọi cập nhật commentCount của bài.
+ * - Xóa bình luận gốc còn phản hồi: giữ chỗ "Bình luận đã bị xóa" (BR-F04-13).
  * - Kết quả của request cũ (đổi bài, thử lại, rời trang) bị bỏ qua để không ghi đè dữ liệu mới.
  */
 export function useCommentThread(postId: string, parentId: string | null, enabled: boolean) {
@@ -98,16 +99,26 @@ export function useCommentThread(postId: string, parentId: string | null, enable
     const signal = sessionRef.current?.signal;
     const target = comments.find((comment) => comment.id === commentId);
     await commentsApi.deleteComment(commentId);
-    if (!signal?.aborted) setComments((list) => list.filter((comment) => comment.id !== commentId));
-    return 1 + (target?.replyCount ?? 0);
+    const keepPlaceholder = target !== undefined && target.parentId === null && target.replyCount > 0;
+    if (!signal?.aborted) {
+      setComments((list) =>
+        keepPlaceholder
+          ? list.map((comment) => (comment.id === commentId ? { ...comment, isDeleted: true, content: '' } : comment))
+          : list.filter((comment) => comment.id !== commentId),
+      );
+    }
+    return 1;
   };
 
   /** Phản hồi được thêm/xóa trong luồng con: cập nhật số phản hồi của bình luận gốc. */
   const adjustReplyCount = useCallback((commentId: string, delta: number) => {
     setComments((list) =>
-      list.map((comment) =>
-        comment.id === commentId ? { ...comment, replyCount: Math.max(0, comment.replyCount + delta) } : comment,
-      ),
+      list.flatMap((comment) => {
+        if (comment.id !== commentId) return [comment];
+        const replyCount = Math.max(0, comment.replyCount + delta);
+        // Gốc đã xóa mà hết phản hồi thì ẩn hẳn, giống BE.
+        return comment.isDeleted && replyCount === 0 ? [] : [{ ...comment, replyCount }];
+      }),
     );
   }, []);
 

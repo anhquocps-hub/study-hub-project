@@ -42,6 +42,15 @@ export function afterCursor(cursor: Cursor | null) {
 
 export const NEWEST_FIRST = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
 
+/** Điều kiện "đứng sau cursor" cho orderBy [{ createdAt: 'asc' }, { id: 'asc' }]. */
+export function afterCursorAsc(cursor: Cursor | null) {
+  if (!cursor) return {};
+  const at = new Date(cursor.createdAt);
+  return { OR: [{ createdAt: { gt: at } }, { createdAt: at, id: { gt: cursor.id } }] };
+}
+
+export const OLDEST_FIRST = [{ createdAt: 'asc' as const }, { id: 'asc' as const }];
+
 /** rows phải được query với take = limit + 1. */
 export function toPage<T extends { createdAt: Date; id: string }>(rows: T[], limit: number) {
   const hasMore = rows.length > limit;

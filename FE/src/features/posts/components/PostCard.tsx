@@ -14,10 +14,11 @@ import iconSubject from '../../../assets/figma/post-subject.svg';
 import iconTimeline from '../../../assets/figma/post-timeline.svg';
 import { getErrorMessage } from '../../../services/http-client';
 import { Avatar, ConfirmDialog } from '../../../shared/ui';
-import type { Post } from '../model/post-schemas';
+import { shortUniversityName, type Post } from '../model/post-schemas';
 import { formatFullDate, timeAgo } from '../utils/time-ago';
 import type { CommentViewer } from './CommentItem';
 import { CommentSection } from './CommentSection';
+import { PostAttachments } from './PostAttachments';
 import styles from './PostCard.module.css';
 
 interface PostCardProps {
@@ -94,10 +95,12 @@ export function PostCard({
               <Link to={`/users/${author.id}`} className={styles.authorName}>
                 {author.fullName}
               </Link>
-              {author.headline && (
+              {author.universityName && (
                 <>
                   <span className={styles.dot}>•</span>
-                  <span className={isStudy ? `${styles.chip} ${styles.chipStudy}` : styles.chip}>{author.headline}</span>
+                  <span className={isStudy ? `${styles.chip} ${styles.chipStudy}` : styles.chip} title={author.universityName}>
+                    {shortUniversityName(author.universityName)}
+                  </span>
                 </>
               )}
               <span className={styles.dot}>•</span>
@@ -106,7 +109,7 @@ export function PostCard({
                 <Link to={`/posts/${post.id}`} className={styles.timeLink} title={formatFullDate(post.createdAt)}>
                   <time dateTime={post.createdAt}>{timeAgo(post.createdAt)}</time>
                 </Link>
-                {post.updatedAt !== post.createdAt && ' (đã sửa)'}
+                {post.isEdited && ' (đã sửa)'}
               </span>
             </p>
             {courseLine && (
@@ -139,6 +142,8 @@ export function PostCard({
           {post.content}
         </p>
       </div>
+
+      <PostAttachments attachments={post.attachments} />
 
       {recruitment && (
         <div className={styles.specBox}>

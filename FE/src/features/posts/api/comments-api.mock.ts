@@ -48,6 +48,8 @@ export async function createComment(postId: string, input: CommentInput): Promis
     parentId: input.parentId,
     author: { id: userId, fullName: profile?.fullName ?? 'Bạn', avatarUrl: profile?.avatarUrl ?? null },
     content: input.content,
+    isDeleted: false,
+    isEdited: false,
     replyCount: 0,
     createdAt: now,
     updatedAt: now,
@@ -62,22 +64,35 @@ export async function updateComment(commentId: string, input: { content: string 
   const userId = requireSession();
   const data = mockStore.load();
   const comment = findOwnComment(data.comments, commentId, userId);
-  Object.assign(comment, { content: input.content, updatedAt: nowIso() });
+  Object.assign(comment, { content: input.content, isEdited: true, updatedAt: nowIso() });
   mockStore.save(data);
   return comment;
 }
 
+/**
+ * Giống BE (BR-F04-13): bình luận gốc còn phản hồi thì giữ chỗ "Bình luận đã bị xóa";
+ * không còn phản hồi thì ẩn hẳn. Xóa phản hồi cuối của một gốc đã xóa thì gốc cũng biến mất.
+ */
 export async function deleteComment(commentId: string): Promise<void> {
   await mockDb.delay(300);
   const userId = requireSession();
   const data = mockStore.load();
   const comment = findOwnComment(data.comments, commentId, userId);
-  const removedIds = new Set([comment.id, ...data.comments.filter((c) => c.parentId === comment.id).map((c) => c.id)]);
+  if (comment.isDeleted) throw new ApiError(404, 'Bình luận không tồn tại hoặc đã bị xóa.');
 
   const post = data.posts.find((item) => item.id === comment.postId);
-  if (post) post.commentCount = Math.max(0, post.commentCount - removedIds.size);
-  const parent = comment.parentId ? data.comments.find((item) => item.id === comment.parentId) : undefined;
-  if (parent) parent.replyCount = Math.max(0, parent.replyCount - 1);
+  if (post) post.commentCount = Math.max(0, post.commentCount - 1);
+  const removed = new Set<string>();
 
-  mockStore.save({ posts: data.posts, comments: data.comments.filter((item) => !removedIds.has(item.id)) });
+  if (comment.replyCount > 0) {
+    Object.assign(comment, { isDeleted: true, content: '' });
+  } else {
+    removed.add(comment.id);
+    const parent = comment.parentId ? data.comments.find((item) => item.id === comment.parentId) : undefined;
+    if (parent) {
+      parent.replyCount = Math.max(0, parent.replyCount - 1);
+      if (parent.isDeleted && parent.replyCount === 0) removed.add(parent.id);
+    }
+  }
+  mockStore.save({ posts: data.posts, comments: data.comments.filter((item) => !removed.has(item.id)) });
 }

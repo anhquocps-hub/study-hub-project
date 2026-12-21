@@ -122,9 +122,16 @@ paths:
         - name: subjectId
           in: query
           required: false
-          description: Bài nhóm học của môn này
+          description: Bài nhóm học của môn này (F05, chưa hỗ trợ)
           schema:
             type: string
+        - name: subject
+          in: query
+          required: false
+          description: Lọc nhanh theo tên hoặc mã môn gõ tự do; khớp tag (không phân biệt hoa thường), tiêu đề hoặc nội dung
+          schema:
+            type: string
+            maxLength: 100
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
       responses:
@@ -253,7 +260,7 @@ paths:
       tags: [F04]
       operationId: listComments
       summary: Danh sách bình luận gốc, hoặc phản hồi của một bình luận
-      description: Cũ nhất trước (BR-F04-12).
+      description: Bình luận gốc mới nhất trước; phản hồi cũ nhất trước (BR-F04-12).
       parameters:
         - name: parentId
           in: query

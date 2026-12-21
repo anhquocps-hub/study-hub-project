@@ -23,10 +23,10 @@ enum ResetTokenType {
 }
 
 model University {
-  id     String  @id
-  name   String
-  majors Major[]
-  users  User[]
+  id          String             @id
+  name        String
+  majors      Major[]
+  users       User[]
   communities Community[]
   studyGroups StudyGroupDetail[]
   subjects    Subject[]
@@ -35,12 +35,12 @@ model University {
 }
 
 model Major {
-  id           String     @id
+  id           String             @id
   name         String
-  universityId String     @map("university_id")
-  university   University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  universityId String             @map("university_id")
+  university   University         @relation(fields: [universityId], references: [id], onDelete: Cascade)
   profiles     Profile[]
-  studyGroups StudyGroupDetail[]
+  studyGroups  StudyGroupDetail[]
   subjects     MajorSubject[]
 
   @@index([universityId])
@@ -49,16 +49,16 @@ model Major {
 
 /// Môn học thuộc một trường; gắn vào các ngành qua MajorSubject.
 model Subject {
-  id           String         @id @default(uuid())
-  universityId String         @map("university_id")
-  university   University     @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  id           String     @id @default(uuid())
+  universityId String     @map("university_id")
+  university   University @relation(fields: [universityId], references: [id], onDelete: Cascade)
   /// Mã học phần, ví dụ "IT204". Môn do người dùng tạo (F05 BR-11) có thể chưa có mã.
   code         String?
   name         String
   /// Tên bỏ dấu, chữ thường (nameKey) để chống trùng trong cùng trường.
-  nameKey      String         @map("name_key")
+  nameKey      String     @map("name_key")
   credits      Int?
-  createdAt    DateTime       @default(now()) @map("created_at")
+  createdAt    DateTime   @default(now()) @map("created_at")
 
   majors   MajorSubject[]
   learners UserSubject[]
@@ -91,22 +91,22 @@ model UserSubject {
 }
 
 model User {
-  id               String               @id @default(uuid())
-  email            String               @unique
-  passwordHash     String               @map("password_hash")
-  fullName         String               @map("full_name")
-  studentId        String?              @map("student_id")
-  universityId     String?              @map("university_id")
-  university       University?          @relation(fields: [universityId], references: [id], onDelete: SetNull)
-  role             Role                 @default(USER)
-  status           UserStatus           @default(ACTIVE)
-  profileCompleted Boolean              @default(false) @map("profile_completed")
-  createdAt        DateTime             @default(now()) @map("created_at")
-  updatedAt        DateTime             @updatedAt @map("updated_at")
+  id               String      @id @default(uuid())
+  email            String      @unique
+  passwordHash     String      @map("password_hash")
+  fullName         String      @map("full_name")
+  studentId        String?     @map("student_id")
+  universityId     String?     @map("university_id")
+  university       University? @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  role             Role        @default(USER)
+  status           UserStatus  @default(ACTIVE)
+  profileCompleted Boolean     @default(false) @map("profile_completed")
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
 
-  profile          Profile?
-  refreshTokens    RefreshToken[]
-  passwordResets   PasswordResetToken[]
+  profile        Profile?
+  refreshTokens  RefreshToken[]
+  passwordResets PasswordResetToken[]
 
   createdCommunities   Community[]       @relation("CommunityCreator")
   communityMemberships CommunityMember[]
@@ -118,12 +118,13 @@ model User {
   receivedInvitations  Invitation[]      @relation("InvitationInvitee")
   reports              Report[]          @relation("ReportReporter")
   subjects             UserSubject[]
-
+  posts                Post[]            @relation("PostAuthor")
+  postLikes            PostLike[]
+  comments             Comment[]         @relation("CommentAuthor")
+  uploads              Upload[]          @relation("UploadOwner")
 
   @@index([universityId])
   @@map("users")
-
-
 }
 
 model Profile {
@@ -265,7 +266,6 @@ enum ReportStatus {
   REJECTED
 }
 
-
 model Community {
   id           String              @id @default(uuid())
   slug         String              @unique
@@ -285,6 +285,7 @@ model Community {
 
   members  CommunityMember[]
   channels Channel[]
+  posts    Post[]
 
   @@index([type, universityId])
   @@index([status])
@@ -471,4 +472,104 @@ model Report {
   @@index([status, createdAt])
   @@index([targetType, targetId])
   @@map("reports")
+}
+
+// ---------- F04: bài viết, bình luận, like, upload ----------
+
+enum PostType {
+  GENERAL
+  QUESTION
+  FIND_TEAMMATE
+  FIND_PROJECT
+  FIND_STUDY_GROUP
+}
+
+enum AttachmentKind {
+  IMAGE
+  FILE
+}
+
+model Post {
+  id          String     @id @default(uuid())
+  authorId    String     @map("author_id")
+  author      User       @relation("PostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  type        PostType
+  title       String?
+  content     String
+  /// Tag hiển thị, đã chuẩn hóa (BR-F04-03).
+  tags        String[]   @default([])
+  /// Tag chữ thường, để so khớp với skill / interest không phân biệt hoa thường (BR-F04-09).
+  tagKeys     String[]   @default([]) @map("tag_keys")
+  communityId String?    @map("community_id")
+  community   Community? @relation(fields: [communityId], references: [id], onDelete: SetNull)
+  editedAt    DateTime?  @map("edited_at")
+  /// Xóa mềm (BR-F04-08).
+  deletedAt   DateTime?  @map("deleted_at")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  likes       PostLike[]
+  comments    Comment[]
+  attachments Upload[]
+
+  @@index([createdAt, id])
+  @@index([authorId])
+  @@index([communityId])
+  @@index([tagKeys], type: Gin)
+  @@map("posts")
+}
+
+model PostLike {
+  postId    String   @map("post_id")
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([postId, userId])
+  @@index([userId])
+  @@map("post_likes")
+}
+
+/// Chỉ 1 cấp trả lời: parentId luôn là id một bình luận gốc (BR-F04-12).
+model Comment {
+  id        String    @id @default(uuid())
+  postId    String    @map("post_id")
+  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String    @map("author_id")
+  author    User      @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  parentId  String?   @map("parent_id")
+  parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("CommentReplies")
+  content   String
+  editedAt  DateTime? @map("edited_at")
+  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@index([postId, parentId, createdAt])
+  @@index([parentId])
+  @@map("comments")
+}
+
+/// File đã upload. Gắn vào bài khi đăng; dùng chung cho tin nhắn ở F09.
+model Upload {
+  id         String         @id @default(uuid())
+  ownerId    String         @map("owner_id")
+  owner      User           @relation("UploadOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  kind       AttachmentKind
+  fileName   String         @map("file_name")
+  mimeType   String         @map("mime_type")
+  size       Int
+  /// Tên file trên đĩa (uuid + đuôi), phục vụ ở /files/<storedName>.
+  storedName String         @unique @map("stored_name")
+  postId     String?        @map("post_id")
+  post       Post?          @relation(fields: [postId], references: [id], onDelete: SetNull)
+  /// Thứ tự hiển thị trong bài.
+  position   Int            @default(0)
+  createdAt  DateTime       @default(now()) @map("created_at")
+
+  @@index([ownerId])
+  @@index([postId])
+  @@map("uploads")
 }

@@ -491,7 +491,12 @@
 }
 
 .search input:focus-visible,
+/* Viền focus bao cả khung nhập (ô chữ + thanh công cụ), không vẽ riêng cho ô chữ */
 .textarea:focus-visible {
+  outline: none;
+}
+
+.composer:focus-within {
   outline: 2px solid var(--ui-accent);
   outline-offset: 1px;
 }
