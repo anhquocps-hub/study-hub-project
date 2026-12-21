@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Trạng thái** | Review |
+| **Trạng thái** | Đã triển khai (tuần 5) |
 | **Ưu tiên** | P0 (Realtime text chat không được cắt) |
 | **Người viết** | Trưởng nhóm (bản nháp đầu từ PRD và FE hiện có) |
 | **Phụ trách** | BE: BE3 · FE: FE3 · Test: Tester |
@@ -189,8 +189,36 @@ Không còn câu hỏi mở. Các quyết định đã chốt:
 | Q-F09-02 | Gửi tin qua socket hay REST? | REST (BR-F09-09). FE hiện có đã gọi `POST /channels/:id/messages` |
 | Q-F09-03 | Có giữ thả cảm xúc trên tin nhắn như FE mock không? | Không trong MVP (PRD không yêu cầu) |
 
+## 11. Trạng thái triển khai (tuần 5)
+
+Đã làm:
+- **BE:**
+  - Bảng `messages`: `seq` tự tăng cho thứ tự lưu (BR-F09-11), duy nhất (người gửi, `clientId`) (BR-F09-10), xóa mềm. `uploads.message_id` cho đính kèm.
+  - `message.service.ts`: quyền đọc / gửi theo Space hoặc community (BR-F09-01, 02), phân trang `before` / `after`, trả lời cùng kênh, đính kèm ≤ 5, sửa / xóa, giới hạn 10 tin / 10 giây (`429`, `code = RATE_LIMITED`; đếm trong bộ nhớ, một tiến trình BE).
+  - `realtime.ts`: Socket.IO, xác thực bằng cookie (`AUTH_EXPIRED`), phòng `user:<id>` và `channel:<id>`. Người gửi nhận bản tin có `clientId`, người khác nhận `clientId = null`.
+  - Kick / ban / rời nhóm / xóa kênh phát `CHANNEL_ACCESS_REVOKED` và đẩy socket ra khỏi phòng (BR-F09-05).
+  - Test API `BE/src/test/api/message.api.test.ts`: AC-F09-01 → 14, 16, 17 (dùng `socket.io-client`).
+- **FE:**
+  - `chat-api.ts`: REST + một kết nối Socket.IO dùng chung; tự tham gia lại kênh khi kết nối lại; nghe `offline` / `online` của trình duyệt để báo và kết nối lại ngay; token hết hạn thì refresh rồi kết nối lại.
+  - `useChannelMessages`: gửi lạc quan, "Gửi thất bại — Thử lại" cùng `clientId`, tải tin cũ khi cuộn lên (giữ vị trí cuộn), lấy tin bị lỡ bằng `after` khi kết nối lại, gộp theo `id`.
+  - Markdown an toàn (`utils/markdown.tsx`): dựng React element, không chèn HTML; link chỉ nhận http(s) / mailto (AC-F09-15).
+  - Trả lời, sửa, xóa (theo quyền), đính kèm ảnh / file (dùng lại upload F04), emoji, thanh "Tin mới ↓", banner "Đang kết nối lại…", kênh chỉ đọc.
+  - Bỏ `reactions`, kiểu đính kèm `code` / `link`, typing (F13).
+  - Test `FE/src/features/chat/__tests__/`.
+- Đã chạy thử 2 trình duyệt với BE thật: tin tới bên kia khoảng 0,1 giây; F5 còn tin; mất mạng rồi có lại thì đủ tin, không lặp; bị mời ra thì màn chat đóng ngay.
+
+Còn lại, có chủ đích:
+
+| Mục | Lý do / khi nào làm |
+|---|---|
+| AC-F09-18 (E2E Playwright) | Tuần 7 |
+| Giới hạn tốc độ dùng chung khi chạy nhiều tiến trình BE | Cần Redis; MVP chạy một tiến trình |
+| Xem ảnh lớn trong app | Hiện mở ảnh ở tab mới |
+| Thanh tiến độ upload | Hiện chỉ có trạng thái "Đang tải…" |
+
 ## Lịch sử
 
 | Ngày | Thay đổi | Người |
 |---|---|---|
 | 21/12/2026 | Tạo bản nháp từ PRD v1.0, FE `features/chat` và `group.policy.ts` của PR #16 | Trưởng nhóm |
+| 21/12/2026 | Triển khai BE + FE, thêm mục 11 trạng thái triển khai | Trưởng nhóm |

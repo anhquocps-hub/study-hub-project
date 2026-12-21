@@ -7,7 +7,7 @@ import { UPLOAD_DIR } from '../../services/upload.service.js';
 
 // Cần database đã seed (`npm run db:seed`) và server đang chạy (`npm run dev`).
 // Chạy: npx tsx --test src/test/api/*.test.ts. CI chạy bước này sau khi build (job Backend).
-const API = process.env.API_URL ?? 'http://localhost:3000';
+export const API = process.env.API_URL ?? 'http://localhost:3000';
 export const RUN = Date.now(); // để tên và email không trùng giữa các lần chạy
 const userIds: string[] = [];
 
@@ -32,6 +32,8 @@ async function signUp(name: string, universityId: string) {
   const cookie = res.cookies.map((c) => c.split(';')[0]).join('; ');
   return {
     id: res.json.id as string,
+    /** Cookie phiên đăng nhập, để mở socket (F09). */
+    cookie,
     call: (method: string, path: string, body?: object) => send(method, path, body, cookie),
     /** Upload multipart một file (POST /uploads). */
     upload: async (fileName: string, type: string, bytes: number) => {

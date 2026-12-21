@@ -154,7 +154,11 @@ export class CommunityService {
   static async getChatRoom(id: string, actor: Actor) {
     const view = await CommunityService.getView(id, actor);
     if (!canReadChat(view)) throw new ForbiddenError('Chỉ thành viên mới xem được nội dung cộng đồng này.');
-    const community = await prisma.community.findUniqueOrThrow({ where: { id }, include: ROOM_INCLUDE });
+    const [community, me] = await Promise.all([
+      prisma.community.findUniqueOrThrow({ where: { id }, include: ROOM_INCLUDE }),
+      prisma.communityMember.findUnique({ where: { communityId_userId: { communityId: id, userId: actor.userId } } }),
+    ]);
+    const viewerRole = me?.status === 'ACTIVE' ? me.role : null;
     return toChatRoom({
       id,
       kind: 'COMMUNITY',
@@ -165,6 +169,8 @@ export class CommunityService {
       channels: community.channels,
       memberCount: view.memberCount,
       members: community.members,
+      viewerRole,
+      canPost: viewerRole !== null && view.status === 'ACTIVE',
     });
   }
 

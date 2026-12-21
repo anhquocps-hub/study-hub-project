@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+export const groupRoleSchema = z.enum(['OWNER', 'MODERATOR', 'MEMBER']);
+export type GroupRole = z.infer<typeof groupRoleSchema>;
+
+export const ROLE_LABELS: Record<GroupRole, string> = { OWNER: 'Trưởng nhóm', MODERATOR: 'Điều hành', MEMBER: 'Thành viên' };
+
 /** Màu của nhãn nhỏ (badge) cạnh tên kênh, vai trò, số đếm. */
 export const toneSchema = z.enum(['accent', 'green', 'purple', 'red', 'muted', 'solid']);
 export type Tone = z.infer<typeof toneSchema>;
@@ -51,6 +56,9 @@ export const chatRoomSchema = z.object({
   pinned: z.object({ authorName: z.string(), text: z.string() }).nullable(),
   /** Nhãn dưới lời chào kênh (chỉ cộng đồng môn học). */
   highlights: z.array(z.object({ icon: z.enum(['abet', 'syllabus', 'rules']), text: z.string() })),
+  /** F09: vai trò người xem trong phòng (null = chưa tham gia) và có gửi tin được không. */
+  viewerRole: groupRoleSchema.nullable().default(null),
+  canPost: z.boolean().default(true),
 });
 export type ChatRoom = z.infer<typeof chatRoomSchema>;
 
@@ -63,38 +71,67 @@ export const roomSummarySchema = z.object({
 });
 export type RoomSummary = z.infer<typeof roomSummarySchema>;
 
-const attachmentSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('code'), fileName: z.string(), code: z.string() }),
-  z.object({ kind: z.literal('link'), title: z.string(), url: z.string() }),
-  z.object({ kind: z.literal('file'), fileName: z.string(), meta: z.string(), ext: z.string() }),
-]);
+/** openapi `Attachment` (cùng hình với đính kèm bài viết F04). */
+export const attachmentSchema = z.object({
+  id: z.string(),
+  kind: z.enum(['IMAGE', 'FILE']),
+  url: z.string(),
+  fileName: z.string(),
+  mimeType: z.string(),
+  size: z.number(),
+});
 export type Attachment = z.infer<typeof attachmentSchema>;
 
+/** openapi `Message` (F09). */
 export const messageSchema = z.object({
   id: z.string(),
   channelId: z.string(),
-  /** null = tin nhắn hệ thống. */
-  author: z
-    .object({
-      id: z.string(),
-      fullName: z.string(),
-      avatarUrl: z.string().nullable(),
-      role: badgeSchema.nullable(),
-    })
-    .nullable(),
+  /** Chỉ có với tin của chính mình: khớp tin "đang gửi" (BR-F09-10). */
+  clientId: z.string().nullable(),
+  author: z.object({
+    id: z.string(),
+    fullName: z.string(),
+    avatarUrl: z.string().nullable(),
+    universityName: z.string().nullable().default(null),
+  }),
+  authorRole: groupRoleSchema.nullable(),
   content: z.string(),
-  attachment: attachmentSchema.nullable(),
-  reactions: z.array(z.object({ emoji: z.string(), count: z.number() })),
+  attachments: z.array(attachmentSchema),
+  replyTo: z
+    .object({ id: z.string(), authorName: z.string(), excerpt: z.string(), isDeleted: z.boolean() })
+    .nullable(),
+  isEdited: z.boolean(),
+  isDeleted: z.boolean(),
   createdAt: z.string(),
+  updatedAt: z.string(),
 });
 export type Message = z.infer<typeof messageSchema>;
 
-/** Sự kiện realtime theo PRD mục 24. */
-export type ChatEvent =
-  | { type: 'MESSAGE_SENT'; message: Message }
-  | { type: 'TYPING_START'; channelId: string; userName: string }
-  | { type: 'TYPING_STOP'; channelId: string; userName: string };
+export const messagePageSchema = z.object({ items: z.array(messageSchema), hasMore: z.boolean() });
+export type MessagePage = z.infer<typeof messagePageSchema>;
 
-export const messageInputSchema = z.object({
-  content: z.string().trim().min(1, 'Tin nhắn không được để trống.').max(4000, 'Tin nhắn tối đa 4000 ký tự.'),
-});
+export interface MessageQuery {
+  before?: string;
+  after?: string;
+  limit?: number;
+}
+
+export interface SendMessageInput {
+  clientId: string;
+  content: string;
+  replyToId: string | null;
+  attachmentIds: string[];
+}
+
+/** Sự kiện server đẩy xuống (spec F09 mục 8.2). */
+export type ChatEvent =
+  | { type: 'MESSAGE_CREATED' | 'MESSAGE_UPDATED'; message: Message }
+  | { type: 'MESSAGE_DELETED'; channelId: string; messageId: string }
+  | { type: 'CHANNEL_ACCESS_REVOKED'; channelId: string; reason: 'KICKED' | 'BANNED' | 'LEFT' | 'CHANNEL_DELETED' };
+
+/** Trạng thái kết nối realtime: `reconnected` = vừa kết nối lại, cần lấy tin bị lỡ (BR-F09-12). */
+export type ConnectionStatus = 'connected' | 'reconnecting' | 'reconnected';
+
+export const MESSAGE_MAX_LENGTH = 4000;
+export const MESSAGE_MAX_ATTACHMENTS = 5;
+export const MESSAGE_PAGE_SIZE = 30;

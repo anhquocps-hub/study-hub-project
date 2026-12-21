@@ -1,9 +1,10 @@
 import { isMockApi } from '../../../shared/lib/api-mode';
 import * as realApi from './chat-api';
 import * as mockApi from './chat-api.mock';
+import * as realSpaceApi from './space-api';
+import * as mockSpaceApi from './space-api.mock';
 
-// Phòng chat (Space, cộng đồng) đã có BE; tin nhắn thì chưa (F09). Tách hai công tắc để trang cộng đồng
-// chạy với BE thật trong khi tin nhắn vẫn mock: 'rooms' cho getMyRooms, getRoom; 'chat' cho phần tin nhắn.
+// Hai công tắc: 'rooms' cho phòng chat (Space, cộng đồng), 'chat' cho tin nhắn và realtime (F09).
 const rooms = isMockApi('rooms') ? mockApi : realApi;
 const messages = isMockApi('chat') ? mockApi : realApi;
 
@@ -12,5 +13,10 @@ export const chatApi = {
   getRoom: rooms.getRoom,
   getMessages: messages.getMessages,
   sendMessage: messages.sendMessage,
+  updateMessage: messages.updateMessage,
+  deleteMessage: messages.deleteMessage,
   subscribe: messages.subscribe,
 };
+
+/** F08: quản lý Space (thành viên, kênh). Theo công tắc 'rooms'. */
+export const spaceApi = isMockApi('rooms') ? mockSpaceApi : realSpaceApi;

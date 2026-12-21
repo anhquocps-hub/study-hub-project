@@ -5,7 +5,7 @@
  * - Mọi lỗi được chuyển thành ApiError để giao diện hiển thị thống nhất.
  * - Trả về unknown: nơi gọi phải kiểm tra dữ liệu (bằng zod) trước khi dùng.
  */
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000';
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000';
 const REQUEST_TIMEOUT_MS = 15_000;
 
 export const GENERIC_ERROR = 'Đã có lỗi xảy ra. Vui lòng thử lại.';
@@ -114,6 +114,18 @@ function refreshSession(): Promise<RefreshResult> {
       refreshInFlight = null;
     });
   return refreshInFlight;
+}
+
+/**
+ * Dùng cho kết nối không đi qua `request` (socket chat, F09): xin access token mới.
+ * Hết phiên hoặc bị khóa thì báo AuthEvent như request thường. Trả true nếu đã có token mới.
+ */
+export async function refreshAuthSession(): Promise<boolean> {
+  const refreshed = await refreshSession();
+  if (refreshed.ok) return true;
+  if (refreshed.kind === 'banned') emitAuthEvent('banned', refreshed.error.message);
+  else if (refreshed.kind === 'expired') emitAuthEvent('expired', SESSION_EXPIRED_MESSAGE);
+  return false;
 }
 
 async function send(path: string, init: RequestInit): Promise<Response> {

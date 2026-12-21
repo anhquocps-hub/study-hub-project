@@ -9,7 +9,19 @@ import avatarTuan from '../../../assets/figma/avatar-tran-tuan.png';
 import { ApiError } from '../../../services/http-client';
 import { MOCK_COMMUNITIES } from '../../../test/mock-communities';
 import { mockDb } from '../../../test/mock-db';
-import type { Channel, ChatEvent, ChatRoom, Message, RoomSummary } from '../model/chat-schemas';
+import {
+  MESSAGE_PAGE_SIZE,
+  type Channel,
+  type ChatEvent,
+  type ChatRoom,
+  type ConnectionStatus,
+  type GroupRole,
+  type Message,
+  type MessagePage,
+  type MessageQuery,
+  type RoomSummary,
+  type SendMessageInput,
+} from '../model/chat-schemas';
 
 const ch = (id: string, name: string, extra: Partial<Channel> = {}): Channel => ({
   id, name, icon: null, emoji: null, badge: null, hasUnread: false, ...extra,
@@ -21,7 +33,9 @@ const MAI = { id: 'u-mai', fullName: 'Nguyễn Thị Mai', avatarUrl: avatarMai 
 const THAY_A = { id: 'u-thay-a', fullName: 'ThS. Nguyễn Văn A', avatarUrl: avatarThayA };
 const KHOA = { id: 'u-khoa', fullName: 'Đặng Khoa', avatarUrl: avatarKhoa };
 
-const ROOMS: ChatRoom[] = [
+type RoomBase = Omit<ChatRoom, 'viewerRole' | 'canPost'>;
+
+const ROOMS: RoomBase[] = [
   {
     id: 'expense-tracker',
     kind: 'SPACE',
@@ -112,7 +126,7 @@ const ROOMS: ChatRoom[] = [
 ];
 
 /** Phòng chưa có dữ liệu chi tiết: dựng khung tối thiểu để vẫn mở được. */
-function simpleRoom(summary: RoomSummary): ChatRoom {
+function simpleRoom(summary: RoomSummary): RoomBase {
   return {
     ...summary,
     subtitle: 'HCMUTE • HK1 (2026-2027)',
@@ -138,84 +152,29 @@ const today = (time: string) => {
   return date.toISOString();
 };
 
+type Person = { id: string; fullName: string; avatarUrl: string | null };
+
+function seed(id: string, channelId: string, author: Person, role: GroupRole | null, time: string, content: string): Message {
+  const createdAt = today(time);
+  return {
+    id, channelId, clientId: null, author: { ...author, universityName: 'ĐH Sư phạm Kỹ thuật TP.HCM' }, authorRole: role,
+    content, attachments: [], replyTo: null, isEdited: false, isDeleted: false, createdAt, updatedAt: createdAt,
+  };
+}
+
 const MESSAGES: Message[] = [
-  {
-    id: 'm-sys', channelId: 'et-chung', author: null, attachment: null, reactions: [], createdAt: today('10:14'),
-    content:
-      '🎉 Không gian nhóm đã được tạo tự động sau khi Lê Nam duyệt Trần Minh Tuấn. Tất cả tài liệu và kênh phân quyền ban đầu đã sẵn sàng. Chào mừng các bạn vào team!',
-  },
-  {
-    id: 'm-1', channelId: 'et-chung', author: { ...LE_NAM, role: { text: 'LEADER', tone: 'accent' } },
-    attachment: null, reactions: [], createdAt: today('10:15'),
-    content:
-      'Chào Tuấn và Mai nhé! Tối nay 20h team mình họp online trên Google Meet để chốt DB schema và phân chia task sprint 1 nhé. Mai nhớ chuẩn bị màn Luồng thanh toán ví điện tử nhé.',
-  },
-  {
-    id: 'm-2', channelId: 'et-chung', author: { ...TUAN, role: { text: 'BACKEND', tone: 'purple' } },
-    reactions: [], createdAt: today('10:17'),
-    content:
-      'Dạ vâng anh Nam! Em vừa xem qua wireframe, em đã dựng sẵn base ASP.NET Core 8 Web API và kết nối PostgreSQL rồi ạ. Em cấu hình JWT Auth theo format này nhé:',
-    attachment: {
-      kind: 'code',
-      fileName: 'appsettings.Development.json',
-      code: `{
-  "ConnectionStrings": {
-    "DefaultConnection": "Host=localhost;Database=ExpenseTrackerDb;Username=postgres;"
-  },
-  "JwtSettings": {
-    "Issuer": "UniSpace-AuthServer",
-    "ExpiryMinutes": 120
-  }
-}`,
-    },
-  },
-  {
-    id: 'm-3', channelId: 'et-chung', author: { ...MAI, role: { text: 'UI/UX', tone: 'green' } },
-    reactions: [], createdAt: today('10:20'),
-    content:
-      'Em cũng vừa cập nhật bản Figma prototype cho Dashboard và biểu đồ phân loại thu chi tuần rồi nhé mọi người. Anh Nam và Tuấn review thử:',
-    attachment: { kind: 'link', title: 'Expense Tracker - UI Workspace v2.4', url: 'figma.com/@mai.design/expense-tracker-system' },
-  },
-  {
-    id: 'm-4', channelId: 'db-general', author: { ...THAY_A, role: { text: 'GIẢNG VIÊN / OWNER', tone: 'solid' } },
-    createdAt: today('09:15'),
-    content:
-      'Chào các bạn lớp IT204! Thầy đã tổng hợp bảng phân biệt trực quan giữa Dạng chuẩn 3 (3NF) và Dạng chuẩn Boyce-Codd (BCNF).\n\nLưu ý trọng tâm ôn thi: Mọi quan hệ đạt BCNF đều đạt 3NF, nhưng chiều ngược lại không nhất thiết đúng. Trong bài thi trắc nghiệm và tự luận, khi phân rã về BCNF cần kiểm tra kỹ tính chất bảo toàn phụ thuộc hàm (F preservation). Nếu làm mất phụ thuộc hàm quan trọng, ta thường chấp nhận giữ ở mức 3NF.',
-    attachment: { kind: 'file', fileName: 'Tom_tat_chuan_hoa_3NF_BCNF.pdf', meta: '1.4 MB • Tài liệu ôn tập Giữa kỳ IT204', ext: 'PDF' },
-    reactions: [{ emoji: '❤️', count: 24 }, { emoji: '💡', count: 19 }, { emoji: '🎯', count: 7 }],
-  },
-  {
-    id: 'm-5', channelId: 'db-general', author: { ...KHOA, role: { text: 'TRỢ GIẢNG / TA', tone: 'purple' } },
-    createdAt: today('09:42'),
-    content:
-      'Dành cho các bạn đang hoàn thiện câu hỏi bài lab số 4: Đây là mẫu tối ưu cho câu hỏi "Tìm sinh viên có điểm trung bình tích lũy môn chuyên ngành > 8.0 và tổng số tín chỉ hoàn thành >= 50". Tránh dùng SUBQUERY lồng nhau trong mệnh đề WHERE vì sẽ gây full-table scan:',
-    attachment: {
-      kind: 'code',
-      fileName: 'query_optimization.sql',
-      code: `SELECT
-    s.student_id,
-    s.full_name,
-    COUNT(e.course_id) AS total_courses,
-    SUM(c.credits) AS completed_credits,
-    ROUND(AVG(e.grade), 2) AS gpa
-FROM students s
-INNER JOIN enrollments e ON s.student_id = e.student_id
-INNER JOIN courses c ON e.course_id = c.course_id
-WHERE e.status = 'PASSED'
-  AND c.department_id = 'CNTT'
-GROUP BY s.student_id, s.full_name
-HAVING SUM(c.credits) >= 50
-   AND AVG(e.grade) > 8.0
-ORDER BY gpa DESC;`,
-    },
-    reactions: [{ emoji: '🔥', count: 31 }, { emoji: '🙏', count: 15 }],
-  },
-  {
-    id: 'm-6', channelId: 'db-general',
-    author: { id: 'u-mai-2', fullName: 'Nguyễn Thị Mai', avatarUrl: avatarMai2, role: { text: 'Sinh viên K22', tone: 'muted' } },
-    attachment: null, reactions: [], createdAt: today('10:05'),
-    content: 'Thầy ơi cho em hỏi thêm về cách tìm Minimal Cover (Phủ tối thiểu) khi tập F có phụ thuộc hàm dư thừa ạ?',
-  },
+  seed('m-1', 'et-chung', LE_NAM, 'OWNER', '10:15',
+    'Chào Tuấn và Mai nhé! Tối nay **20h** team mình họp online trên Google Meet để chốt DB schema và phân chia task sprint 1.'),
+  seed('m-2', 'et-chung', TUAN, 'MEMBER', '10:17',
+    'Dạ vâng anh Nam! Em đã dựng sẵn base API và kết nối PostgreSQL. Em cấu hình JWT theo format này nhé:\n```\n{\n  "JwtSettings": { "Issuer": "UniSpace-AuthServer", "ExpiryMinutes": 120 }\n}\n```'),
+  seed('m-3', 'et-chung', MAI, 'MEMBER', '10:20',
+    'Em vừa cập nhật Figma prototype cho Dashboard, mọi người review thử: https://figma.com/@mai.design/expense-tracker'),
+  seed('m-4', 'db-general', THAY_A, 'OWNER', '09:15',
+    'Chào các bạn lớp IT204! Lưu ý ôn thi: mọi quan hệ đạt **BCNF** đều đạt **3NF**, nhưng chiều ngược lại *không nhất thiết* đúng.'),
+  seed('m-5', 'db-general', KHOA, 'MODERATOR', '09:42',
+    'Mẫu tối ưu cho bài lab số 4, tránh `SUBQUERY` lồng trong `WHERE`:\n```\nSELECT s.student_id, ROUND(AVG(e.grade), 2) AS gpa\nFROM students s JOIN enrollments e ON s.student_id = e.student_id\nGROUP BY s.student_id\nHAVING AVG(e.grade) > 8.0;\n```'),
+  seed('m-6', 'db-general', { id: 'u-mai-2', fullName: 'Nguyễn Thị Mai', avatarUrl: avatarMai2 }, 'MEMBER', '10:05',
+    'Thầy ơi cho em hỏi thêm về cách tìm Minimal Cover khi tập F có phụ thuộc hàm dư thừa ạ?'),
 ];
 
 const listeners = new Map<string, Set<(event: ChatEvent) => void>>();
@@ -238,67 +197,126 @@ export async function getRoom(kind: ChatRoom['kind'], roomId: string, signal?: A
   await mockDb.delay(300);
   signal?.throwIfAborted();
   requireSession();
+  const viewer = { viewerRole: 'MEMBER' as const, canPost: true };
   const room = ROOMS.find((item) => item.id === roomId && item.kind === kind);
-  if (room) return room;
+  if (room) return { ...room, ...viewer };
   const community = kind === 'COMMUNITY' ? MOCK_COMMUNITIES.find((item) => item.id === roomId) : undefined;
   const summary: RoomSummary | undefined = community
     ? { id: community.id, kind, name: community.name, badge: { text: community.subjectCode ?? 'Cộng đồng', tone: 'solid' } }
     : MY_ROOMS.find((item) => item.id === roomId && item.kind === kind);
   if (!summary) throw new ApiError(404, kind === 'SPACE' ? 'Không tìm thấy nhóm.' : 'Không tìm thấy cộng đồng.');
   const fallback = simpleRoom(summary);
-  if (!community) return fallback;
+  if (!community) return { ...fallback, ...viewer };
   const subtitle = [community.university?.shortName, community.subjectCode].filter(Boolean).join(' • ') || 'Cộng đồng sở thích';
-  return { ...fallback, subtitle, description: community.description, memberCount: community.memberCount };
+  return { ...fallback, ...viewer, subtitle, description: community.description, memberCount: community.memberCount };
 }
 
-export async function getMessages(channelId: string, signal?: AbortSignal): Promise<Message[]> {
+/** Cùng luật phân trang với BE: trả cũ → mới; before / after theo thứ tự lưu (BR-F09-12, 13). */
+export async function getMessages(channelId: string, query: MessageQuery = {}, signal?: AbortSignal): Promise<MessagePage> {
   await mockDb.delay(300);
   signal?.throwIfAborted();
   requireSession();
-  return MESSAGES.filter((message) => message.channelId === channelId);
+  const all = MESSAGES.filter((message) => message.channelId === channelId);
+  const limit = query.limit ?? MESSAGE_PAGE_SIZE;
+  if (query.after) {
+    const index = all.findIndex((message) => message.id === query.after);
+    const newer = all.slice(index + 1);
+    return { items: newer.slice(0, limit), hasMore: newer.length > limit };
+  }
+  const end = query.before ? all.findIndex((message) => message.id === query.before) : all.length;
+  const start = Math.max(0, end - limit);
+  return { items: all.slice(start, end), hasMore: start > 0 };
 }
 
-export async function sendMessage(channelId: string, content: string): Promise<Message> {
+function me(userId: string) {
+  const profile = mockDb.getProfile(userId);
+  return { id: userId, fullName: profile?.fullName ?? 'Bạn', avatarUrl: profile?.avatarUrl ?? null, universityName: null };
+}
+
+/** Người khác thấy tin không có clientId (giống BE). */
+const forOthers = (message: Message): Message => ({ ...message, clientId: null });
+
+export async function sendMessage(channelId: string, input: SendMessageInput): Promise<Message> {
   await mockDb.delay(150);
   const userId = requireSession();
-  const profile = mockDb.getProfile(userId);
+  const existing = MESSAGES.find((message) => message.author.id === userId && message.clientId === input.clientId);
+  if (existing) return existing;
+  const content = input.content.trim();
+  if (!content && input.attachmentIds.length === 0) {
+    throw new ApiError(400, 'Hãy nhập nội dung hoặc đính kèm tệp.', { content: 'Hãy nhập nội dung hoặc đính kèm tệp.' });
+  }
+  const target = input.replyToId ? MESSAGES.find((message) => message.id === input.replyToId) : null;
+  if (input.replyToId && target?.channelId !== channelId) {
+    throw new ApiError(400, 'Tin được trả lời không thuộc kênh này.', { replyToId: 'Chỉ trả lời tin trong cùng kênh.' });
+  }
+  const now = new Date().toISOString();
   const message: Message = {
     id: crypto.randomUUID(),
     channelId,
-    author: { id: userId, fullName: profile?.fullName ?? 'Bạn', avatarUrl: profile?.avatarUrl ?? null, role: null },
+    clientId: input.clientId,
+    author: me(userId),
+    authorRole: 'MEMBER',
     content,
-    attachment: null,
-    reactions: [],
-    createdAt: new Date().toISOString(),
+    attachments: [],
+    replyTo: target
+      ? { id: target.id, authorName: target.author.fullName, excerpt: target.isDeleted ? '' : target.content.slice(0, 100), isDeleted: target.isDeleted }
+      : null,
+    isEdited: false,
+    isDeleted: false,
+    createdAt: now,
+    updatedAt: now,
   };
   MESSAGES.push(message);
   simulateReply(channelId);
   return message;
 }
 
-/** Giả lập một thành viên khác đang gõ rồi trả lời, để thấy luồng realtime hoạt động. */
+function findOwn(messageId: string) {
+  const userId = requireSession();
+  const message = MESSAGES.find((item) => item.id === messageId && !item.isDeleted);
+  if (!message) throw new ApiError(404, 'Không tìm thấy tin nhắn.');
+  if (message.author.id !== userId) throw new ApiError(403, 'Bạn chỉ sửa / xóa được tin của mình.');
+  return message;
+}
+
+export async function updateMessage(messageId: string, content: string): Promise<Message> {
+  await mockDb.delay(150);
+  const message = findOwn(messageId);
+  Object.assign(message, { content: content.trim(), isEdited: true, updatedAt: new Date().toISOString() });
+  emit(message.channelId, { type: 'MESSAGE_UPDATED', message: forOthers(message) });
+  return { ...message };
+}
+
+export async function deleteMessage(messageId: string): Promise<void> {
+  await mockDb.delay(150);
+  const message = findOwn(messageId);
+  Object.assign(message, { content: '', attachments: [], isDeleted: true });
+  emit(message.channelId, { type: 'MESSAGE_DELETED', channelId: message.channelId, messageId });
+}
+
+/** Giả lập một thành viên khác trả lời, để thấy luồng realtime hoạt động. */
 function simulateReply(channelId: string) {
+  if (import.meta.env.MODE === 'test') return; // test không chờ tin trả lời giả
   const replier = channelId.startsWith('db-') ? KHOA : LE_NAM;
-  setTimeout(() => emit(channelId, { type: 'TYPING_START', channelId, userName: replier.fullName }), 600);
   setTimeout(() => {
-    emit(channelId, { type: 'TYPING_STOP', channelId, userName: replier.fullName });
+    const now = new Date().toISOString();
     const reply: Message = {
-      id: crypto.randomUUID(),
-      channelId,
-      author: { ...replier, role: null },
-      content: 'Đã nhận nhé 👍',
-      attachment: null,
-      reactions: [],
-      createdAt: new Date().toISOString(),
+      id: crypto.randomUUID(), channelId, clientId: null, author: { ...replier, universityName: null }, authorRole: 'OWNER',
+      content: 'Đã nhận nhé 👍', attachments: [], replyTo: null, isEdited: false, isDeleted: false, createdAt: now, updatedAt: now,
     };
     MESSAGES.push(reply);
-    emit(channelId, { type: 'MESSAGE_SENT', message: reply });
+    emit(channelId, { type: 'MESSAGE_CREATED', message: reply });
   }, 2200);
 }
 
-export function subscribe(channelId: string, onEvent: (event: ChatEvent) => void): () => void {
+export function subscribe(
+  channelId: string,
+  onEvent: (event: ChatEvent) => void,
+  onStatus: (status: ConnectionStatus) => void = () => {},
+): () => void {
   const set = listeners.get(channelId) ?? new Set();
   set.add(onEvent);
   listeners.set(channelId, set);
+  queueMicrotask(() => onStatus('connected'));
   return () => set.delete(onEvent);
 }

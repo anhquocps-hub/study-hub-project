@@ -5,6 +5,13 @@ import { ATTACHMENT_LIMITS, type Attachment } from '../model/post-schemas';
 
 type Kind = Attachment['kind'];
 
+/** Giới hạn theo loại; `maxTotal` giới hạn tổng số tệp (chat: 5 tệp mỗi tin, BR-F09-06). */
+export interface UploadLimits {
+  IMAGE: { max: number; maxBytes: number };
+  FILE: { max: number; maxBytes: number };
+  maxTotal?: number;
+}
+
 export interface UploadItem {
   key: string;
   kind: Kind;
@@ -36,7 +43,7 @@ function fromAttachment(attachment: Attachment): UploadItem {
  * Đính kèm của form bài viết: file được upload ngay khi chọn (BR-F04-04),
  * form chỉ gửi id của những file đã upload xong.
  */
-export function useAttachmentUploads(initial: Attachment[]) {
+export function useAttachmentUploads(initial: Attachment[], limits: UploadLimits = ATTACHMENT_LIMITS) {
   const [items, setItems] = useState<UploadItem[]>(() => initial.map(fromAttachment));
   const [notice, setNotice] = useState<string | null>(null);
   const blobUrls = useRef<string[]>([]);
@@ -56,10 +63,14 @@ export function useAttachmentUploads(initial: Attachment[]) {
   };
 
   const addFiles = (kind: Kind, files: File[]) => {
-    const limit = ATTACHMENT_LIMITS[kind];
-    const room = limit.max - items.filter((item) => item.kind === kind).length;
+    const limit = limits[kind];
+    const byKind = limit.max - items.filter((item) => item.kind === kind).length;
+    const byTotal = (limits.maxTotal ?? Infinity) - items.length;
+    const room = Math.min(byKind, byTotal);
     const problems: string[] = [];
-    if (files.length > room) problems.push(`Mỗi bài tối đa ${limit.max} ${LABEL[kind]}.`);
+    if (files.length > room) {
+      problems.push(byTotal < byKind ? `Tối đa ${limits.maxTotal} tệp.` : `Mỗi bài tối đa ${limit.max} ${LABEL[kind]}.`);
+    }
 
     const accepted = files.slice(0, Math.max(0, room)).filter((file) => {
       if (file.size <= limit.maxBytes) return true;
@@ -101,9 +112,16 @@ export function useAttachmentUploads(initial: Attachment[]) {
     setNotice(null);
   }, []);
 
+  /** Gửi xong: bỏ danh sách tệp (không thu hồi blob URL vì tin vừa gửi còn dùng ảnh xem trước). */
+  const clear = useCallback(() => {
+    setItems([]);
+    setNotice(null);
+  }, []);
+
   return {
     items,
     notice,
+    clear,
     addFiles,
     remove,
     isUploading: items.some((item) => item.status === 'uploading'),
