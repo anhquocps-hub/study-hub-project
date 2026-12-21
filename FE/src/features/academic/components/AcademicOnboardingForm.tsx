@@ -148,7 +148,7 @@ export function AcademicOnboardingForm({ initial, onSaved }: AcademicOnboardingF
           const list = subjects.status === 'success' ? subjects.data : [];
           const keyword = normalize(query.trim());
           const visible = keyword
-            ? list.filter((subject) => normalize(`${subject.code} ${subject.name}`).includes(keyword))
+            ? list.filter((subject) => normalize(`${subject.code ?? ''} ${subject.name}`).includes(keyword))
             : list;
 
           return (
@@ -212,9 +212,11 @@ export function AcademicOnboardingForm({ initial, onSaved }: AcademicOnboardingF
                               onClick={() => toggle(subject.id)}
                             >
                               <span className={styles.chipText}>
-                                <span className={styles.chipCode}>
-                                  {subject.code} • {subject.credits} TC
-                                </span>
+                                {(subject.code || subject.credits) && (
+                                  <span className={styles.chipCode}>
+                                    {[subject.code, subject.credits && `${subject.credits} TC`].filter(Boolean).join(' • ')}
+                                  </span>
+                                )}
                                 <span className={styles.chipName}>{subject.name}</span>
                               </span>
                               <span className={styles.check} aria-hidden="true">
