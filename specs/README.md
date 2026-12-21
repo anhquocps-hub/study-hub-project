@@ -16,6 +16,7 @@ PRD (nguồn yêu cầu, giữ ngoài repo)
 specs/
 ├── README.md              # tài liệu này
 ├── constitution.md        # nguyên tắc chung mọi spec và mọi PR phải theo
+├── lotrinh.md             # lộ trình 7 tuần hoàn thành MVP
 ├── _templates/            # mẫu để copy khi tạo spec mới
 │   ├── spec.md
 │   ├── plan.md
