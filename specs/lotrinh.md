@@ -41,6 +41,6 @@ Cắt theo thứ tự: tuần 7 (E2E) → tìm không dấu (giữ tìm có dấ
 | 2 | Xong 21/12 | #25 |
 | 3 | Xong 21/12 | #27 |
 | 4 | Xong 21/12 | #29 |
-| 5 | Xong 21/12, chờ PR | |
+| 5 | Xong 21/12 | #31 |
 | 6 | Chưa bắt đầu | |
 | 7 | Chưa bắt đầu | |
