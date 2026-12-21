@@ -1,0 +1,1692 @@
+openapi: 3.1.0
+info:
+  title: UniSpace API
+  version: 0.1.0
+  description: |
+    Hợp đồng API duy nhất giữa Frontend và Backend của UniSpace.
+    Quy ước chung xem `specs/constitution.md` mục 3. Mỗi nhóm endpoint gắn tag theo mã feature (F05, F07…)
+    và trỏ về spec tương ứng trong `specs/`.
+
+    Các endpoint đã có code trước khi áp dụng spec-driven (F01 Auth, F02 Profile, F03 Community)
+    sẽ được bổ sung vào file này khi viết spec bù.
+  license:
+    name: Private
+    identifier: LicenseRef-Private
+servers:
+  - url: http://localhost:3000
+    description: Backend chạy trên máy
+security:
+  - cookieAuth: []
+  - bearerAuth: []
+tags:
+  - name: F04
+    description: Bài viết, feed, bình luận, like, upload — specs/F04-post-feed-comment/spec.md
+  - name: F05
+    description: Bài tìm người — specs/F05-recruitment-posts/spec.md
+  - name: F07
+    description: Join Request, Invitation, tự tạo Space — specs/F07-join-request-space/spec.md
+  - name: F09
+    description: Realtime chat (REST; sự kiện socket mô tả trong spec mục 8.2) — specs/F09-realtime-chat/spec.md
+
+paths:
+  /posts:
+    get:
+      tags: [F04]
+      operationId: listPosts
+      summary: Bảng tin hoặc danh sách bài đã lọc
+      description: |
+        Không có bộ lọc: bảng tin trang chủ theo luật BR-F04-09 và BR-F04-10.
+        Có bộ lọc: chỉ trả bài khớp bộ lọc mà người xem có quyền xem (BR-F04-06). Mới nhất trước.
+      parameters:
+        - name: communityId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: authorId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: subjectId
+          in: query
+          required: false
+          description: Bài nhóm học của môn này
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Một trang bài viết
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [F04, F05]
+      operationId: createPost
+      summary: Tạo bài viết
+      description: |
+        F04 định nghĩa phần chung (nội dung, tag, đính kèm, community). F05 định nghĩa phần bài tuyển
+        (`FIND_TEAMMATE`, `FIND_STUDY_GROUP`) và bài `FIND_PROJECT`.
+        Tạo bài tuyển và bản ghi tuyển trong cùng một transaction (AC-F05-01).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePostRequest'
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /posts/{postId}:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    get:
+      tags: [F04, F05]
+      operationId: getPost
+      summary: Xem chi tiết bài viết
+      description: Người không có quyền xem nhận 404 (BR-F04-06).
+      responses:
+        '200':
+          description: Chi tiết bài, kèm thông tin tuyển nếu là bài tuyển
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [F04]
+      operationId: updatePost
+      summary: Tác giả sửa phần chung của bài
+      description: |
+        Chỉ sửa tiêu đề, nội dung, tag, đính kèm. Loại bài và community không đổi (BR-F04-07).
+        Thông tin tuyển sửa qua `PATCH /posts/{postId}/recruitment`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePostRequest'
+      responses:
+        '200':
+          description: Đã cập nhật
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [F04]
+      operationId: deletePost
+      summary: Tác giả hoặc Admin xóa bài
+      description: Xóa mềm. Space sinh từ bài tuyển vẫn hoạt động (BR-F04-08).
+      responses:
+        '204':
+          description: Đã xóa
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /posts/{postId}/like:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    post:
+      tags: [F04]
+      operationId: toggleLike
+      summary: Bật hoặc tắt like
+      description: Like nếu chưa like, bỏ like nếu đã like (BR-F04-14).
+      responses:
+        '200':
+          description: Bài sau khi đổi, có `likeCount` và `likedByMe` mới
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /posts/{postId}/comments:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    get:
+      tags: [F04]
+      operationId: listComments
+      summary: Danh sách bình luận gốc, hoặc phản hồi của một bình luận
+      description: Cũ nhất trước (BR-F04-12).
+      parameters:
+        - name: parentId
+          in: query
+          required: false
+          description: Bỏ trống để lấy bình luận gốc; truyền id bình luận gốc để lấy phản hồi của nó
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Một trang bình luận
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [F04]
+      operationId: createComment
+      summary: Bình luận hoặc trả lời
+      description: Trả lời một phản hồi thì phản hồi mới gắn vào bình luận gốc (BR-F04-12).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCommentRequest'
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /comments/{commentId}:
+    parameters:
+      - $ref: '#/components/parameters/CommentId'
+    patch:
+      tags: [F04]
+      operationId: updateComment
+      summary: Tác giả sửa bình luận
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCommentRequest'
+      responses:
+        '200':
+          description: Đã cập nhật
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [F04]
+      operationId: deleteComment
+      summary: Tác giả hoặc Admin xóa bình luận
+      description: Bình luận gốc còn phản hồi thì giữ chỗ "Bình luận đã bị xóa" (BR-F04-13).
+      responses:
+        '204':
+          description: Đã xóa
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /uploads:
+    post:
+      tags: [F04]
+      operationId: uploadFile
+      summary: Upload ảnh hoặc file
+      description: |
+        Dùng cho đính kèm bài viết (BR-F04-04) và tin nhắn (BR-F09-06).
+        Ảnh: JPEG, PNG, WebP, GIF, tối đa 5 MB. File: PDF, DOCX, PPTX, XLSX, ZIP, tối đa 10 MB.
+        File chưa gắn vào bài hay tin nhắn nào sau 24 giờ sẽ bị xóa.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Đã upload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attachment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /posts/{postId}/recruitment:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    patch:
+      tags: [F05]
+      operationId: updateRecruitment
+      summary: Owner sửa thông tin tuyển
+      description: |
+        Chỉ gửi phần thông tin đúng với loại bài (`project` cho FIND_TEAMMATE, `studyGroup` cho FIND_STUDY_GROUP).
+        Không được giảm số chỗ xuống dưới số người đã nhận (BR-F05-06, AC-F05-15).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRecruitmentRequest'
+      responses:
+        '200':
+          description: Đã cập nhật
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /posts/{postId}/recruitment/close:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    post:
+      tags: [F05]
+      operationId: closeRecruitment
+      summary: Owner ngừng tuyển
+      description: Chuyển `RECRUITING` hoặc `FULL` sang `CLOSED` (BR-F05-05).
+      responses:
+        '200':
+          description: Đã đóng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recruitment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /posts/{postId}/recruitment/reopen:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    post:
+      tags: [F05]
+      operationId: reopenRecruitment
+      summary: Owner mở lại tuyển
+      description: Chuyển `CLOSED` sang `RECRUITING`, chỉ khi còn chỗ (BR-F05-05, AC-F05-12).
+      responses:
+        '200':
+          description: Đã mở lại
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recruitment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /posts/{postId}/join-requests:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    post:
+      tags: [F07]
+      operationId: createJoinRequest
+      summary: Gửi yêu cầu tham gia
+      description: |
+        Gửi mới, hoặc gửi lại một yêu cầu đã `CANCELLED` (BR-F07-03).
+        Bị chặn theo BR-F07-02: `OWNER` trả 403, các trường hợp khác trả 409 với `code` tương ứng.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageInput'
+      responses:
+        '201':
+          description: Đã gửi, yêu cầu ở `PENDING`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinRequest'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      tags: [F07]
+      operationId: listJoinRequestsOfPost
+      summary: Owner xem danh sách yêu cầu của bài
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/JoinRequestStatus'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Danh sách yêu cầu, mới nhất trước
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinRequestPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /posts/{postId}/join-requests/me:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    delete:
+      tags: [F07]
+      operationId: cancelMyJoinRequest
+      summary: Hủy yêu cầu của mình
+      description: Chỉ hủy được khi đang `PENDING` (BR-F07-04).
+      responses:
+        '204':
+          description: Đã hủy
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /me/join-requests:
+    get:
+      tags: [F07]
+      operationId: listMyJoinRequests
+      summary: Xem các yêu cầu mình đã gửi
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/JoinRequestStatus'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Danh sách yêu cầu của mình, mới nhất trước
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinRequestPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /join-requests/{requestId}/accept:
+    parameters:
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      tags: [F07]
+      operationId: acceptJoinRequest
+      summary: Owner chấp nhận yêu cầu
+      description: |
+        Chạy trong một transaction (BR-F07-09): tạo Space và `#general` nếu đây là thành viên đầu tiên,
+        thêm thành viên, cập nhật `acceptedCount` và trạng thái tuyển.
+      responses:
+        '200':
+          description: Đã nhận thành viên
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembershipResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /join-requests/{requestId}/reject:
+    parameters:
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      tags: [F07]
+      operationId: rejectJoinRequest
+      summary: Owner từ chối yêu cầu
+      responses:
+        '200':
+          description: Đã từ chối
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /posts/{postId}/invitations:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    post:
+      tags: [F07]
+      operationId: createInvitation
+      summary: Owner mời một user vào bài tuyển
+      description: Bị chặn theo BR-F07-06 và BR-F07-07, trả 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateInvitationRequest'
+      responses:
+        '201':
+          description: Đã gửi lời mời
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invitation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /invitations/{invitationId}:
+    parameters:
+      - $ref: '#/components/parameters/InvitationId'
+    delete:
+      tags: [F07]
+      operationId: cancelInvitation
+      summary: Owner hủy lời mời đang chờ
+      responses:
+        '204':
+          description: Đã hủy
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /me/invitations:
+    get:
+      tags: [F07]
+      operationId: listMyInvitations
+      summary: Xem lời mời mình nhận
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/InvitationStatus'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Danh sách lời mời, mới nhất trước
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /invitations/{invitationId}/accept:
+    parameters:
+      - $ref: '#/components/parameters/InvitationId'
+    post:
+      tags: [F07]
+      operationId: acceptInvitation
+      summary: Người được mời chấp nhận
+      description: Nhận thành viên như khi chấp nhận yêu cầu (BR-F07-08, BR-F07-09).
+      responses:
+        '200':
+          description: Đã trở thành thành viên
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembershipResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /channels/{channelId}/messages:
+    parameters:
+      - $ref: '#/components/parameters/ChannelId'
+    get:
+      tags: [F09]
+      operationId: listMessages
+      summary: Lịch sử tin nhắn của kênh
+      description: |
+        Không truyền `before`, `after`: trang mới nhất (mở kênh).
+        `before`: các tin cũ hơn tin đó (cuộn lên, BR-F09-13).
+        `after`: các tin mới hơn tin đó (lấy tin bị lỡ khi kết nối lại, BR-F09-12).
+        Chỉ truyền một trong hai. `items` luôn sắp cũ → mới để hiển thị thẳng.
+        Không có quyền đọc (BR-F09-01) thì nhận 404.
+      parameters:
+        - name: before
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: after
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 30
+      responses:
+        '200':
+          description: Một đoạn lịch sử
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessagePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [F09]
+      operationId: sendMessage
+      summary: Gửi tin nhắn
+      description: |
+        Đường ghi duy nhất cho tin nhắn (BR-F09-09). Lưu xong mới phát `MESSAGE_CREATED` qua socket.
+        Gửi lại cùng `clientId` trả về tin đã lưu với mã 200, không tạo tin mới (BR-F09-10).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageRequest'
+      responses:
+        '200':
+          description: Tin với `clientId` này đã có từ trước, trả lại đúng tin đó
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '201':
+          description: Đã lưu tin mới
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /messages/{messageId}:
+    parameters:
+      - $ref: '#/components/parameters/MessageId'
+    patch:
+      tags: [F09]
+      operationId: updateMessage
+      summary: Người gửi sửa tin nhắn
+      description: Phát `MESSAGE_UPDATED` sau khi lưu (BR-F09-03).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMessageRequest'
+      responses:
+        '200':
+          description: Đã cập nhật
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [F09]
+      operationId: deleteMessage
+      summary: Người gửi, Owner hoặc Moderator xóa tin nhắn
+      description: Xóa mềm, phát `MESSAGE_DELETED` sau khi lưu (BR-F09-04).
+      responses:
+        '204':
+          description: Đã xóa
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /invitations/{invitationId}/decline:
+    parameters:
+      - $ref: '#/components/parameters/InvitationId'
+    post:
+      tags: [F07]
+      operationId: declineInvitation
+      summary: Người được mời từ chối
+      responses:
+        '200':
+          description: Đã từ chối
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invitation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: accessToken
+      description: Access token trong cookie httpOnly do `/auth/login` đặt. Cách FE dùng.
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Cùng access token, gửi qua header. Dùng cho công cụ test API.
+
+  parameters:
+    PostId:
+      name: postId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RequestId:
+      name: requestId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    InvitationId:
+      name: invitationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CommentId:
+      name: commentId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ChannelId:
+      name: channelId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    MessageId:
+      name: messageId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Giá trị `nextCursor` của trang trước. Bỏ trống để lấy trang đầu.
+      schema:
+        type: string
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+
+  responses:
+    BadRequest:
+      description: Dữ liệu không hợp lệ. `fieldErrors` chỉ ra từng trường lỗi.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Chưa đăng nhập hoặc phiên đã hết hạn
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Không có quyền thực hiện thao tác
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Không tồn tại hoặc không được phép xem
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: Xung đột trạng thái (đã gửi, hết chỗ, bài không còn tuyển…). Xem `code`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TooManyRequests:
+      description: Gửi quá nhanh, thử lại sau
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    Error:
+      type: object
+      required: [message, fieldErrors]
+      properties:
+        message:
+          type: string
+          description: Thông báo tiếng Việt, hiển thị được ngay cho người dùng
+          examples: ['Bài đăng không còn tuyển thành viên.']
+        code:
+          type: string
+          description: Mã lỗi máy đọc được, có khi FE cần xử lý riêng
+          examples: [NOT_RECRUITING]
+        fieldErrors:
+          type: object
+          additionalProperties:
+            type: string
+          examples:
+            - projectName: Tên project cần từ 3 đến 100 ký tự.
+
+    UserSummary:
+      type: object
+      required: [id, fullName, avatarUrl, universityName]
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        avatarUrl:
+          type: [string, 'null']
+        universityName:
+          type: [string, 'null']
+
+    PostType:
+      type: string
+      enum: [GENERAL, QUESTION, FIND_TEAMMATE, FIND_PROJECT, FIND_STUDY_GROUP]
+
+    SkillLevel:
+      type: string
+      enum: [BEGINNER, INTERMEDIATE, ADVANCED]
+
+    RecruitmentKind:
+      type: string
+      enum: [PROJECT, STUDY_GROUP]
+
+    RecruitmentStatus:
+      type: string
+      enum: [RECRUITING, FULL, CLOSED]
+
+    LearningMode:
+      type: string
+      enum: [ONLINE, OFFLINE, HYBRID]
+
+    Semester:
+      type: string
+      enum: [HK1, HK2, HE]
+
+    JoinRequestStatus:
+      type: string
+      enum: [PENDING, ACCEPTED, REJECTED, CANCELLED]
+
+    InvitationStatus:
+      type: string
+      enum: [PENDING, ACCEPTED, DECLINED, CANCELLED]
+
+    RoleNeed:
+      type: object
+      required: [role, count]
+      properties:
+        role:
+          type: string
+          minLength: 1
+          maxLength: 30
+          examples: [Frontend]
+        count:
+          type: integer
+          minimum: 1
+          maximum: 10
+
+    ProjectRequirementInput:
+      type: object
+      required: [projectName, techStack, roles]
+      properties:
+        projectName:
+          type: string
+          minLength: 3
+          maxLength: 100
+          examples: [Expense Tracker]
+        techStack:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: string
+            minLength: 1
+            maxLength: 30
+          examples: [[React, .NET, PostgreSQL]]
+        roles:
+          type: array
+          minItems: 1
+          maxItems: 5
+          description: Tổng `count` từ 1 đến 20 và chính là `maxMembers` (BR-F05-02)
+          items:
+            $ref: '#/components/schemas/RoleNeed'
+        levels:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/SkillLevel'
+        duration:
+          type: [string, 'null']
+          maxLength: 50
+          examples: [2 tháng]
+
+    ProjectRequirement:
+      allOf:
+        - $ref: '#/components/schemas/ProjectRequirementInput'
+        - type: object
+          required: [levels, duration]
+
+    StudyGroupFields:
+      type: object
+      required: [universityId, academicYear, semester, learningMode, maxMembers]
+      description: |
+        Phần chung giữa dữ liệu gửi lên và dữ liệu trả về của nhóm học.
+        Khi `classBased = true` bắt buộc `teacher` và `classCode`; khi `false` hai trường này phải null (BR-F05-10).
+      properties:
+        universityId:
+          type: string
+        majorId:
+          type: [string, 'null']
+        academicYear:
+          type: string
+          pattern: '^\d{4}-\d{4}$'
+          description: Năm sau lớn hơn năm trước đúng 1 (BR-F05-08)
+          examples: [2026-2027]
+        semester:
+          $ref: '#/components/schemas/Semester'
+        classBased:
+          type: boolean
+          default: true
+          description: Nhóm học theo một lớp cụ thể (BR-F05-10)
+        teacher:
+          type: [string, 'null']
+          minLength: 2
+          maxLength: 100
+          examples: [Nguyễn Văn A]
+        classCode:
+          type: [string, 'null']
+          minLength: 2
+          maxLength: 20
+          examples: [DB01]
+        goal:
+          type: [string, 'null']
+          maxLength: 200
+          examples: [Ôn giữa kỳ]
+        schedule:
+          type: [string, 'null']
+          maxLength: 200
+          examples: [T3 / T5 — 20:00]
+        learningMode:
+          $ref: '#/components/schemas/LearningMode'
+        maxMembers:
+          type: integer
+          minimum: 1
+          maximum: 20
+          description: Số chỗ cần tuyển, không tính owner (BR-F05-02, BR-F05-12)
+
+    StudyGroupInput:
+      description: Gửi đúng một trong `subjectId` và `newSubjectName` (BR-F05-11).
+      allOf:
+        - $ref: '#/components/schemas/StudyGroupFields'
+        - type: object
+          properties:
+            subjectId:
+              type: [string, 'null']
+              description: Môn có sẵn trong danh sách môn của ngành đã chọn (F02)
+            newSubjectName:
+              type: [string, 'null']
+              minLength: 2
+              maxLength: 100
+              description: Tên môn chưa có trong danh sách; trùng tên không dấu thì dùng môn sẵn có
+              examples: [Kiểm thử phần mềm]
+
+    StudyGroupDetail:
+      allOf:
+        - $ref: '#/components/schemas/StudyGroupFields'
+        - type: object
+          required: [subjectId, subjectName, universityName, majorName, classBased, teacher, classCode, goal, schedule]
+          properties:
+            subjectId:
+              type: string
+            subjectName:
+              type: string
+              examples: [Cơ sở dữ liệu]
+            universityName:
+              type: string
+            majorName:
+              type: [string, 'null']
+
+    ProjectSeekingInput:
+      type: object
+      required: [skills, desiredRole]
+      properties:
+        skills:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: object
+            required: [name]
+            properties:
+              name:
+                type: string
+                minLength: 1
+                maxLength: 30
+                examples: [React]
+              level:
+                $ref: '#/components/schemas/SkillLevel'
+        desiredRole:
+          type: string
+          minLength: 1
+          maxLength: 30
+          examples: [Frontend]
+        availableTime:
+          type: [string, 'null']
+          maxLength: 100
+          examples: [10 giờ/tuần]
+
+    ProjectSeeking:
+      allOf:
+        - $ref: '#/components/schemas/ProjectSeekingInput'
+        - type: object
+          required: [availableTime]
+
+    PostInputBase:
+      type: object
+      required: [type, content]
+      properties:
+        type:
+          $ref: '#/components/schemas/PostType'
+        title:
+          type: [string, 'null']
+          maxLength: 150
+          description: BR-F04-02
+        content:
+          type: string
+          minLength: 10
+          maxLength: 5000
+          description: Văn bản thuần (BR-F04-01)
+        tags:
+          type: array
+          maxItems: 8
+          description: Chuẩn hóa theo BR-F04-03
+          items:
+            type: string
+            pattern: '^#*[\p{L}\p{N}._+-]{1,30}$'
+        attachmentIds:
+          type: array
+          maxItems: 7
+          description: Id từ `/uploads`; tối đa 4 ảnh và 3 file (BR-F04-04)
+          items:
+            type: string
+            format: uuid
+        communityId:
+          type: [string, 'null']
+          format: uuid
+          description: Community đăng vào (BR-F04-05). Bỏ trống là đăng lên trang cá nhân.
+
+    GeneralPostInput:
+      description: Bài thường và câu hỏi (F04).
+      allOf:
+        - $ref: '#/components/schemas/PostInputBase'
+        - type: object
+          properties:
+            type:
+              enum: [GENERAL, QUESTION]
+
+    FindTeammatePostInput:
+      allOf:
+        - $ref: '#/components/schemas/PostInputBase'
+        - type: object
+          required: [project]
+          properties:
+            type:
+              const: FIND_TEAMMATE
+            project:
+              $ref: '#/components/schemas/ProjectRequirementInput'
+
+    FindStudyGroupPostInput:
+      allOf:
+        - $ref: '#/components/schemas/PostInputBase'
+        - type: object
+          required: [studyGroup]
+          properties:
+            type:
+              const: FIND_STUDY_GROUP
+            studyGroup:
+              $ref: '#/components/schemas/StudyGroupInput'
+
+    FindProjectPostInput:
+      allOf:
+        - $ref: '#/components/schemas/PostInputBase'
+        - type: object
+          required: [seeking]
+          properties:
+            type:
+              const: FIND_PROJECT
+            seeking:
+              $ref: '#/components/schemas/ProjectSeekingInput'
+
+    CreatePostRequest:
+      oneOf:
+        - $ref: '#/components/schemas/GeneralPostInput'
+        - $ref: '#/components/schemas/FindTeammatePostInput'
+        - $ref: '#/components/schemas/FindStudyGroupPostInput'
+        - $ref: '#/components/schemas/FindProjectPostInput'
+      discriminator:
+        propertyName: type
+        mapping:
+          GENERAL: '#/components/schemas/GeneralPostInput'
+          QUESTION: '#/components/schemas/GeneralPostInput'
+          FIND_TEAMMATE: '#/components/schemas/FindTeammatePostInput'
+          FIND_STUDY_GROUP: '#/components/schemas/FindStudyGroupPostInput'
+          FIND_PROJECT: '#/components/schemas/FindProjectPostInput'
+
+    UpdateRecruitmentRequest:
+      type: object
+      description: Gửi đúng một trong hai, khớp với loại bài.
+      minProperties: 1
+      maxProperties: 1
+      properties:
+        project:
+          $ref: '#/components/schemas/ProjectRequirementInput'
+        studyGroup:
+          $ref: '#/components/schemas/StudyGroupInput'
+
+    RecruitmentViewer:
+      type: object
+      description: Quan hệ của người đang xem với bài tuyển. Người chưa đăng nhập nhận toàn bộ false / null.
+      required: [isOwner, isMember, joinRequestStatus, invitationId, invitationStatus]
+      properties:
+        isOwner:
+          type: boolean
+        isMember:
+          type: boolean
+        joinRequestStatus:
+          oneOf:
+            - $ref: '#/components/schemas/JoinRequestStatus'
+            - type: 'null'
+        invitationId:
+          type: [string, 'null']
+          format: uuid
+        invitationStatus:
+          oneOf:
+            - $ref: '#/components/schemas/InvitationStatus'
+            - type: 'null'
+
+    Recruitment:
+      type: object
+      required: [id, kind, status, maxMembers, acceptedCount, project, studyGroup, spaceId, viewer]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/RecruitmentKind'
+        status:
+          $ref: '#/components/schemas/RecruitmentStatus'
+        maxMembers:
+          type: integer
+          description: Số chỗ cần tuyển, không tính owner
+        acceptedCount:
+          type: integer
+          description: Số thành viên đang có, không tính owner
+        project:
+          description: Có khi `kind = PROJECT`
+          oneOf:
+            - $ref: '#/components/schemas/ProjectRequirement'
+            - type: 'null'
+        studyGroup:
+          description: Có khi `kind = STUDY_GROUP`
+          oneOf:
+            - $ref: '#/components/schemas/StudyGroupDetail'
+            - type: 'null'
+        spaceId:
+          type: [string, 'null']
+          format: uuid
+          description: Chỉ owner và thành viên thấy (BR-F07-12). Null nếu chưa có Space hoặc không có quyền.
+        viewer:
+          $ref: '#/components/schemas/RecruitmentViewer'
+
+    UpdatePostRequest:
+      type: object
+      minProperties: 1
+      description: Chỉ gửi các trường muốn đổi. `type` và `communityId` bị bỏ qua (BR-F04-07).
+      properties:
+        title:
+          type: [string, 'null']
+          maxLength: 150
+        content:
+          type: string
+          minLength: 10
+          maxLength: 5000
+        tags:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+        attachmentIds:
+          type: array
+          maxItems: 7
+          description: Danh sách đầy đủ sau khi sửa (thay thế danh sách cũ)
+          items:
+            type: string
+            format: uuid
+
+    AttachmentKind:
+      type: string
+      enum: [IMAGE, FILE]
+
+    Attachment:
+      type: object
+      required: [id, kind, url, fileName, mimeType, size]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/AttachmentKind'
+        url:
+          type: string
+          description: Đường dẫn tải file, tương đối với địa chỉ BE
+          examples: [/files/5b1f0c1e-7c1a-4f7e-9a51-0d7c3c2e9b11.png]
+        fileName:
+          type: string
+          examples: [so-do-erd.png]
+        mimeType:
+          type: string
+          examples: [image/png]
+        size:
+          type: integer
+          description: Byte
+
+    Post:
+      type: object
+      required: [id, type, title, content, tags, attachments, author, communityId, likeCount, commentCount, likedByMe, isEdited, createdAt, updatedAt, recruitment, seeking]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/PostType'
+        title:
+          type: [string, 'null']
+        content:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attachment'
+        author:
+          $ref: '#/components/schemas/UserSummary'
+        communityId:
+          type: [string, 'null']
+          format: uuid
+        likeCount:
+          type: integer
+        commentCount:
+          type: integer
+          description: Không tính bình luận đã xóa (BR-F04-14)
+        likedByMe:
+          type: boolean
+        isEdited:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        recruitment:
+          description: Có với `FIND_TEAMMATE`, `FIND_STUDY_GROUP`
+          oneOf:
+            - $ref: '#/components/schemas/Recruitment'
+            - type: 'null'
+        seeking:
+          description: Có với `FIND_PROJECT`
+          oneOf:
+            - $ref: '#/components/schemas/ProjectSeeking'
+            - type: 'null'
+
+    PostPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Post'
+        nextCursor:
+          type: [string, 'null']
+
+    CreateCommentRequest:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        parentId:
+          type: [string, 'null']
+          format: uuid
+          description: Null là bình luận gốc. Id một phản hồi thì được gắn vào bình luận gốc của nó (BR-F04-12).
+
+    UpdateCommentRequest:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+
+    Comment:
+      type: object
+      required: [id, postId, parentId, author, content, isDeleted, isEdited, replyCount, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        postId:
+          type: string
+          format: uuid
+        parentId:
+          type: [string, 'null']
+          format: uuid
+        author:
+          $ref: '#/components/schemas/UserSummary'
+        content:
+          type: string
+          description: Rỗng khi `isDeleted = true`; FE hiện "Bình luận đã bị xóa"
+        isDeleted:
+          type: boolean
+        isEdited:
+          type: boolean
+        replyCount:
+          type: integer
+          description: Số phản hồi chưa xóa; luôn 0 với phản hồi
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CommentPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Comment'
+        nextCursor:
+          type: [string, 'null']
+
+    GroupRole:
+      type: string
+      enum: [OWNER, MODERATOR, MEMBER]
+
+    SendMessageRequest:
+      type: object
+      required: [clientId, content]
+      properties:
+        clientId:
+          type: string
+          format: uuid
+          description: Do FE tạo khi bấm gửi; gửi lại cùng giá trị khi thử lại (BR-F09-10)
+        content:
+          type: string
+          maxLength: 4000
+          description: Được rỗng chỉ khi có đính kèm (BR-F09-06). Markdown cơ bản (BR-F09-07)
+        replyToId:
+          type: [string, 'null']
+          format: uuid
+          description: Tin trong cùng kênh (BR-F09-08)
+        attachmentIds:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            format: uuid
+
+    UpdateMessageRequest:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          maxLength: 4000
+
+    MessageReplyPreview:
+      type: object
+      required: [id, authorName, excerpt, isDeleted]
+      properties:
+        id:
+          type: string
+          format: uuid
+        authorName:
+          type: string
+        excerpt:
+          type: string
+          maxLength: 100
+          description: Rỗng khi tin gốc đã bị xóa
+        isDeleted:
+          type: boolean
+
+    Message:
+      type: object
+      required: [id, channelId, clientId, author, authorRole, content, attachments, replyTo, isEdited, isDeleted, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        channelId:
+          type: string
+          format: uuid
+        clientId:
+          type: [string, 'null']
+          format: uuid
+          description: Chỉ trả cho chính người gửi, người khác nhận null
+        author:
+          $ref: '#/components/schemas/UserSummary'
+        authorRole:
+          description: Vai trò của người gửi trong Space hoặc community, để FE hiện nhãn
+          oneOf:
+            - $ref: '#/components/schemas/GroupRole'
+            - type: 'null'
+        content:
+          type: string
+          description: Rỗng khi `isDeleted = true`
+        attachments:
+          type: array
+          description: Rỗng khi `isDeleted = true`
+          items:
+            $ref: '#/components/schemas/Attachment'
+        replyTo:
+          oneOf:
+            - $ref: '#/components/schemas/MessageReplyPreview'
+            - type: 'null'
+        isEdited:
+          type: boolean
+        isDeleted:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    MessagePage:
+      type: object
+      required: [items, hasMore]
+      properties:
+        items:
+          type: array
+          description: Sắp cũ → mới
+          items:
+            $ref: '#/components/schemas/Message'
+        hasMore:
+          type: boolean
+          description: Còn tin theo hướng đang tải (cũ hơn với `before` hoặc trang đầu; mới hơn với `after`)
+
+    MessageInput:
+      type: object
+      properties:
+        message:
+          type: string
+          maxLength: 500
+          examples: [Mình biết React 1 năm, rảnh tối T3–T5.]
+
+    JoinRequest:
+      type: object
+      required: [id, postId, recruitmentId, user, message, status, createdAt, decidedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        postId:
+          type: string
+          format: uuid
+        recruitmentId:
+          type: string
+          format: uuid
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        message:
+          type: string
+        status:
+          $ref: '#/components/schemas/JoinRequestStatus'
+        createdAt:
+          type: string
+          format: date-time
+        decidedAt:
+          type: [string, 'null']
+          format: date-time
+
+    JoinRequestPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/JoinRequest'
+        nextCursor:
+          type: [string, 'null']
+
+    CreateInvitationRequest:
+      type: object
+      required: [inviteeId]
+      properties:
+        inviteeId:
+          type: string
+          format: uuid
+        message:
+          type: string
+          maxLength: 500
+
+    Invitation:
+      type: object
+      required: [id, postId, recruitmentId, inviter, invitee, message, status, createdAt, respondedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        postId:
+          type: string
+          format: uuid
+        recruitmentId:
+          type: string
+          format: uuid
+        inviter:
+          $ref: '#/components/schemas/UserSummary'
+        invitee:
+          $ref: '#/components/schemas/UserSummary'
+        message:
+          type: string
+        status:
+          $ref: '#/components/schemas/InvitationStatus'
+        createdAt:
+          type: string
+          format: date-time
+        respondedAt:
+          type: [string, 'null']
+          format: date-time
+
+    InvitationPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Invitation'
+        nextCursor:
+          type: [string, 'null']
+
+    MembershipResult:
+      type: object
+      description: Kết quả sau khi nhận một thành viên (BR-F07-09)
+      required: [spaceId, spaceCreated, recruitment]
+      properties:
+        spaceId:
+          type: string
+          format: uuid
+        spaceCreated:
+          type: boolean
+          description: true nếu Space vừa được tạo ở lần nhận này
+        recruitment:
+          $ref: '#/components/schemas/Recruitment'
+        joinRequest:
+          $ref: '#/components/schemas/JoinRequest'
+        invitation:
+          $ref: '#/components/schemas/Invitation'
