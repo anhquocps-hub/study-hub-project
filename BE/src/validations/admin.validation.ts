@@ -12,11 +12,10 @@ export const listReportsQuery = z.object({
   targetType: z.enum(['USER', 'POST', 'COMMENT', 'SPACE']).optional(),
 });
 
-/** REMOVE_CONTENT (gỡ bài viết, bình luận): thêm khi có model Post/Comment. */
 export const handleReportSchema = z
   .object({
     status: z.enum(['REVIEWED', 'RESOLVED', 'REJECTED']),
-    action: z.enum(['NONE', 'BAN_USER', 'CLOSE_SPACE']).default('NONE'),
+    action: z.enum(['NONE', 'REMOVE_CONTENT', 'BAN_USER', 'CLOSE_SPACE']).default('NONE'),
     note: z.string().trim().max(1000, 'Ghi chú tối đa 1000 ký tự.').optional(),
   })
   .refine((v) => v.action === 'NONE' || v.status === 'RESOLVED', {

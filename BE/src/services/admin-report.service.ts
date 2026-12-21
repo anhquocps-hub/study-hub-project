@@ -63,6 +63,22 @@ async function banUser(tx: Prisma.TransactionClient, userId: string) {
   await tx.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
 }
 
+/** Xóa mềm, giống khi tác giả tự xóa. Đã xóa từ trước thì giữ nguyên thời điểm cũ. */
+async function removeContent(tx: Prisma.TransactionClient, type: ReportTargetType, id: string) {
+  const change = { where: { id, deletedAt: null }, data: { deletedAt: new Date() } };
+  if (type === 'POST') await tx.post.updateMany(change);
+  if (type === 'COMMENT') await tx.comment.updateMany(change);
+}
+
+/** Người bị khóa: chính người bị báo cáo, hoặc tác giả của nội dung bị báo cáo. */
+async function userToBan(tx: Prisma.TransactionClient, type: ReportTargetType, id: string): Promise<string> {
+  if (type === 'USER') return id;
+  const find = { where: { id }, select: { authorId: true } };
+  const content = type === 'POST' ? await tx.post.findUnique(find) : await tx.comment.findUnique(find);
+  if (!content) throw new NotFoundError('Không tìm thấy nội dung bị báo cáo.');
+  return content.authorId;
+}
+
 export class AdminReportService {
   /** sameTargetCount = tổng số báo cáo về cùng đối tượng, giúp Admin chọn việc cần xử lý trước. */
   static async list(query: ListReportsQuery) {
@@ -101,7 +117,12 @@ export class AdminReportService {
         throw new BadRequestError(`Không thể chuyển báo cáo từ ${status} sang ${dto.status}.`);
       }
 
-      if (dto.action === 'BAN_USER') await banUser(tx, targetId);
+      if (dto.action === 'REMOVE_CONTENT') await removeContent(tx, targetType, targetId);
+      if (dto.action === 'BAN_USER') {
+        // Khóa tác giả thì gỡ luôn nội dung bị báo cáo (báo cáo về USER: không có gì để gỡ).
+        await removeContent(tx, targetType, targetId);
+        await banUser(tx, await userToBan(tx, targetType, targetId));
+      }
       if (dto.action === 'CLOSE_SPACE') await closeSpace(tx, targetId);
 
       await tx.report.updateMany({
