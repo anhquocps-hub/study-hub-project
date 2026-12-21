@@ -1,5 +1,6 @@
 import { prisma } from '../db/client.js';
 import { can, canDeleteChannel } from '../policies/group.policy.js';
+import { revokeChannels } from './realtime.js';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import type { UpdateChannelDto } from '../validations/space.validation.js';
 
@@ -35,5 +36,6 @@ export class ChannelService {
     if (!canDeleteChannel(role, channel, userId)) throw new ForbiddenError('Bạn không thể xóa kênh này.');
     if (!isOpen) throw new BadRequestError('Nhóm này không còn hoạt động.');
     await prisma.channel.delete({ where: { id } });
+    revokeChannels(null, [id], 'CHANNEL_DELETED');
   }
 }

@@ -1,31 +1,37 @@
-import { useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react';
 import iconAttach from '../../../assets/figma/chat-attach.svg';
-import iconChart from '../../../assets/figma/chat-chart.svg';
-import iconCode from '../../../assets/figma/chat-code.svg';
 import iconEmoji from '../../../assets/figma/chat-emoji.svg';
 import iconSend from '../../../assets/figma/chat-send.svg';
-import { ApiError, GENERIC_ERROR } from '../../../services/http-client';
-import { messageInputSchema, type ChatRoom } from '../model/chat-schemas';
+import { EmojiPicker } from '../../../shared/ui';
+import { useAttachmentUploads, type UploadLimits } from '../../posts';
+import type { ChatMessage } from '../hooks/useChat';
+import { MESSAGE_MAX_ATTACHMENTS, MESSAGE_MAX_LENGTH, type Attachment, type ChatRoom } from '../model/chat-schemas';
+import { plainExcerpt } from './MessageItem';
 import styles from './ChatWorkspace.module.css';
+
+/** BR-F09-06: tối đa 5 tệp mỗi tin, cùng loại và dung lượng như bài viết (BR-F04-04). */
+const CHAT_LIMITS: UploadLimits = {
+  IMAGE: { max: MESSAGE_MAX_ATTACHMENTS, maxBytes: 5 * 1024 * 1024 },
+  FILE: { max: MESSAGE_MAX_ATTACHMENTS, maxBytes: 10 * 1024 * 1024 },
+  maxTotal: MESSAGE_MAX_ATTACHMENTS,
+};
+const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,.pdf,.docx,.pptx,.xlsx,.zip';
 
 interface ChatComposerProps {
   kind: ChatRoom['kind'];
   channelName: string;
-  onSend: (content: string) => Promise<void>;
+  replyTo: ChatMessage | null;
+  onCancelReply: () => void;
+  /** Gửi lạc quan: không chờ server, tin hiện ngay trong kênh. */
+  onSend: (content: string, attachments: Attachment[], replyTo: ChatMessage | null) => void;
 }
 
-const TOOLS = [
-  { icon: iconAttach, label: 'Đính kèm tệp' },
-  { icon: iconCode, label: 'Chèn code block' },
-  { icon: iconEmoji, label: 'Chèn emoji' },
-  { icon: iconChart, label: 'Tạo bình chọn' },
-];
-
-export function ChatComposer({ kind, channelName, onSend }: ChatComposerProps) {
+export function ChatComposer({ kind, channelName, replyTo, onCancelReply, onSend }: ChatComposerProps) {
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const uploads = useAttachmentUploads([], CHAT_LIMITS);
 
   // Ô nhập cao đúng 1 dòng (chữ nằm giữa), gõ nhiều dòng thì giãn ra tới max-height trong CSS
   useLayoutEffect(() => {
@@ -35,41 +41,84 @@ export function ChatComposer({ kind, channelName, onSend }: ChatComposerProps) {
     el.style.height = `${el.scrollHeight}px`;
   }, [value]);
 
-  const submit = async (event?: FormEvent) => {
+  useLayoutEffect(() => {
+    if (replyTo) textareaRef.current?.focus();
+  }, [replyTo]);
+
+  const submit = (event?: FormEvent) => {
     event?.preventDefault();
-    if (sending) return;
-    const parsed = messageInputSchema.safeParse({ content: value });
-    if (!parsed.success) {
-      setError(parsed.error.issues[0].message);
-      return;
-    }
-    setSending(true);
+    const content = value.trim();
+    const attachments = uploads.items.flatMap((item) => (item.attachment ? [item.attachment] : []));
+    if (uploads.isUploading) return setError('Đợi tệp tải lên xong rồi gửi nhé.');
+    if (uploads.hasErrors) return setError('Có tệp tải lên lỗi, hãy bỏ tệp đó rồi gửi lại.');
+    if (!content && attachments.length === 0) return setError('Tin nhắn không được để trống.');
+    if (content.length > MESSAGE_MAX_LENGTH) return setError(`Tin nhắn tối đa ${MESSAGE_MAX_LENGTH} ký tự.`);
     setError(null);
-    try {
-      await onSend(parsed.data.content);
-      setValue('');
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : GENERIC_ERROR); // giữ nguyên nội dung để gửi lại
-    } finally {
-      setSending(false);
-    }
+    onSend(content, attachments, replyTo);
+    setValue('');
+    uploads.clear();
+    onCancelReply();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Escape' && replyTo) onCancelReply();
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
-      void submit();
+      submit();
     }
   };
 
-  const placeholder =
-    kind === 'COMMUNITY'
-      ? `Nhập tin nhắn vào #${channelName}... (Hỗ trợ Markdown, code block \`, KaTeX công thức)`
-      : `Nhập tin nhắn vào #${channelName} (Hỗ trợ Markdown, code block \`...\`)`;
+  const pickFiles = (event: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = '';
+    const images = files.filter((file) => file.type.startsWith('image/'));
+    const others = files.filter((file) => !file.type.startsWith('image/'));
+    if (images.length) uploads.addFiles('IMAGE', images);
+    if (others.length) uploads.addFiles('FILE', others);
+  };
+
+  const insertEmoji = (emoji: string) => {
+    const el = textareaRef.current;
+    const start = el?.selectionStart ?? value.length;
+    const end = el?.selectionEnd ?? value.length;
+    setValue(value.slice(0, start) + emoji + value.slice(end));
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(start + emoji.length, start + emoji.length);
+    });
+  };
+
+  const placeholder = `Nhập tin nhắn vào #${channelName} (hỗ trợ **đậm**, *nghiêng*, \`code\`)`;
 
   return (
     <form className={styles.composerArea} onSubmit={submit}>
+      {replyTo && (
+        <div className={styles.replyBar}>
+          <span>
+            Đang trả lời <strong>{replyTo.author.fullName}</strong>: {replyTo.isDeleted ? 'Tin nhắn đã bị xóa' : plainExcerpt(replyTo.content).slice(0, 80)}
+          </span>
+          <button type="button" className={styles.linkBtn} onClick={onCancelReply} aria-label="Hủy trả lời">
+            Hủy
+          </button>
+        </div>
+      )}
       <div className={styles.composer}>
+        {uploads.items.length > 0 && (
+          <ul className={styles.uploadList} aria-label="Tệp đính kèm">
+            {uploads.items.map((item) => (
+              <li key={item.key} className={item.status === 'error' ? `${styles.uploadChip} ${styles.uploadError}` : styles.uploadChip}>
+                {item.previewUrl && <img src={item.previewUrl} alt="" />}
+                <span className={styles.uploadName}>{item.fileName}</span>
+                <span className={styles.uploadStatus}>
+                  {item.status === 'uploading' ? 'Đang tải…' : item.status === 'error' ? item.error : ''}
+                </span>
+                <button type="button" onClick={() => uploads.remove(item.key)} aria-label={`Bỏ ${item.fileName}`}>
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         <textarea
           ref={textareaRef}
           className={styles.textarea}
@@ -82,26 +131,32 @@ export function ChatComposer({ kind, channelName, onSend }: ChatComposerProps) {
         />
         <div className={styles.toolbar}>
           <div className={styles.tools}>
-            {TOOLS.map((tool) => (
-              <button key={tool.label} type="button" className={styles.tool} aria-label={tool.label} title={tool.label}>
-                <img src={tool.icon} alt="" />
-              </button>
-            ))}
+            <input ref={fileRef} type="file" multiple accept={ACCEPT} hidden onChange={pickFiles} data-testid="chat-file-input" />
+            <button
+              type="button"
+              className={styles.tool}
+              aria-label="Đính kèm tệp"
+              title="Đính kèm ảnh hoặc tệp (tối đa 5)"
+              onClick={() => fileRef.current?.click()}
+            >
+              <img src={iconAttach} alt="" />
+            </button>
+            <EmojiPicker onPick={insertEmoji} trigger={<img src={iconEmoji} alt="" />} triggerClassName={styles.tool} />
             {kind === 'COMMUNITY' && <span className={styles.toolDivider} aria-hidden="true" />}
             {kind === 'COMMUNITY' && <span className={styles.hint}>Nhấn Enter để gửi</span>}
           </div>
           <div className={styles.sendWrap}>
-            {kind === 'SPACE' && <span className={styles.hint}>Enter để gửi</span>}
-            <button type="submit" className={styles.send} disabled={sending}>
+            {kind === 'SPACE' && <span className={styles.hint}>Enter để gửi, Shift+Enter xuống dòng</span>}
+            <button type="submit" className={styles.send}>
               Gửi
               <img src={iconSend} alt="" />
             </button>
           </div>
         </div>
       </div>
-      {error && (
+      {(error ?? uploads.notice) && (
         <p className={styles.error} role="alert">
-          {error}
+          {error ?? uploads.notice}
         </p>
       )}
     </form>

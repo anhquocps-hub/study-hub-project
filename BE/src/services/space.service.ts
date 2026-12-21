@@ -4,8 +4,15 @@ import { can, canManageMember, type GroupAction } from '../policies/group.policy
 import { ROOM_INCLUDE, toChatRoom } from '../utils/chat-room.js';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import type { ChangeRoleDto, CreateChannelDto, UpdateSpaceDto } from '../validations/space.validation.js';
-import { syncSeatsOfSpace } from './membership.service.js';
 import { CHANNEL_FIELDS } from './channel.service.js';
+import { syncSeatsOfSpace } from './membership.service.js';
+import { revokeChannels, type RevokeReason } from './realtime.js';
+
+/** BR-F09-05: người vừa mất tư cách thành viên không nhận thêm sự kiện của các kênh trong Space. */
+async function revokeSpaceChannels(spaceId: string, userId: string, reason: RevokeReason) {
+  const channels = await prisma.channel.findMany({ where: { spaceId }, select: { id: true } });
+  revokeChannels(userId, channels.map((c) => c.id), reason);
+}
 
 const BADGE = { text: 'Nhóm', tone: 'accent' as const };
 
@@ -47,7 +54,7 @@ export class SpaceService {
 
   /** Space đã đóng vẫn xem lại được. */
   static async getRoom(id: string, userId: string) {
-    await requireRole(id, userId);
+    const viewerRole = await requireRole(id, userId);
     const space = await prisma.space.findUniqueOrThrow({ where: { id }, include: ROOM_INCLUDE });
     const room = toChatRoom({
       id,
@@ -59,6 +66,8 @@ export class SpaceService {
       channels: space.channels,
       memberCount: space._count.members,
       members: space.members,
+      viewerRole,
+      canPost: space.status === 'ACTIVE',
     });
     return { ...room, status: space.status };
   }
@@ -108,6 +117,7 @@ export class SpaceService {
     const key = await requireTarget(id, targetId, role);
     await prisma.spaceMember.delete({ where: key });
     await syncSeatsOfSpace(id);
+    await revokeSpaceChannels(id, targetId, 'KICKED');
   }
 
   /** Khác kick: giữ lại dòng thành viên với trạng thái BANNED để người này không được thêm vào lại. */
@@ -116,6 +126,7 @@ export class SpaceService {
     const key = await requireTarget(id, targetId, role);
     await prisma.spaceMember.update({ where: key, data: { status: 'BANNED' } });
     await syncSeatsOfSpace(id);
+    await revokeSpaceChannels(id, targetId, 'BANNED');
   }
 
   static async leave(id: string, userId: string) {
@@ -123,6 +134,7 @@ export class SpaceService {
     if (role === 'OWNER') throw new BadRequestError('Chủ nhóm không thể rời nhóm. Bạn có thể đóng nhóm.');
     await prisma.spaceMember.delete({ where: { spaceId_userId: { spaceId: id, userId } } });
     await syncSeatsOfSpace(id);
+    await revokeSpaceChannels(id, userId, 'LEFT');
   }
 
   static async listChannels(id: string, userId: string) {

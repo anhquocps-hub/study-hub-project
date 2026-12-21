@@ -1430,3 +1430,313 @@
   background: var(--ui-card);
   box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
 }
+
+/* ---- F09: chat thật ---- */
+.streamWrap {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.message {
+  position: relative;
+  border-radius: var(--ui-radius-sm);
+}
+
+.message:hover,
+.message:focus-within {
+  background: color-mix(in srgb, var(--ui-chip) 45%, transparent);
+}
+
+.msgPending {
+  opacity: 0.7;
+}
+
+.edited {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.replyQuote {
+  margin: 2px 0 4px;
+  padding: 4px 8px;
+  border-left: 3px solid var(--ui-accent);
+  border-radius: 0 var(--ui-radius-xs) var(--ui-radius-xs) 0;
+  background: var(--ui-chip);
+  font-size: 12px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.deleted {
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.markdown code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--ui-chip-high);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+.markdown pre {
+  margin: 6px 0;
+  border-radius: var(--ui-radius-xs);
+  background: var(--ui-bg-lowest);
+  white-space: pre;
+}
+
+.markdown pre code {
+  padding: 0;
+  background: none;
+}
+
+.markdown a {
+  color: var(--ui-accent);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.msgAttachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.msgImage {
+  display: block;
+  max-width: 260px;
+  border-radius: var(--ui-radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+}
+
+.msgImage img {
+  display: block;
+  max-width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+}
+
+.sendState {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.sendFailed {
+  color: var(--ui-red);
+}
+
+.linkBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.linkBtn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.msgActions {
+  position: absolute;
+  top: -10px;
+  right: 8px;
+  display: none;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-xs);
+  background: var(--ui-card);
+  box-shadow: var(--shadow-card);
+}
+
+.message:hover .msgActions,
+.message:focus-within .msgActions {
+  display: flex;
+}
+
+.msgActions button {
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.msgActions button:hover,
+.msgActions button:focus-visible {
+  background: var(--ui-chip);
+}
+
+.dangerText {
+  color: var(--ui-red) !important;
+}
+
+.editBox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.editInput {
+  min-height: 60px;
+  padding: 8px;
+  border: 1px solid var(--ui-accent);
+  border-radius: var(--ui-radius-xs);
+  background: var(--ui-card-low);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.editActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.saveBtn {
+  padding: 4px 12px;
+  border: 0;
+  border-radius: var(--ui-radius-xs);
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.replyBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--ui-accent);
+  border-radius: var(--ui-radius-xs);
+  background: var(--ui-chip);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.replyBar span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.uploadList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.uploadChip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 240px;
+  padding: 4px 6px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-xs);
+  background: var(--ui-card);
+  font-size: 12px;
+}
+
+.uploadChip img {
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.uploadChip button {
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.uploadError {
+  border-color: var(--ui-red);
+}
+
+.uploadName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.uploadStatus {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.connectionBanner {
+  padding: 6px 16px;
+  background: var(--color-warning-dim);
+  color: var(--ui-amber);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.readOnlyBar {
+  flex: none;
+  padding: 16px;
+  background: var(--ui-card-low);
+  color: var(--text-muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.loadOlder {
+  align-self: center;
+  padding: 4px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: var(--ui-card);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.newMessages {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+}

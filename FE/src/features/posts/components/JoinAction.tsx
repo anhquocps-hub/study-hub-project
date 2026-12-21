@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { getErrorMessage } from '../../../services/http-client';
+import { notifyRoomsChanged } from '../../../shared/lib/rooms-events';
 import { Button, ButtonLink, Modal } from '../../../shared/ui';
 import { membershipApi } from '../api';
 import { JOIN_MESSAGE_MAX } from '../model/membership-schemas';
@@ -67,6 +68,7 @@ export function JoinAction({ post, recruitment: r, onChange }: JoinActionProps) 
           onClick={() =>
             run(async () => {
               const result = await membershipApi.acceptInvitation(invitationId);
+              notifyRoomsChanged(); // nhóm mới hiện ngay ở thanh bên trái
               onChange(result.recruitment);
               navigate(`/spaces/${result.spaceId}`);
             })

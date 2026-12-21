@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { getErrorMessage } from '../../../services/http-client';
+import { notifyRoomsChanged } from '../../../shared/lib/rooms-events';
 import { useAsyncData } from '../../../shared/hooks/use-async-data';
 import { Avatar, Button, ButtonLink, ConfirmDialog, ErrorState, Modal, Skeleton } from '../../../shared/ui';
 import { membershipApi } from '../api';
@@ -42,6 +43,7 @@ export function JoinRequestsModal({ postId, recruitment, onChange, onClose }: Pr
     setError(null);
     try {
       const result = await membershipApi.acceptJoinRequest(request.id);
+      notifyRoomsChanged(); // nhóm mới hiện ngay ở thanh bên trái
       setChanged((map) => ({ ...map, [request.id]: result.joinRequest ?? { ...request, status: 'ACCEPTED' } }));
       onChange(result.recruitment);
       setNotice({
