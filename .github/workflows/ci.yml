@@ -115,10 +115,24 @@ jobs:
       - name: Build
         run: npm run build
 
+  api-spec:
+    name: API spec (OpenAPI lint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Lint specs/api/openapi.yaml
+        run: npx --yes @redocly/cli@2.80.0 lint --format=github-actions
+
   ci-passed:
     name: CI passed
     if: always()
-    needs: [frontend, backend]
+    needs: [frontend, backend, api-spec]
     runs-on: ubuntu-latest
     steps:
       - name: Check job results

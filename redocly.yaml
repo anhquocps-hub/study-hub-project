@@ -1,0 +1,17 @@
+# Cấu hình lint cho specs/api/openapi.yaml (CI job "API spec").
+extends:
+  - recommended
+
+rules:
+  # Schema response dùng allOf: [Input, { required: [...] }], thuộc tính nằm ở nhánh Input.
+  # Quy tắc này không nhìn sang nhánh bên cạnh nên báo nhầm.
+  no-required-schema-properties-undefined: off
+  # Server duy nhất hiện tại là BE chạy trên máy (localhost).
+  no-server-example.com: off
+
+apis:
+  unispace:
+    root: specs/api/openapi.yaml
+    # `npx openapi-typescript` (chạy ở thư mục gốc) ghi type cho FE vào đây.
+    x-openapi-ts:
+      output: FE/src/shared/api/schema.d.ts
