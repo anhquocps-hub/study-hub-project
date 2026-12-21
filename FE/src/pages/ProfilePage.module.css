@@ -29,3 +29,12 @@
   background: var(--color-success-dim);
   color: var(--text-primary);
 }
+
+.inviteRow {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.inviteRow:empty {
+  display: none;
+}

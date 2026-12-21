@@ -25,6 +25,12 @@ export const LEARNING_MODE_LABELS: Record<LearningMode, string> = {
   OFFLINE: 'Offline',
   HYBRID: 'Kết hợp',
 };
+export const joinRequestStatusSchema = z.enum(['PENDING', 'ACCEPTED', 'REJECTED', 'CANCELLED']);
+export type JoinRequestStatus = z.infer<typeof joinRequestStatusSchema>;
+
+export const invitationStatusSchema = z.enum(['PENDING', 'ACCEPTED', 'DECLINED', 'CANCELLED']);
+export type InvitationStatus = z.infer<typeof invitationStatusSchema>;
+
 export const RECRUITMENT_STATUS_LABELS: Record<RecruitmentStatus, string> = {
   RECRUITING: 'Đang tuyển',
   FULL: 'Đã đủ người',
@@ -74,10 +80,12 @@ export const recruitmentSchema = z.object({
   viewer: z.object({
     isOwner: z.boolean(),
     isMember: z.boolean(),
-    joinRequestStatus: z.string().nullable(),
+    joinRequestStatus: joinRequestStatusSchema.nullable(),
     invitationId: z.string().nullable(),
-    invitationStatus: z.string().nullable(),
+    invitationStatus: invitationStatusSchema.nullable(),
   }),
+  /** Chỉ chủ bài nhận được: số yêu cầu đang chờ duyệt. */
+  pendingRequestCount: z.number().nullable().default(null),
 });
 export type Recruitment = z.infer<typeof recruitmentSchema>;
 

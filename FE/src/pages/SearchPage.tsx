@@ -99,6 +99,7 @@ function Results({ tab, search }: { tab: SearchTab; search: ReturnType<typeof us
                 // Sửa/xóa bài làm ở Bảng tin; trang tìm kiếm chỉ xem và thích
                 currentUser={viewer}
                 onToggleLike={toggleLike}
+                onRecruitmentChange={(target, recruitment) => setUpdated((map) => ({ ...map, [target.id]: { ...target, recruitment } }))}
                 onCommentCountChange={(target, delta) =>
                   setUpdated((map) => ({ ...map, [target.id]: { ...target, commentCount: target.commentCount + delta } }))
                 }
