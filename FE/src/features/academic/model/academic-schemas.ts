@@ -18,10 +18,10 @@ export const majorListSchema = z.array(majorSchema);
 
 export const subjectSchema = z.object({
   id: z.string(),
-  /** Mã học phần, ví dụ "IT204". */
-  code: z.string(),
+  /** Mã học phần, ví dụ "IT204". Môn do người dùng tạo có thể chưa có mã. */
+  code: z.string().nullable(),
   name: z.string(),
-  credits: z.number(),
+  credits: z.number().nullable(),
 });
 export type Subject = z.infer<typeof subjectSchema>;
 

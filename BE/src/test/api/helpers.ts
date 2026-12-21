@@ -2,7 +2,8 @@ import { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { prisma } from '../../db/client.js';
 
-// Cần database và `npm run dev` đang chạy. CI không có database nên `npm test` không chạy thư mục này.
+// Cần database đã seed (`npm run db:seed`) và server đang chạy (`npm run dev`).
+// Chạy: npx tsx --test src/test/api/*.test.ts. CI chạy bước này sau khi build (job Backend).
 const API = process.env.API_URL ?? 'http://localhost:3000';
 export const RUN = Date.now(); // để tên và email không trùng giữa các lần chạy
 const userIds: string[] = [];

@@ -1,5 +1,5 @@
 /** Các feature có cặp API thật / mock (features/<tên>/api). */
-export type ApiFeature = 'auth' | 'admin-users' | 'profiles' | 'academic' | 'posts' | 'chat' | 'communities' | 'search';
+export type ApiFeature = 'auth' | 'admin-users' | 'profiles' | 'academic' | 'posts' | 'chat' | 'communities' | 'search' | 'rooms';
 
 interface ApiModeEnv {
   VITE_USE_MOCK_API?: string;

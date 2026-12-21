@@ -1,6 +1,7 @@
-import { Role, UserStatus } from '@prisma/client';
+import { CommunityType, CommunityVisibility, GroupRole, Role, UserStatus } from '@prisma/client';
 import { prisma } from './client.js';
 import { hashPassword } from '../utils/hash.js';
+import { nameKey } from '../utils/slug.js';
 
 const UNIVERSITIES = [
   { id: 'hcmute', name: 'ĐH Sư phạm Kỹ thuật TP.HCM (HCMUTE)' },
@@ -126,7 +127,232 @@ export async function seed() {
   });
   console.log(`✓ Seed tài khoản Demo (${demoUser.email} / demo1234)`);
 
+  const subjectIds = await seedSubjects();
+  console.log('✓ Seed môn học theo ngành');
+
+  const demoUsers = await seedScenarioUsers(defaultPasswordHash, subjectIds);
+  console.log(`✓ Seed tài khoản kịch bản demo (${DEMO_USERS.map((u) => u.email).join(', ')} / demo1234)`);
+
+  await seedCommunities(admin.id, [demoUser.id, ...demoUsers]);
+  console.log('✓ Seed cộng đồng mẫu');
+
   console.log('--- Hoàn tất Seeding ---');
+}
+
+// ---------- Môn học ----------
+
+const IT_SUBJECTS = [
+  { code: 'IT204', name: 'Cơ sở dữ liệu', credits: 3 },
+  { code: 'SE302', name: 'Lập trình Web nâng cao', credits: 3 },
+  { code: 'DSA201', name: 'Cấu trúc dữ liệu & Giải thuật', credits: 4 },
+  { code: 'SE402', name: 'Công nghệ phần mềm nâng cao', credits: 3 },
+  { code: 'OS203', name: 'Hệ điều hành', credits: 3 },
+  { code: 'NT106', name: 'Mạng máy tính', credits: 3 },
+  { code: 'OOP101', name: 'Lập trình hướng đối tượng', credits: 4 },
+  { code: 'MA201', name: 'Xác suất thống kê', credits: 3 },
+  { code: 'AI301', name: 'Trí tuệ nhân tạo', credits: 3 },
+  { code: 'SE347', name: 'Công nghệ Web và ứng dụng', credits: 3 },
+];
+
+const BUSINESS_SUBJECTS = [
+  { code: 'MKT201', name: 'Marketing căn bản', credits: 3 },
+  { code: 'ECO101', name: 'Kinh tế vi mô', credits: 3 },
+  { code: 'FIN202', name: 'Tài chính doanh nghiệp', credits: 3 },
+  { code: 'MGT101', name: 'Quản trị học', credits: 3 },
+];
+
+/** Mỗi trường một bộ môn; mọi ngành của trường dùng chung danh sách mẫu. Trả về id môn theo `${trường}:${mã}`. */
+async function seedSubjects(): Promise<Map<string, string>> {
+  const ids = new Map<string, string>();
+  const plans = [
+    ...['hcmute', 'uit', 'hcmut', 'hcmus'].map((uni) => ({ uni, subjects: IT_SUBJECTS, majors: IT_MAJORS })),
+    { uni: 'ueh', subjects: BUSINESS_SUBJECTS, majors: UEH_MAJORS },
+  ];
+  for (const { uni, subjects, majors } of plans) {
+    for (const s of subjects) {
+      const key = nameKey(s.name);
+      const subject = await prisma.subject.upsert({
+        where: { universityId_nameKey: { universityId: uni, nameKey: key } },
+        update: { code: s.code, name: s.name, credits: s.credits },
+        create: { universityId: uni, code: s.code, name: s.name, nameKey: key, credits: s.credits },
+      });
+      ids.set(`${uni}:${s.code}`, subject.id);
+      for (const m of majors) {
+        await prisma.majorSubject.upsert({
+          where: { majorId_subjectId: { majorId: `${uni}_${m.id}`, subjectId: subject.id } },
+          update: {},
+          create: { majorId: `${uni}_${m.id}`, subjectId: subject.id },
+        });
+      }
+    }
+  }
+  return ids;
+}
+
+// ---------- Tài khoản cho kịch bản demo A, B (PRD mục 43) ----------
+
+const DEMO_USERS = [
+  {
+    email: 'minh@studyhub.vn',
+    fullName: 'Trần Quang Minh',
+    studentId: '21110101',
+    universityId: 'hcmute',
+    majorId: 'hcmute_se',
+    cohort: 'K21',
+    bio: 'Backend Node.js. Đang tìm frontend React cho project Expense Tracker.',
+    skills: [
+      { name: 'Node.js', level: 'ADVANCED' },
+      { name: 'PostgreSQL', level: 'INTERMEDIATE' },
+      { name: 'Docker', level: 'BEGINNER' },
+    ],
+    interests: ['Backend', 'Cloud'],
+    subjects: ['IT204', 'SE347', 'SE402'],
+  },
+  {
+    email: 'lan@studyhub.vn',
+    fullName: 'Nguyễn Thị Lan',
+    studentId: '21110202',
+    universityId: 'hcmute',
+    majorId: 'hcmute_se',
+    cohort: 'K21',
+    bio: 'Frontend React, thích làm UI. Muốn tham gia project thực tế.',
+    skills: [
+      { name: 'React', level: 'INTERMEDIATE' },
+      { name: 'TypeScript', level: 'INTERMEDIATE' },
+      { name: 'Figma', level: 'BEGINNER' },
+    ],
+    interests: ['Web Development', 'UI/UX'],
+    subjects: ['IT204', 'SE302', 'SE347'],
+  },
+  {
+    email: 'khoa@studyhub.vn',
+    fullName: 'Lê Đăng Khoa',
+    studentId: '22520303',
+    universityId: 'uit',
+    majorId: 'uit_cs',
+    cohort: 'K22',
+    bio: 'Sinh viên UIT, quan tâm AI và thuật toán.',
+    skills: [
+      { name: 'Python', level: 'ADVANCED' },
+      { name: 'PyTorch', level: 'INTERMEDIATE' },
+    ],
+    interests: ['AI', 'Competitive Programming'],
+    subjects: ['AI301', 'DSA201'],
+  },
+];
+
+async function seedScenarioUsers(passwordHash: string, subjectIds: Map<string, string>): Promise<string[]> {
+  const ids: string[] = [];
+  for (const u of DEMO_USERS) {
+    const profile = {
+      majorId: u.majorId,
+      cohort: u.cohort,
+      bio: u.bio,
+      skills: u.skills,
+      interests: u.interests,
+    };
+    const user = await prisma.user.upsert({
+      where: { email: u.email },
+      update: {},
+      create: {
+        email: u.email,
+        passwordHash,
+        fullName: u.fullName,
+        studentId: u.studentId,
+        universityId: u.universityId,
+        profileCompleted: true,
+        profile: { create: profile },
+      },
+    });
+    for (const code of u.subjects) {
+      const subjectId = subjectIds.get(`${u.universityId}:${code}`);
+      if (!subjectId) continue;
+      await prisma.userSubject.upsert({
+        where: { userId_subjectId: { userId: user.id, subjectId } },
+        update: {},
+        create: { userId: user.id, subjectId },
+      });
+    }
+    ids.push(user.id);
+  }
+  return ids;
+}
+
+// ---------- Cộng đồng mẫu ----------
+
+const COMMUNITIES = [
+  {
+    name: 'Sinh viên HCMUTE',
+    type: CommunityType.UNIVERSITY,
+    visibility: CommunityVisibility.SCHOOL_ONLY,
+    universityId: 'hcmute',
+    description: 'Cộng đồng chung của sinh viên ĐH Sư phạm Kỹ thuật TP.HCM.',
+  },
+  {
+    name: 'Cơ sở dữ liệu – HCMUTE',
+    type: CommunityType.SUBJECT,
+    visibility: CommunityVisibility.PUBLIC,
+    universityId: 'hcmute',
+    subjectCode: 'IT204',
+    description: 'Hỏi đáp, chia sẻ tài liệu và tìm nhóm học môn Cơ sở dữ liệu.',
+  },
+  {
+    name: 'Lập trình Web nâng cao – HCMUTE',
+    type: CommunityType.SUBJECT,
+    visibility: CommunityVisibility.PUBLIC,
+    universityId: 'hcmute',
+    subjectCode: 'SE302',
+    description: 'React, Node.js và đồ án môn Lập trình Web nâng cao.',
+  },
+  {
+    name: 'Sinh viên UIT',
+    type: CommunityType.UNIVERSITY,
+    visibility: CommunityVisibility.SCHOOL_ONLY,
+    universityId: 'uit',
+    description: 'Cộng đồng chung của sinh viên ĐH Công nghệ Thông tin.',
+  },
+  {
+    name: 'Web Development Việt Nam',
+    type: CommunityType.INTEREST,
+    visibility: CommunityVisibility.PUBLIC,
+    description: 'Frontend, backend, DevOps: chia sẻ kinh nghiệm làm web.',
+  },
+  {
+    name: 'CLB Nghiên cứu AI',
+    type: CommunityType.INTEREST,
+    visibility: CommunityVisibility.PRIVATE,
+    description: 'Đọc paper và làm project AI. Cần duyệt trước khi tham gia.',
+  },
+];
+
+/** Admin là chủ mọi cộng đồng mẫu; các tài khoản demo tham gia những cộng đồng hợp với trường của họ. */
+async function seedCommunities(adminId: string, memberIds: string[]) {
+  const members = await prisma.user.findMany({ where: { id: { in: memberIds } }, select: { id: true, universityId: true } });
+  for (const c of COMMUNITIES) {
+    // Giống slugFor trong community.service.ts: cùng loại + trường + tên là trùng
+    const slug = `${c.type}:${c.universityId ?? ''}:${nameKey(c.name)}`;
+    const community = await prisma.community.upsert({
+      where: { slug },
+      update: {},
+      create: {
+        ...c,
+        slug,
+        createdById: adminId,
+        members: { create: { userId: adminId, role: GroupRole.OWNER } },
+        channels: { create: { name: 'general', isDefault: true, createdById: adminId } },
+      },
+    });
+    if (c.visibility === CommunityVisibility.PRIVATE) continue;
+    for (const m of members) {
+      if (c.universityId && c.universityId !== m.universityId) continue;
+      if (c.type === CommunityType.INTEREST && m.universityId !== 'hcmute') continue;
+      await prisma.communityMember.upsert({
+        where: { communityId_userId: { communityId: community.id, userId: m.id } },
+        update: {},
+        create: { communityId: community.id, userId: m.id },
+      });
+    }
+  }
 }
 
 if (process.argv[1]?.endsWith('seed.ts') || process.argv[1]?.endsWith('seed.js')) {
