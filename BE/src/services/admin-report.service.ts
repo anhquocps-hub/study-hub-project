@@ -1,9 +1,11 @@
-import type { ReportTargetType } from '@prisma/client';
+import type { Prisma, ReportTargetType } from '@prisma/client';
 import { prisma } from '../db/client.js';
+import { allowedActions, canTransition } from '../policies/report.policy.js';
 import { NEWEST_FIRST } from '../utils/cursor.js';
-import { NotFoundError } from '../utils/errors.js';
+import { BadRequestError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { skipTake, toPaged } from '../utils/pagination.js';
-import type { ListReportsQuery } from '../validations/admin.validation.js';
+import type { HandleReportDto, ListReportsQuery } from '../validations/admin.validation.js';
+import { closeSpace } from './space.service.js';
 
 const WITH_REPORTER = { reporter: { select: { id: true, fullName: true, email: true } } } as const;
 
@@ -30,6 +32,15 @@ async function targetOf(type: ReportTargetType, id: string) {
   return null; // Bài viết và bình luận: chờ model Post/Comment.
 }
 
+/** Khóa tài khoản và mọi phiên đăng nhập của người đó. Không khóa được Admin, kể cả chính mình. */
+async function banUser(tx: Prisma.TransactionClient, userId: string) {
+  const user = await tx.user.findUnique({ where: { id: userId }, select: { role: true } });
+  if (!user) throw new NotFoundError('Không tìm thấy người dùng.');
+  if (user.role === 'ADMIN') throw new ForbiddenError('Không thể khóa tài khoản Admin.');
+  await tx.user.update({ where: { id: userId }, data: { status: 'BANNED' } });
+  await tx.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
+}
+
 export class AdminReportService {
   /** sameTargetCount = tổng số báo cáo về cùng đối tượng, giúp Admin chọn việc cần xử lý trước. */
   static async list(query: ListReportsQuery) {
@@ -51,5 +62,32 @@ export class AdminReportService {
   static async getDetail(id: string) {
     const report = await findReport(id);
     return { ...report, target: await targetOf(report.targetType, report.targetId) };
+  }
+
+  /** RESOLVED đóng luôn các báo cáo khác còn mở về cùng đối tượng. */
+  static async handle(id: string, adminId: string, dto: HandleReportDto) {
+    const { targetType, targetId } = await findReport(id);
+    if (!allowedActions(targetType).includes(dto.action)) {
+      throw new BadRequestError('Hình thức xử lý không phù hợp với loại đối tượng này.');
+    }
+
+    await prisma.$transaction(async (tx) => {
+      // Khóa mọi báo cáo về đối tượng này: hai Admin xử lý cùng lúc phải chạy lần lượt.
+      await tx.$queryRaw`SELECT id FROM reports WHERE target_id = ${targetId} ORDER BY id FOR UPDATE`;
+      const { status } = await tx.report.findUniqueOrThrow({ where: { id }, select: { status: true } });
+      if (!canTransition(status, dto.status)) {
+        throw new BadRequestError(`Không thể chuyển báo cáo từ ${status} sang ${dto.status}.`);
+      }
+
+      if (dto.action === 'BAN_USER') await banUser(tx, targetId);
+      if (dto.action === 'CLOSE_SPACE') await closeSpace(tx, targetId);
+
+      await tx.report.updateMany({
+        where:
+          dto.status === 'RESOLVED' ? { targetType, targetId, status: { in: ['PENDING', 'REVIEWED'] } } : { id },
+        data: { status: dto.status, resolutionNote: dto.note, handledById: adminId, handledAt: new Date() },
+      });
+    });
+    return AdminReportService.getDetail(id);
   }
 }

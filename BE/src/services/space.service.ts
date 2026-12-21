@@ -1,4 +1,4 @@
-import type { GroupRole } from '@prisma/client';
+import type { GroupRole, Prisma } from '@prisma/client';
 import { prisma } from '../db/client.js';
 import { can, canManageMember, type GroupAction } from '../policies/group.policy.js';
 import { ROOM_INCLUDE, toChatRoom } from '../utils/chat-room.js';
@@ -32,6 +32,16 @@ async function requireTarget(spaceId: string, targetId: string, actorRole: Group
   if (target?.status !== 'ACTIVE') throw new NotFoundError('Không tìm thấy thành viên phù hợp.');
   if (!canManageMember(actorRole, target.role)) throw new ForbiddenError();
   return key;
+}
+
+/** Đóng Space thì tin tuyển của nó cũng ngừng nhận người. Trả về false nếu Space đã đóng từ trước. */
+export async function closeSpace(tx: Prisma.TransactionClient, id: string): Promise<boolean> {
+  const { count } = await tx.space.updateMany({
+    where: { id, status: 'ACTIVE' },
+    data: { status: 'CLOSED', closedAt: new Date() },
+  });
+  await tx.recruitment.updateMany({ where: { space: { id } }, data: { status: 'CLOSED' } });
+  return count > 0;
 }
 
 export class SpaceService {
@@ -68,13 +78,9 @@ export class SpaceService {
     return SpaceService.getRoom(id, userId);
   }
 
-  /** Đóng Space thì tin tuyển của nó cũng ngừng nhận người. */
   static async close(id: string, userId: string) {
     await requireRole(id, userId, 'space.close');
-    await prisma.$transaction([
-      prisma.space.update({ where: { id }, data: { status: 'CLOSED', closedAt: new Date() } }),
-      prisma.recruitment.updateMany({ where: { space: { id } }, data: { status: 'CLOSED' } }),
-    ]);
+    await prisma.$transaction((tx) => closeSpace(tx, id));
     return SpaceService.getRoom(id, userId);
   }
 
