@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { projectInputSchema, seekingInputSchema, studyGroupInputSchema } from './recruitment.validation.js';
 
 /** Giống `normalizeTag` của FE: bỏ # ở đầu; chỉ chữ, số và . _ + - (BR-F04-03). */
 const TAG_PATTERN = /^[\p{L}\p{N}._+-]{1,30}$/u;
@@ -42,20 +43,38 @@ const attachmentIdsField = z
   .max(7, 'Tối đa 4 ảnh và 3 file.')
   .transform((ids) => [...new Set(ids)]);
 
-/** F04 chỉ nhận bài thường và câu hỏi; bài tuyển (FIND_*) do F05 thêm. */
-export const SUPPORTED_POST_TYPES = ['GENERAL', 'QUESTION'] as const;
+/** Người được gắn thẻ (@tên), theo thứ tự xuất hiện. */
+const mentionIdsField = z
+  .array(z.uuid('Người được gắn thẻ không hợp lệ.'))
+  .max(20, 'Tối đa gắn thẻ 20 người.')
+  .transform((ids) => [...new Set(ids)]);
 
-export const createPostSchema = z.object({
-  type: z.enum(['GENERAL', 'QUESTION', 'FIND_TEAMMATE', 'FIND_PROJECT', 'FIND_STUDY_GROUP']).refine(
-    (t) => (SUPPORTED_POST_TYPES as readonly string[]).includes(t),
-    'Loại bài tuyển thành viên sẽ có ở bản cập nhật sau. Hãy chọn "Bài viết thường" hoặc "Đặt câu hỏi".',
-  ),
-  title: titleField.optional().transform((v) => v ?? null),
-  content: contentField,
-  tags: tagsField.default([]),
-  attachmentIds: attachmentIdsField.default([]),
-  communityId: z.uuid('Cộng đồng không hợp lệ.').nullable().optional().transform((v) => v ?? null),
-});
+/** Phần riêng theo loại bài (F05): đúng loại thì bắt buộc, loại khác thì bỏ qua. */
+const DETAIL_FOR = { FIND_TEAMMATE: 'project', FIND_STUDY_GROUP: 'studyGroup', FIND_PROJECT: 'seeking' } as const;
+
+export const createPostSchema = z
+  .object({
+    type: z.enum(['GENERAL', 'QUESTION', 'FIND_TEAMMATE', 'FIND_PROJECT', 'FIND_STUDY_GROUP']),
+    title: titleField.optional().transform((v) => v ?? null),
+    content: contentField,
+    tags: tagsField.default([]),
+    attachmentIds: attachmentIdsField.default([]),
+    mentionIds: mentionIdsField.default([]),
+    communityId: z.uuid('Cộng đồng không hợp lệ.').nullable().optional().transform((v) => v ?? null),
+    project: projectInputSchema.optional(),
+    studyGroup: studyGroupInputSchema.optional(),
+    seeking: seekingInputSchema.optional(),
+  })
+  .superRefine((v, ctx) => {
+    const field = DETAIL_FOR[v.type as keyof typeof DETAIL_FOR];
+    if (field && !v[field]) ctx.addIssue({ code: 'custom', path: [field], message: 'Thiếu thông tin cho loại bài này.' });
+  })
+  .transform(({ project, studyGroup, seeking, ...base }) => ({
+    ...base,
+    project: base.type === 'FIND_TEAMMATE' ? (project ?? null) : null,
+    studyGroup: base.type === 'FIND_STUDY_GROUP' ? (studyGroup ?? null) : null,
+    seeking: base.type === 'FIND_PROJECT' ? (seeking ?? null) : null,
+  }));
 
 /** `type` và `communityId` bị bỏ qua (BR-F04-07): zod mặc định loại bỏ trường lạ. */
 export const updatePostSchema = z
@@ -64,12 +83,15 @@ export const updatePostSchema = z
     content: contentField.optional(),
     tags: tagsField.optional(),
     attachmentIds: attachmentIdsField.optional(),
+    mentionIds: mentionIdsField.optional(),
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), 'Cần gửi ít nhất một trường để sửa.');
 
 export const listPostsQuery = z.object({
   communityId: z.uuid().optional(),
   authorId: z.uuid().optional(),
+  /** Bài nhóm học của môn này (F05). */
+  subjectId: z.string().trim().min(1).optional(),
   /** Lọc nhanh theo tên / mã môn: tìm trong tag, tiêu đề, nội dung. */
   subject: z.string().trim().max(100).optional(),
   cursor: z.string().optional(),

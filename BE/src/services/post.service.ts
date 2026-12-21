@@ -4,6 +4,7 @@ import { afterCursor, decodeCursor, NEWEST_FIRST, parseLimit, toPage } from '../
 import { BadRequestError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import type { CreatePostDto, ListPostsQuery, UpdatePostDto } from '../validations/post.validation.js';
 import type { Actor } from './community.service.js';
+import { createPostDetails, recruitmentInclude, toRecruitmentView, toSeekingView } from './recruitment.service.js';
 
 const NOT_FOUND = 'Không tìm thấy bài viết.';
 export const MAX_IMAGES = 4;
@@ -13,8 +14,10 @@ export const MAX_FILES = 3;
 export interface Viewer extends Actor {
   universityId: string | null;
   communityIds: string[];
-  /** Skill, interest, mã và tên môn đang học — chữ thường, để so với tag của bài. */
+  /** Skill và interest, chữ thường, để so với tag của bài. */
   interestKeys: string[];
+  /** Môn đang học (F02), để đưa bài nhóm học của môn đó lên bảng tin. */
+  subjectIds: string[];
 }
 
 export async function loadViewer(actor: Actor): Promise<Viewer> {
@@ -24,7 +27,7 @@ export async function loadViewer(actor: Actor): Promise<Viewer> {
       universityId: true,
       profile: { select: { skills: true, interests: true } },
       communityMemberships: { where: { status: 'ACTIVE' }, select: { communityId: true } },
-      subjects: { select: { subject: { select: { code: true, name: true } } } },
+      subjects: { select: { subjectId: true } },
     },
   });
   const keys = new Set<string>();
@@ -35,14 +38,13 @@ export async function loadViewer(actor: Actor): Promise<Viewer> {
   if (Array.isArray(skills)) for (const s of skills) add(typeof s === 'object' && s ? (s as { name?: unknown }).name : s);
   const interests = user?.profile?.interests;
   if (Array.isArray(interests)) interests.forEach(add);
-  // Chưa có bài nhóm học (F05) nên tạm coi mã môn đang học như một interest: bài gắn tag "IT204" sẽ lên bảng tin.
-  for (const { subject } of user?.subjects ?? []) add(subject.code);
 
   return {
     ...actor,
     universityId: user?.universityId ?? null,
     communityIds: user?.communityMemberships.map((m) => m.communityId) ?? [],
     interestKeys: [...keys],
+    subjectIds: user?.subjects.map((s) => s.subjectId) ?? [],
   };
 }
 
@@ -64,6 +66,7 @@ export function relevanceWhere(viewer: Viewer): Prisma.PostWhereInput {
   const conditions: Prisma.PostWhereInput[] = [{ authorId: viewer.userId }];
   if (viewer.communityIds.length) conditions.push({ communityId: { in: viewer.communityIds } });
   if (viewer.universityId) conditions.push({ author: { universityId: viewer.universityId } });
+  if (viewer.subjectIds.length) conditions.push({ recruitment: { studyGroup: { subjectId: { in: viewer.subjectIds } } } });
   if (viewer.interestKeys.length) conditions.push({ tagKeys: { hasSome: viewer.interestKeys } });
   return conditions.length === 1 ? {} : { OR: conditions };
 }
@@ -74,6 +77,9 @@ function postInclude(viewerId: string) {
     attachments: { orderBy: { position: 'asc' } },
     likes: { where: { userId: viewerId }, select: { userId: true } },
     _count: { select: { likes: true, comments: { where: { deletedAt: null } } } },
+    recruitment: { include: recruitmentInclude(viewerId) },
+    seeking: true,
+    mentions: { orderBy: { position: 'asc' }, select: { user: { select: { id: true, fullName: true } } } },
   } satisfies Prisma.PostInclude;
 }
 
@@ -99,8 +105,8 @@ export function toAttachment(upload: { id: string; kind: 'IMAGE' | 'FILE'; store
   };
 }
 
-/** Đúng schema `Post` trong openapi.yaml. Phần tuyển (recruitment, seeking) do F05 điền. */
-function toView(row: PostRow) {
+/** Đúng schema `Post` trong openapi.yaml. */
+function toView(row: PostRow, viewerId: string) {
   return {
     id: row.id,
     type: row.type,
@@ -116,8 +122,9 @@ function toView(row: PostRow) {
     isEdited: row.editedAt !== null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-    recruitment: null,
-    seeking: null,
+    recruitment: row.recruitment ? toRecruitmentView(row.recruitment, viewerId) : null,
+    seeking: row.seeking ? toSeekingView(row.seeking) : null,
+    mentions: row.mentions.map((m) => m.user),
   };
 }
 
@@ -130,7 +137,7 @@ export async function findVisiblePost(postId: string, viewer: Viewer) {
 
 async function view(postId: string, viewerId: string) {
   const row = await prisma.post.findUniqueOrThrow({ where: { id: postId }, include: postInclude(viewerId) });
-  return toView(row);
+  return toView(row, viewerId);
 }
 
 /**
@@ -159,6 +166,22 @@ async function attach(tx: Prisma.TransactionClient, postId: string, ids: string[
   await Promise.all(ids.map((id, position) => tx.upload.update({ where: { id }, data: { postId, position } })));
 }
 
+/** Người được gắn thẻ phải tồn tại và đang hoạt động; tự gắn thẻ mình thì bỏ qua. */
+async function checkMentions(ids: string[], authorId: string): Promise<string[]> {
+  const others = ids.filter((id) => id !== authorId);
+  if (!others.length) return [];
+  const found = await prisma.user.count({ where: { id: { in: others }, status: 'ACTIVE' } });
+  if (found !== others.length) {
+    throw new BadRequestError('Có người được gắn thẻ không hợp lệ.', { mentionIds: 'Người được gắn thẻ không tồn tại hoặc đã bị khóa.' });
+  }
+  return others;
+}
+
+async function saveMentions(tx: Prisma.TransactionClient, postId: string, userIds: string[]) {
+  await tx.postMention.deleteMany({ where: { postId } });
+  if (userIds.length) await tx.postMention.createMany({ data: userIds.map((userId, position) => ({ postId, userId, position })) });
+}
+
 export class PostService {
   static async list(actor: Actor, query: ListPostsQuery) {
     const viewer = await loadViewer(actor);
@@ -166,6 +189,7 @@ export class PostService {
     const filters: Prisma.PostWhereInput[] = [visibleWhere(viewer), afterCursor(decodeCursor(query.cursor))];
     if (query.communityId) filters.push({ communityId: query.communityId });
     if (query.authorId) filters.push({ authorId: query.authorId });
+    if (query.subjectId) filters.push({ recruitment: { studyGroup: { subjectId: query.subjectId } } });
     if (query.subject) {
       const text = query.subject;
       filters.push({
@@ -176,7 +200,7 @@ export class PostService {
         ],
       });
     }
-    const isHomeFeed = !query.communityId && !query.authorId && !query.subject;
+    const isHomeFeed = !query.communityId && !query.authorId && !query.subject && !query.subjectId;
     if (isHomeFeed) filters.push(relevanceWhere(viewer));
 
     const rows = await prisma.post.findMany({
@@ -186,7 +210,7 @@ export class PostService {
       take: limit + 1,
     });
     const page = toPage(rows, limit);
-    return { items: page.items.map(toView), nextCursor: page.nextCursor };
+    return { items: page.items.map((row) => toView(row, actor.userId)), nextCursor: page.nextCursor };
   }
 
   static async get(postId: string, actor: Actor) {
@@ -206,6 +230,7 @@ export class PostService {
       if (member?.status !== 'ACTIVE') throw new ForbiddenError('Bạn cần tham gia cộng đồng trước khi đăng bài.');
     }
     await checkAttachments(dto.attachmentIds, actor.userId, null);
+    const mentionIds = await checkMentions(dto.mentionIds, actor.userId);
 
     const post = await prisma.$transaction(async (tx) => {
       const created = await tx.post.create({
@@ -220,6 +245,8 @@ export class PostService {
         },
       });
       await attach(tx, created.id, dto.attachmentIds);
+      await saveMentions(tx, created.id, mentionIds);
+      await createPostDetails(tx, created.id, actor.userId, dto);
       return created;
     });
     return view(post.id, actor.userId);
@@ -229,6 +256,7 @@ export class PostService {
     const post = await findVisiblePost(postId, await loadViewer(actor));
     if (post.authorId !== actor.userId) throw new ForbiddenError('Chỉ tác giả mới sửa được bài viết.');
     if (dto.attachmentIds) await checkAttachments(dto.attachmentIds, actor.userId, postId);
+    const mentionIds = dto.mentionIds && (await checkMentions(dto.mentionIds, actor.userId));
 
     await prisma.$transaction(async (tx) => {
       await tx.post.update({
@@ -241,6 +269,7 @@ export class PostService {
         },
       });
       if (dto.attachmentIds) await attach(tx, postId, dto.attachmentIds);
+      if (mentionIds) await saveMentions(tx, postId, mentionIds);
     });
     return view(postId, actor.userId);
   }

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Trạng thái** | Review |
+| **Trạng thái** | Đã triển khai (tuần 3) |
 | **Ưu tiên** | P0 (không được cắt) |
 | **Người viết** | Trưởng nhóm (bản nháp đầu từ PRD) |
 | **Phụ trách** | BE: BE2 · FE: FE2 · Test: Tester |
@@ -185,9 +185,29 @@ Không còn câu hỏi mở. Các quyết định đã chốt:
 
 **Ảnh hưởng tới code FE hiện có:** schema bài viết trong `FE/src/features/posts/model/post-schemas.ts` đang lưu thông tin tuyển dạng chữ (`techStack: string`, `roles: string`, `slotsFilled`…) và nhóm học dưới `course`. Khi nối API thật, FE đổi sang cấu trúc trong `openapi.yaml` (`recruitment.project`, `recruitment.studyGroup`, `seeking`).
 
+## 11. Trạng thái triển khai (tuần 3)
+
+Đã làm:
+- **BE:** tạo bài 5 loại, `PATCH /posts/{postId}/recruitment`, đóng / mở lại, bộ lọc `subjectId` trên feed, BR-F04-09 điều kiện 3 dùng môn đang học thật.
+  - Đổi model của PR #16: `StudyGroupDetail.subjectId` (thay chữ), `semester` dạng enum, `classBased`, `ProjectRequirement.levels`, thêm bảng `project_seekings`.
+  - Test API `BE/src/test/api/recruitment.api.test.ts` phủ AC-F05-01 → 08, 10 → 16.
+- **FE:** form theo loại bài (`RecruitmentFields.tsx`), thẻ bài PROJECT / STUDY_GROUP / Find Project, nhãn trạng thái, nút "Ngừng tuyển" (có xác nhận) và "Mở lại tuyển" cho chủ bài.
+  - Mock API giữ cùng cấu trúc với BE.
+  - Test `FE/src/features/posts/__tests__/recruitment.test.tsx`.
+
+Còn lại, có chủ đích:
+
+| Mục | Lý do / khi nào làm |
+|---|---|
+| Sửa phần Find Project (`seeking`) sau khi đăng | openapi chưa có endpoint; form khóa phần này khi sửa |
+| Đổi loại bài khi sửa | Không cho phép (BR-F04-07); form hiện loại bài dạng chữ |
+| Nút xin vào và ẩn nút khi `CLOSED` / `FULL` (AC-F05-19 vế sau) | Thuộc F07 (tuần 4). `acceptedCount` hiện chỉ tăng khi có thành viên Space |
+| Tech stack dùng `ChipEditor` của profile | Dùng ô chip riêng gọn hơn trong form; hành vi tương tự |
+
 ## Lịch sử
 
 | Ngày | Thay đổi | Người |
 |---|---|---|
 | 21/12/2026 | Tạo bản nháp từ PRD v1.0 và model của PR #16 | Trưởng nhóm |
 | 21/12/2026 | Chốt Q-F05-01…05 theo đề xuất: thêm BR-F05-10…12, AC-F05-06a…c, AC-F05-18a; nội dung bài tối thiểu 10 ký tự theo F04 | Trưởng nhóm |
+| 21/12/2026 | Thêm mục 11 trạng thái triển khai | Trưởng nhóm |

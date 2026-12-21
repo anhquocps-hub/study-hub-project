@@ -6,6 +6,8 @@ import { authenticate, authorize } from '../middlewares/auth.middleware.js';
 export const userRouter = Router();
 
 userRouter.get('/users', authenticate, authorize(Role.ADMIN), UserController.listUsers);
+// Đặt trước /users/:id để "search" không bị hiểu là id.
+userRouter.get('/users/search', authenticate, UserController.searchUsers);
 userRouter.get('/users/:id', authenticate, UserController.getUserById);
 userRouter.patch('/users/:id/status', authenticate, authorize(Role.ADMIN), UserController.updateStatus);
 userRouter.patch('/users/:id/role', authenticate, authorize(Role.ADMIN), UserController.updateRole);

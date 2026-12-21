@@ -1,4 +1,14 @@
-import { CommunityType, CommunityVisibility, GroupRole, PostType, Role, UserStatus } from '@prisma/client';
+import {
+  CommunityType,
+  CommunityVisibility,
+  GroupRole,
+  LearningMode,
+  PostType,
+  Role,
+  Semester,
+  SkillLevel,
+  UserStatus,
+} from '@prisma/client';
 import { prisma } from './client.js';
 import { hashPassword } from '../utils/hash.js';
 import { nameKey } from '../utils/slug.js';
@@ -136,7 +146,7 @@ export async function seed() {
   await seedCommunities(admin.id, [demoUser.id, ...demoUsers]);
   console.log('✓ Seed cộng đồng mẫu');
 
-  await seedPosts();
+  await seedPosts(subjectIds);
   console.log('✓ Seed bài viết và bình luận mẫu');
 
   console.log('--- Hoàn tất Seeding ---');
@@ -375,7 +385,70 @@ const POSTS: {
   community?: string;
   likedBy?: string[];
   comments?: SeedComment[];
+  /** F05: bài tuyển / tìm project. */
+  recruitment?: SeedRecruitment;
+  seeking?: { skills: { name: string; level?: string }[]; desiredRole: string; availableTime: string | null };
 }[] = [
+  // PRD mục 15 — kịch bản A
+  {
+    by: 'minh@studyhub.vn',
+    type: PostType.FIND_TEAMMATE,
+    content:
+      'Nhóm mình đang làm Expense Tracker: web quản lý chi tiêu cho sinh viên, có biểu đồ theo tháng và cảnh báo vượt ngân sách. Backend .NET đã xong phần đăng nhập, cần thêm 1 bạn Frontend React và 1 bạn Backend để kịp demo cuối kỳ.',
+    tags: ['React', '.NET', 'PostgreSQL'],
+    likedBy: ['lan@studyhub.vn'],
+    recruitment: {
+      project: {
+        projectName: 'Expense Tracker',
+        techStack: ['React', '.NET', 'PostgreSQL'],
+        roles: [
+          { role: 'Frontend', count: 1 },
+          { role: 'Backend', count: 1 },
+        ],
+        levels: ['BEGINNER', 'INTERMEDIATE'],
+        duration: '2 tháng',
+      },
+    },
+  },
+  // PRD mục 17 — kịch bản B
+  {
+    by: 'lan@studyhub.vn',
+    type: PostType.FIND_STUDY_GROUP,
+    content: 'Tìm nhóm ôn giữa kỳ môn Cơ sở dữ liệu lớp DB01: làm lại bài tập chuẩn hóa và truy vấn SQL, mỗi buổi khoảng 1 tiếng rưỡi.',
+    tags: ['IT204', 'SQL'],
+    community: 'Cơ sở dữ liệu – HCMUTE',
+    recruitment: {
+      studyGroup: {
+        universityId: 'hcmute',
+        majorId: 'hcmute_se',
+        subjectCode: 'IT204',
+        academicYear: '2026-2027',
+        semester: 'HK1',
+        teacher: 'Nguyễn Văn A',
+        classCode: 'DB01',
+        goal: 'Ôn giữa kỳ',
+        schedule: 'T3 / T5 — 20:00',
+        learningMode: 'ONLINE',
+        maxMembers: 4,
+      },
+    },
+  },
+  // PRD mục 16
+  {
+    by: 'khoa@studyhub.vn',
+    type: PostType.FIND_PROJECT,
+    content: 'Mình đang tìm project AI hoặc web để tham gia, mạnh phần xử lý dữ liệu và huấn luyện mô hình. Có thể làm cả backend Python.',
+    tags: ['Python', 'AI'],
+    seeking: {
+      skills: [
+        { name: 'Python', level: 'ADVANCED' },
+        { name: 'PyTorch', level: 'INTERMEDIATE' },
+        { name: 'FastAPI' },
+      ],
+      desiredRole: 'Backend / AI',
+      availableTime: '10 giờ/tuần',
+    },
+  },
   {
     by: 'minh@studyhub.vn',
     type: PostType.QUESTION,
@@ -418,8 +491,31 @@ const POSTS: {
   },
 ];
 
+interface SeedRecruitment {
+  project?: {
+    projectName: string;
+    techStack: string[];
+    roles: { role: string; count: number }[];
+    levels: SkillLevel[];
+    duration: string;
+  };
+  studyGroup?: {
+    universityId: string;
+    majorId: string;
+    subjectCode: string;
+    academicYear: string;
+    semester: Semester;
+    teacher: string;
+    classCode: string;
+    goal: string;
+    schedule: string;
+    learningMode: LearningMode;
+    maxMembers: number;
+  };
+}
+
 /** Bài mẫu chỉ tạo một lần: đã có bài cùng tác giả và nội dung thì bỏ qua. */
-async function seedPosts() {
+async function seedPosts(subjectIds: Map<string, string>) {
   const users = await prisma.user.findMany({ select: { id: true, email: true } });
   const idOf = (email: string) => {
     const id = users.find((u) => u.email === email)?.id;
@@ -440,8 +536,24 @@ async function seedPosts() {
         tagKeys: p.tags.map((t) => t.toLowerCase()),
         communityId: community?.id ?? null,
         likes: { create: (p.likedBy ?? []).map((email) => ({ userId: idOf(email) })) },
+        ...(p.seeking && { seeking: { create: p.seeking } }),
       },
     });
+    const project = p.recruitment?.project;
+    const sg = p.recruitment?.studyGroup;
+    if (project) {
+      const maxMembers = project.roles.reduce((sum, r) => sum + r.count, 0);
+      await prisma.recruitment.create({
+        data: { postId: post.id, ownerId: authorId, kind: 'PROJECT', maxMembers, project: { create: project } },
+      });
+    } else if (sg) {
+      const { subjectCode, maxMembers, ...detail } = sg;
+      const subjectId = subjectIds.get(`${sg.universityId}:${subjectCode}`);
+      if (!subjectId) throw new Error(`Seed: thiếu môn ${subjectCode}`);
+      await prisma.recruitment.create({
+        data: { postId: post.id, ownerId: authorId, kind: 'STUDY_GROUP', maxMembers, studyGroup: { create: { ...detail, subjectId } } },
+      });
+    }
     for (const c of p.comments ?? []) {
       const root = await prisma.comment.create({ data: { postId: post.id, authorId: idOf(c.by), content: c.content } });
       for (const r of c.replies ?? []) {

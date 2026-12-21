@@ -55,6 +55,19 @@ test('AC-F04-04: đính kèm của người khác hoặc đã dùng → 400; upl
   assert.equal(bigImage.status, 400);
 });
 
+test('BR-F04-04: trình duyệt gửi mime chung chung (octet-stream) → xét theo đuôi file, lưu mime chuẩn', async () => {
+  const docx = await lan.upload('Bao cao.DOCX', 'application/octet-stream', 100);
+  assert.equal(docx.status, 201);
+  assert.equal(docx.json.kind, 'FILE');
+  assert.equal(docx.json.mimeType, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+
+  const zip = await lan.upload('code.zip', 'application/octet-stream', 100);
+  assert.equal(zip.json.mimeType, 'application/zip');
+
+  // Mime cụ thể nhưng sai đuôi vẫn bị chặn
+  assert.equal((await lan.upload('anh.pdf', 'image/png', 100)).status, 400);
+});
+
 test('AC-F04-05/06: community PRIVATE — người ngoài không đăng được, không thấy bài (404)', async () => {
   const id = await newCommunity('Posts private', { visibility: 'PRIVATE' });
   assert.equal((await an.call('POST', '/posts', { type: 'GENERAL', content: TEXT, communityId: id })).status, 403);
@@ -139,4 +152,30 @@ test('AC-F04-18/19: like bật/tắt, hai người like cùng lúc tăng đúng 
 
   await Promise.all([an.call('POST', `/posts/${post.id}/like`), binh.call('POST', `/posts/${post.id}/like`)]);
   assert.equal((await lan.call('GET', `/posts/${post.id}`)).json.likeCount, 2);
+});
+
+test('Gắn thẻ: tìm người không lộ email, bỏ chính mình; cùng trường xếp trước', async () => {
+  const name = `${RUN}`; // tên tài khoản test có dạng "Test <tên> <RUN>"
+  const res = await lan.call('GET', `/users/search?q=${name}`);
+  assert.equal(res.status, 200, res.text);
+  const ids = res.json.map((u: { id: string }) => u.id);
+  assert.ok(ids.includes(an.id) && ids.includes(binh.id));
+  assert.ok(!ids.includes(lan.id));
+  assert.ok(ids.indexOf(an.id) < ids.indexOf(binh.id), 'an cùng trường HCMUTE với lan nên đứng trước binh (UIT)');
+  assert.equal(res.json[0].email, undefined);
+
+  assert.deepEqual((await lan.call('GET', '/users/search?q=')).json, []);
+});
+
+test('Gắn thẻ: lưu người được gắn theo thứ tự, sửa bài thay được danh sách; id sai → 400', async () => {
+  const post = await newPost(lan, { content: `${TEXT} cùng @an và @binh`, mentionIds: [an.id, binh.id, an.id, lan.id] });
+  assert.deepEqual(post.mentions.map((m: { id: string }) => m.id), [an.id, binh.id]);
+
+  const edited = await lan.call('PATCH', `/posts/${post.id}`, { mentionIds: [binh.id] });
+  assert.equal(edited.status, 200, edited.text);
+  assert.deepEqual(edited.json.mentions.map((m: { id: string }) => m.id), [binh.id]);
+
+  const bad = await lan.call('POST', '/posts', { type: 'GENERAL', content: TEXT, mentionIds: ['00000000-0000-4000-8000-000000000000'] });
+  assert.equal(bad.status, 400);
+  assert.ok(bad.json.fieldErrors.mentionIds);
 });

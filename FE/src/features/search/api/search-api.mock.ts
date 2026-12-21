@@ -7,7 +7,6 @@ import { normalizeSearch } from '../../communities/model/community-schemas';
 import * as postsMock from '../../posts/api/posts-api.mock';
 import {
   filtersForTab,
-  LEVEL_LABELS,
   ROLE_LABELS,
   type Group,
   type GroupStatus,
@@ -82,23 +81,27 @@ function matchGroup(group: (typeof GROUPS)[number], q: string, f: SearchFilters)
 type Post = SearchItem['posts'];
 
 function postStatus(post: Post): GroupStatus | null {
-  if (!post.recruitment) return null;
-  return post.recruitment.slotsFilled >= post.recruitment.slotsTotal ? 'FULL' : 'RECRUITING';
+  return post.recruitment?.status ?? null;
 }
 
 function matchPost(post: Post, q: string, f: SearchFilters) {
-  const skills = [...post.tags, post.recruitment?.techStack, ...(post.seeking?.skills ?? [])];
+  const project = post.recruitment?.project;
+  const group = post.recruitment?.studyGroup;
+  const seekingSkills = (post.seeking?.skills ?? []).map((s) => s.name);
+  const skills = [...post.tags, ...(project?.techStack ?? []), ...seekingSkills];
+  const roles = [...(project?.roles ?? []).map((r) => r.role), post.seeking?.desiredRole];
+  const levels = [...(project?.levels ?? []), ...(post.seeking?.skills ?? []).map((s) => s.level)];
   return (
-    has([post.title, post.content, ...post.tags, post.course?.subject], q) &&
+    has([post.title, post.content, ...post.tags, project?.projectName, group?.subjectName], q) &&
     // Mock chưa có mã trường/ngành trên bài viết: so tên trường viết tắt trong tên trường của tác giả
-    (!f.universityId || has([post.author.universityName, post.author.cohort], shortNameOf(f.universityId))) &&
-    has([post.course?.subject, post.course?.classCode, post.recruitment?.courseLabel], f.subject) &&
-    has([post.course?.classCode], f.classCode) &&
-    has([post.course?.lecturer], f.lecturer) &&
+    (!f.universityId || has([post.author.universityName, post.author.cohort, group?.universityName], shortNameOf(f.universityId))) &&
+    has([group?.subjectName, group?.classCode], f.subject) &&
+    has([group?.classCode], f.classCode) &&
+    has([group?.teacher], f.lecturer) &&
     has(skills, f.skill) &&
     has(skills, f.technology) &&
-    (!f.role || has([post.recruitment?.roles, ...(post.seeking?.skills ?? [])], ROLE_LABELS[f.role].split(' ')[0])) &&
-    (!f.level || has([post.recruitment?.level], LEVEL_LABELS[f.level])) &&
+    (!f.role || has(roles, ROLE_LABELS[f.role].split(' ')[0])) &&
+    (!f.level || levels.includes(f.level)) &&
     (!f.postType || post.type === f.postType) &&
     (!f.status || postStatus(post) === f.status)
   );

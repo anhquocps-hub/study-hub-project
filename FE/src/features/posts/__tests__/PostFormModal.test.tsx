@@ -52,3 +52,69 @@ describe('PostFormModal — đính kèm', () => {
     expect(screen.getByText(/"to.png" vượt quá 5 MB/)).toBeInTheDocument();
   });
 });
+
+describe('PostFormModal — emoji', () => {
+  beforeEach(() => {
+    vi.spyOn(mockDb, 'delay').mockResolvedValue(undefined);
+    mockDb.session.start('u-demo');
+  });
+
+  it('chèn emoji vào vị trí con trỏ; Esc chỉ đóng bảng emoji, không đóng form', async () => {
+    const { user } = renderForm();
+    const content = screen.getByLabelText('Nội dung bài viết');
+    await user.type(content, 'Ôn thi cùng nhau');
+    await user.click(screen.getByRole('button', { name: 'Chèn emoji' }));
+    await user.click(screen.getByRole('button', { name: 'Chèn 🔥' }));
+    expect(content).toHaveValue('Ôn thi cùng nhau🔥');
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('group', { name: 'Chọn emoji' })).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+describe('PostFormModal — gắn thẻ bạn bè', () => {
+  beforeEach(() => {
+    vi.spyOn(mockDb, 'delay').mockResolvedValue(undefined);
+    mockDb.session.start('u-demo');
+  });
+
+  it('gõ @ hiện gợi ý, Enter để gắn thẻ; gửi kèm id người còn tên trong nội dung', async () => {
+    const { onSubmit, user } = renderForm();
+    await user.selectOptions(screen.getByLabelText('Loại bài viết'), 'GENERAL');
+    const content = screen.getByLabelText('Nội dung bài viết');
+    await user.type(content, 'Cảm ơn @Trần');
+
+    const list = await screen.findByRole('listbox', { name: 'Gợi ý người để gắn thẻ' });
+    expect(within(list).getByRole('option', { name: /Trần Thị Nga/ })).toHaveAttribute('aria-selected', 'true');
+    await user.keyboard('{Enter}');
+    expect(content).toHaveValue('Cảm ơn @Trần Thị Nga ');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+
+    await user.type(content, 'đã chia sẻ tài liệu');
+    await user.click(screen.getByRole('button', { name: 'Đăng' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0].mentionIds).toEqual(['u-tran-thi-nga']);
+  });
+
+  it('xóa tên đã gắn khỏi nội dung thì không gửi người đó; Esc chỉ đóng gợi ý', async () => {
+    const { onSubmit, user } = renderForm();
+    await user.selectOptions(screen.getByLabelText('Loại bài viết'), 'GENERAL');
+    const content = screen.getByLabelText('Nội dung bài viết');
+    await user.type(content, 'Hỏi @Minh');
+    await screen.findByRole('listbox');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    await user.type(content, '{Backspace}{Backspace}{Backspace}{Backspace}{Backspace}');
+    await user.type(content, '@Minh');
+    await screen.findByRole('listbox');
+    await user.keyboard('{Tab}');
+    await user.clear(content);
+    await user.type(content, 'Đổi ý, không gắn thẻ ai nữa');
+    await user.click(screen.getByRole('button', { name: 'Đăng' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0].mentionIds).toEqual([]);
+  });
+});
