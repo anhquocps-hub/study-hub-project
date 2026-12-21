@@ -24,8 +24,9 @@ interface PostCardProps {
   post: Post;
   /** Người đang xem; null = khách. Dùng để biết bài/bình luận nào là của mình. */
   currentUser: CommentViewer | null;
-  onEdit: (post: Post) => void;
-  onDelete: (post: Post) => Promise<void>;
+  /** Bỏ trống cả hai thì không hiện nút sửa/xóa (vd trang tìm kiếm). */
+  onEdit?: (post: Post) => void;
+  onDelete?: (post: Post) => Promise<void>;
   onToggleLike: (post: Post) => Promise<void>;
   onCommentCountChange: (post: Post, delta: number) => void;
   /** Trang chi tiết: mở sẵn phần bình luận. */
@@ -53,6 +54,7 @@ export function PostCard({
   const [isCommentsOpen, setIsCommentsOpen] = useState(defaultCommentsOpen);
   const [confirmState, setConfirmState] = useState<{ busy: boolean; error: string | null } | null>(null);
   const isMine = currentUser?.id === post.author.id;
+  const canManage = isMine && onEdit !== undefined && onDelete !== undefined;
   const commentsId = `post-${post.id}-comments`;
   const { author, recruitment, studyGroup, seeking, course } = post;
   const isStudy = post.type === 'FIND_STUDY_GROUP';
@@ -74,7 +76,7 @@ export function PostCard({
   const handleDelete = async () => {
     setConfirmState({ busy: true, error: null });
     try {
-      await onDelete(post); // thành công: thẻ bài bị gỡ (feed) hoặc trang chuyển về feed (chi tiết)
+      await onDelete?.(post); // thành công: thẻ bài bị gỡ (feed) hoặc trang chuyển về feed (chi tiết)
     } catch (err) {
       setConfirmState({ busy: false, error: getErrorMessage(err) });
     }
@@ -115,9 +117,9 @@ export function PostCard({
             )}
           </div>
         </div>
-        {isMine && (
+        {canManage && (
           <div className={styles.ownerActions}>
-            <button type="button" className={styles.textBtn} onClick={() => onEdit(post)} disabled={busy}>
+            <button type="button" className={styles.textBtn} onClick={() => onEdit?.(post)} disabled={busy}>
               Sửa
             </button>
             <button type="button" className={`${styles.textBtn} ${styles.danger}`} onClick={() => setConfirmState({ busy: false, error: null })} disabled={busy}>

@@ -2,6 +2,7 @@
 export { PostCard } from './components/PostCard';
 export { PostFormModal } from './components/PostFormModal';
 export { CommentSection } from './components/CommentSection';
+export { postsApi } from './api';
 export { usePosts } from './hooks/usePosts';
 export { usePost } from './hooks/usePost';
 export { useViewer } from './hooks/useViewer';
