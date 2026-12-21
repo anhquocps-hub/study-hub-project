@@ -12,6 +12,7 @@ import { LoginPage } from '../../pages/LoginPage';
 import { MyProfilePage } from '../../pages/MyProfilePage';
 import { NotFoundPage } from '../../pages/NotFoundPage';
 import { PostDetailPage } from '../../pages/PostDetailPage';
+import { OnboardingPage } from '../../pages/OnboardingPage';
 import { RegisterPage } from '../../pages/RegisterPage';
 import { UserManagementPage } from '../../pages/UserManagementPage';
 import { SearchPage } from '../../pages/SearchPage';
@@ -56,6 +57,7 @@ export const router = createBrowserRouter([
           },
         ],
       },
+      { path: '/onboarding', element: <OnboardingPage /> },
       { path: '/profile/me', element: <MyProfilePage /> },
       { path: '/profile/edit', element: <EditProfilePage /> },
       { path: '/users/:userId', element: <UserProfilePage /> },

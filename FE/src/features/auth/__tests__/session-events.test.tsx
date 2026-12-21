@@ -7,6 +7,7 @@ import { request } from '../../../services/http-client';
 import { mockDb } from '../../../test/mock-db';
 import * as mockAuthApi from '../api/auth-api.mock';
 import { AuthProvider, GuestOnly, RequireAuth, useAuth } from '..';
+import { PROFILE_SETUP_PATH } from '../utils/onboarding';
 
 function RegisterHarness() {
   const { register } = useAuth();
@@ -50,7 +51,8 @@ function renderApp() {
           </Route>
           <Route element={<RequireAuth />}>
             <Route path="/" element={<p>Trang bảng tin</p>} />
-            <Route path="/profile/edit" element={<LogoutHarness />} />
+            {/* Người dùng mới (hồ sơ chưa đủ) được đưa tới đây */}
+            <Route path={PROFILE_SETUP_PATH} element={<LogoutHarness />} />
           </Route>
         </Routes>
       </MemoryRouter>
