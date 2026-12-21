@@ -37,7 +37,7 @@ Cắt theo thứ tự: tuần 7 (E2E) → tìm không dấu (giữ tìm có dấ
 
 | Tuần | Trạng thái | PR |
 |---|---|---|
-| 1 | Đang làm | #19 |
+| 1 | Xong 21/12 | #19, #20, #21 |
 | 2 | Chưa bắt đầu | |
 | 3 | Chưa bắt đầu | |
 | 4 | Chưa bắt đầu | |
