@@ -8,7 +8,8 @@ import { UPLOAD_DIR } from '../../services/upload.service.js';
 // Cần database đã seed (`npm run db:seed`) và server đang chạy (`npm run dev`).
 // Chạy: npx tsx --test src/test/api/*.test.ts. CI chạy bước này sau khi build (job Backend).
 export const API = process.env.API_URL ?? 'http://localhost:3000';
-export const RUN = Date.now(); // để tên và email không trùng giữa các lần chạy
+// Để tên và email không trùng giữa các lần chạy, và giữa các file chạy song song (3 số cuối lấy từ process.pid).
+export const RUN = Date.now() * 1000 + (process.pid % 1000);
 const userIds: string[] = [];
 
 export async function send(method: string, path: string, body?: object, cookie = '') {
@@ -22,7 +23,7 @@ export async function send(method: string, path: string, body?: object, cookie =
 }
 
 /** Đăng ký một người dùng mới và trả về hàm gửi request bằng phiên đăng nhập của người đó. */
-async function signUp(name: string, universityId: string) {
+export async function signUp(name: string, universityId: string) {
   const email = `${name}-${RUN}-${userIds.length}@example.com`;
   const res = await send('POST', '/auth/register', {
     fullName: `Test ${name} ${RUN}`, email, password: 'demo1234', universityId, acceptTerms: true,
@@ -50,6 +51,13 @@ export const lan = await signUp('lan', 'hcmute');
 export const an = await signUp('an', 'hcmute');
 export const binh = await signUp('binh', 'uit');
 export const cuong = await signUp('cuong', 'hcmute');
+
+/** Chưa có API tạo Admin: đăng ký bình thường rồi đổi role trong database. */
+export async function signUpAdmin() {
+  const admin = await signUp('admin', 'hcmute');
+  await prisma.user.update({ where: { id: admin.id }, data: { role: 'ADMIN' } });
+  return admin;
+}
 
 /** Lan tạo một cộng đồng mới, mỗi test một cái để các test không ảnh hưởng nhau. */
 export async function newCommunity(name: string, extra: object = {}) {
