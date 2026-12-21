@@ -3,28 +3,40 @@
   justify-content: flex-start;
   gap: 6px;
   padding-top: 16px;
-  color: #ffb4ab;
+  color: var(--ui-red);
 }
 
 .coreTag {
   padding: 2px 6px;
   border-radius: 2px;
-  background: #93000a;
+  background: var(--ui-red-strong);
   font-size: 9px;
   font-weight: 600;
   line-height: 12px;
   letter-spacing: 0.5px;
-  color: #ffdad6;
+  color: var(--ui-red-text);
 }
 
 .item {
   justify-content: space-between;
 }
 
+.itemText {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Số thứ tự: đầy đủ thì là "1." trước nhãn, thu gọn thì thành ô tròn */
+.itemNo::after {
+  content: '.';
+}
+
 .itemActive,
 .itemActive:hover {
   border: 1px solid var(--ui-accent);
-  background: #1c2b3c;
+  background: var(--ui-chip);
   font-weight: 600;
   color: var(--ui-accent);
 }
@@ -39,12 +51,42 @@
 }
 
 .green {
-  background: rgba(27, 189, 133, 0.2);
-  color: #4edea3;
+  background: color-mix(in srgb, var(--ui-green) 20%, transparent);
+  color: var(--ui-green);
 }
 
 .red {
   border-radius: 12px;
-  background: #ffb4ab;
-  color: #690005;
+  background: var(--ui-red);
+  color: var(--ui-on-red);
+}
+
+/* Thanh trái thu gọn (máy tính): chỉ còn số thứ tự trong ô tròn */
+@media (min-width: 901px) {
+  [data-nav-collapsed='true'] .item {
+    justify-content: center;
+  }
+
+  [data-nav-collapsed='true'] .itemNo {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: var(--radius-full);
+    background: var(--ui-chip);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  [data-nav-collapsed='true'] .itemNo::after {
+    content: none;
+  }
+
+  [data-nav-collapsed='true'] .badge {
+    display: none;
+  }
+
+  [data-nav-collapsed='true'] .adminSection {
+    justify-content: center;
+  }
 }

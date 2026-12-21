@@ -8,7 +8,7 @@ info:
     và trỏ về spec tương ứng trong `specs/`.
 
     Các endpoint đã có code trước khi áp dụng spec-driven (F01 Auth, F02 Profile, F03 Community)
-    sẽ được bổ sung vào file này khi viết spec bù.
+    chưa có trong file này. Endpoint mới của F02 (môn học, hồ sơ học thuật) đã được thêm.
   license:
     name: Private
     identifier: LicenseRef-Private
@@ -19,6 +19,8 @@ security:
   - cookieAuth: []
   - bearerAuth: []
 tags:
+  - name: F02
+    description: Dữ liệu học thuật (môn học, hồ sơ học thuật cho onboarding). Chưa có spec riêng, xem specs/lotrinh.md tuần 1
   - name: F04
     description: Bài viết, feed, bình luận, like, upload — specs/F04-post-feed-comment/spec.md
   - name: F05
@@ -29,6 +31,73 @@ tags:
     description: Realtime chat (REST; sự kiện socket mô tả trong spec mục 8.2) — specs/F09-realtime-chat/spec.md
 
 paths:
+  /subjects:
+    get:
+      tags: [F02]
+      operationId: listSubjects
+      summary: Môn học của một ngành
+      description: Ngành không thuộc trường đã chọn thì trả danh sách rỗng.
+      security: []
+      parameters:
+        - name: universityId
+          in: query
+          required: true
+          schema: { type: string }
+        - name: majorId
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Danh sách môn, sắp theo mã môn
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Subject'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /profiles/me/academic:
+    get:
+      tags: [F02]
+      operationId: getMyAcademic
+      summary: Trường, ngành và các môn đang học của tôi
+      responses:
+        '200':
+          description: Hồ sơ học thuật; người mới đăng ký có majorId = null
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyAcademic'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      tags: [F02]
+      operationId: saveMyAcademic
+      summary: Lưu trường, ngành, môn đang học (bước onboarding)
+      description: |
+        Ngành phải thuộc trường, mọi môn phải thuộc ngành. Danh sách môn thay thế hoàn toàn danh sách cũ,
+        id trùng được gộp. Lưu thành công thì `profileCompleted` của người dùng thành `true`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveAcademicRequest'
+      responses:
+        '200':
+          description: Đã lưu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyAcademic'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
   /posts:
     get:
       tags: [F04]
@@ -53,9 +122,16 @@ paths:
         - name: subjectId
           in: query
           required: false
-          description: Bài nhóm học của môn này
+          description: Bài nhóm học của môn này (F05, chưa hỗ trợ)
           schema:
             type: string
+        - name: subject
+          in: query
+          required: false
+          description: Lọc nhanh theo tên hoặc mã môn gõ tự do; khớp tag (không phân biệt hoa thường), tiêu đề hoặc nội dung
+          schema:
+            type: string
+            maxLength: 100
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
       responses:
@@ -184,7 +260,7 @@ paths:
       tags: [F04]
       operationId: listComments
       summary: Danh sách bình luận gốc, hoặc phản hồi của một bình luận
-      description: Cũ nhất trước (BR-F04-12).
+      description: Bình luận gốc mới nhất trước; phản hồi cũ nhất trước (BR-F04-12).
       parameters:
         - name: parentId
           in: query
@@ -898,6 +974,37 @@ components:
             $ref: '#/components/schemas/Error'
 
   schemas:
+    Subject:
+      type: object
+      required: [id, code, name, credits]
+      properties:
+        id: { type: string }
+        code:
+          type: [string, 'null']
+          description: Mã học phần, ví dụ IT204. Môn do người dùng tạo (BR-F05-11) có thể chưa có mã.
+          examples: [IT204]
+        name: { type: string, examples: [Cơ sở dữ liệu] }
+        credits: { type: [integer, 'null'], examples: [3] }
+    MyAcademic:
+      type: object
+      required: [universityId, majorId, subjectIds]
+      properties:
+        universityId: { type: [string, 'null'] }
+        majorId: { type: [string, 'null'] }
+        subjectIds:
+          type: array
+          items: { type: string }
+    SaveAcademicRequest:
+      type: object
+      required: [universityId, majorId]
+      properties:
+        universityId: { type: string, minLength: 1 }
+        majorId: { type: string, minLength: 1 }
+        subjectIds:
+          type: array
+          maxItems: 12
+          default: []
+          items: { type: string }
     Error:
       type: object
       required: [message, fieldErrors]

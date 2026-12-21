@@ -5,6 +5,7 @@ import iconFilter from '../assets/figma/feed-filter.svg';
 import iconSearchBtn from '../assets/figma/feed-search-btn.svg';
 import iconSearch from '../assets/figma/feed-search.svg';
 import { PostCard, PostFormModal, usePosts, useViewer } from '../features/posts';
+import { AdvancedFilterModal, type SearchFilters } from '../features/search';
 import { Avatar, Button, ErrorState, FOCUS_FALLBACK_ATTR, Skeleton } from '../shared/ui';
 import styles from './FeedPage.module.css';
 
@@ -28,6 +29,13 @@ export function FeedPage() {
   // null = đóng; 'new' = tạo bài; chuỗi khác = id bài đang sửa (luôn đọc bản mới nhất trong posts)
   const [editing, setEditing] = useState<string | null>(null);
   const editingPost = editing && editing !== 'new' ? (posts.find((post) => post.id === editing) ?? null) : null;
+  const [filterOpen, setFilterOpen] = useState(false);
+
+  // Bộ lọc nâng cao mở từ Bảng tin: áp dụng xong chuyển sang trang Tìm kiếm, tab Bài viết
+  const openSearch = (filters: SearchFilters) => {
+    const params = new URLSearchParams(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])));
+    void navigate(`/search?${params}`);
+  };
 
   const { fullName, avatarUrl, university: universityShort } = composerAuthor;
 
@@ -97,10 +105,10 @@ export function FeedPage() {
         ) : (
           <span />
         )}
-        <span className={styles.filterBtn} title="Sắp có">
+        <button type="button" className={styles.filterBtn} onClick={() => setFilterOpen(true)}>
           <img src={iconFilter} alt="" />
           BỘ LỌC NÂNG CAO
-        </span>
+        </button>
       </div>
 
       {state.status === 'loading' && (
@@ -153,6 +161,15 @@ export function FeedPage() {
           )}
           {!feed.hasMore && posts.length > 0 && <p className={styles.endOfFeed}>Bạn đã xem hết bài viết.</p>}
         </div>
+      )}
+
+      {filterOpen && (
+        <AdvancedFilterModal
+          tab="posts"
+          value={subject ? { subject } : {}}
+          onApply={openSearch}
+          onClose={() => setFilterOpen(false)}
+        />
       )}
 
       {(editing === 'new' || editingPost) && (

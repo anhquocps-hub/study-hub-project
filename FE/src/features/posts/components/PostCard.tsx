@@ -14,18 +14,20 @@ import iconSubject from '../../../assets/figma/post-subject.svg';
 import iconTimeline from '../../../assets/figma/post-timeline.svg';
 import { getErrorMessage } from '../../../services/http-client';
 import { Avatar, ConfirmDialog } from '../../../shared/ui';
-import type { Post } from '../model/post-schemas';
+import { shortUniversityName, type Post } from '../model/post-schemas';
 import { formatFullDate, timeAgo } from '../utils/time-ago';
 import type { CommentViewer } from './CommentItem';
 import { CommentSection } from './CommentSection';
+import { PostAttachments } from './PostAttachments';
 import styles from './PostCard.module.css';
 
 interface PostCardProps {
   post: Post;
   /** Người đang xem; null = khách. Dùng để biết bài/bình luận nào là của mình. */
   currentUser: CommentViewer | null;
-  onEdit: (post: Post) => void;
-  onDelete: (post: Post) => Promise<void>;
+  /** Bỏ trống cả hai thì không hiện nút sửa/xóa (vd trang tìm kiếm). */
+  onEdit?: (post: Post) => void;
+  onDelete?: (post: Post) => Promise<void>;
   onToggleLike: (post: Post) => Promise<void>;
   onCommentCountChange: (post: Post, delta: number) => void;
   /** Trang chi tiết: mở sẵn phần bình luận. */
@@ -53,6 +55,7 @@ export function PostCard({
   const [isCommentsOpen, setIsCommentsOpen] = useState(defaultCommentsOpen);
   const [confirmState, setConfirmState] = useState<{ busy: boolean; error: string | null } | null>(null);
   const isMine = currentUser?.id === post.author.id;
+  const canManage = isMine && onEdit !== undefined && onDelete !== undefined;
   const commentsId = `post-${post.id}-comments`;
   const { author, recruitment, studyGroup, seeking, course } = post;
   const isStudy = post.type === 'FIND_STUDY_GROUP';
@@ -74,7 +77,7 @@ export function PostCard({
   const handleDelete = async () => {
     setConfirmState({ busy: true, error: null });
     try {
-      await onDelete(post); // thành công: thẻ bài bị gỡ (feed) hoặc trang chuyển về feed (chi tiết)
+      await onDelete?.(post); // thành công: thẻ bài bị gỡ (feed) hoặc trang chuyển về feed (chi tiết)
     } catch (err) {
       setConfirmState({ busy: false, error: getErrorMessage(err) });
     }
@@ -92,10 +95,12 @@ export function PostCard({
               <Link to={`/users/${author.id}`} className={styles.authorName}>
                 {author.fullName}
               </Link>
-              {author.headline && (
+              {author.universityName && (
                 <>
                   <span className={styles.dot}>•</span>
-                  <span className={isStudy ? `${styles.chip} ${styles.chipStudy}` : styles.chip}>{author.headline}</span>
+                  <span className={isStudy ? `${styles.chip} ${styles.chipStudy}` : styles.chip} title={author.universityName}>
+                    {shortUniversityName(author.universityName)}
+                  </span>
                 </>
               )}
               <span className={styles.dot}>•</span>
@@ -104,7 +109,7 @@ export function PostCard({
                 <Link to={`/posts/${post.id}`} className={styles.timeLink} title={formatFullDate(post.createdAt)}>
                   <time dateTime={post.createdAt}>{timeAgo(post.createdAt)}</time>
                 </Link>
-                {post.updatedAt !== post.createdAt && ' (đã sửa)'}
+                {post.isEdited && ' (đã sửa)'}
               </span>
             </p>
             {courseLine && (
@@ -115,9 +120,9 @@ export function PostCard({
             )}
           </div>
         </div>
-        {isMine && (
+        {canManage && (
           <div className={styles.ownerActions}>
-            <button type="button" className={styles.textBtn} onClick={() => onEdit(post)} disabled={busy}>
+            <button type="button" className={styles.textBtn} onClick={() => onEdit?.(post)} disabled={busy}>
               Sửa
             </button>
             <button type="button" className={`${styles.textBtn} ${styles.danger}`} onClick={() => setConfirmState({ busy: false, error: null })} disabled={busy}>
@@ -137,6 +142,8 @@ export function PostCard({
           {post.content}
         </p>
       </div>
+
+      <PostAttachments attachments={post.attachments} />
 
       {recruitment && (
         <div className={styles.specBox}>

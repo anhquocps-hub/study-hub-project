@@ -28,10 +28,13 @@ function renderAt(path = '/admin/users') {
 const TOTAL = () => mockDb.listAccounts().length;
 const bodyRows = () => within(screen.getByRole('table', { name: 'Danh sách người dùng' })).getAllByRole('row').slice(1);
 const rowOf = (name: RegExp) => screen.getByRole('row', { name });
-/** Ô tìm kiếm chờ 300ms sau phím cuối rồi mới lọc: cho thêm thời gian khi máy chạy test đang bận. */
-const AFTER_DEBOUNCE = { timeout: 3000 };
+/**
+ * Ô tìm kiếm chờ 300ms sau phím cuối rồi mới lọc. Chạy riêng mất khoảng 2 giây, nhưng khi cả bộ test chạy song song
+ * thì gõ 8 ký tự có thể mất vài giây, nên chờ rộng tay (cả mức chờ tìm phần tử lẫn thời gian tối đa mỗi test).
+ */
+const AFTER_DEBOUNCE = { timeout: 8000 };
 
-describe('UserManagementPage', () => {
+describe('UserManagementPage', { timeout: 20_000 }, () => {
   beforeEach(() => {
     vi.spyOn(mockDb, 'delay').mockResolvedValue(undefined);
     mockDb.session.start('u-admin');

@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import iconAttach from '../../../assets/figma/chat-attach.svg';
 import iconChart from '../../../assets/figma/chat-chart.svg';
 import iconCode from '../../../assets/figma/chat-code.svg';
@@ -25,6 +25,15 @@ export function ChatComposer({ kind, channelName, onSend }: ChatComposerProps) {
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Ô nhập cao đúng 1 dòng (chữ nằm giữa), gõ nhiều dòng thì giãn ra tới max-height trong CSS
+  useLayoutEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [value]);
 
   const submit = async (event?: FormEvent) => {
     event?.preventDefault();
@@ -62,13 +71,14 @@ export function ChatComposer({ kind, channelName, onSend }: ChatComposerProps) {
     <form className={styles.composerArea} onSubmit={submit}>
       <div className={styles.composer}>
         <textarea
+          ref={textareaRef}
           className={styles.textarea}
           value={value}
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={onKeyDown}
           placeholder={placeholder}
           aria-label={`Tin nhắn gửi vào #${channelName}`}
-          rows={2}
+          rows={1}
         />
         <div className={styles.toolbar}>
           <div className={styles.tools}>

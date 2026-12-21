@@ -1,10 +1,9 @@
-import { useState, type FormEvent } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { useRef, useState, type FormEvent } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router';
 import iconBell from '../../assets/figma/header-bell.svg';
 import iconMessage from '../../assets/figma/header-message.svg';
 import iconSearch from '../../assets/figma/header-search.svg';
 import iconChevron from '../../assets/figma/nav-chevron.svg';
-import iconCollapse from '../../assets/figma/nav-collapse.svg';
 import iconCommunity from '../../assets/figma/nav-community.svg';
 import iconCreatePost from '../../assets/figma/nav-create-post.svg';
 import iconExplore from '../../assets/figma/nav-explore.svg';
@@ -17,66 +16,96 @@ import iconSettings from '../../assets/figma/nav-settings.svg';
 import iconStudy from '../../assets/figma/nav-study.svg';
 import { useAuth } from '../../features/auth';
 import { useMyRooms, type RoomSummary } from '../../features/chat';
+import { useMyCommunities, type Community } from '../../features/communities';
 import { useProfile } from '../../features/profiles';
-import { Avatar, IconShieldCheck } from '../../shared/ui';
+import { Avatar, IconMenu, IconSearch, IconShieldCheck, ThemeToggle } from '../../shared/ui';
 import styles from './AppLayout.module.css';
+import { NAV_ID, NavToggle, ShellFrame, useCollapsedTitle, useNavShell } from './nav-shell';
 
 function RoomLink({ room }: { room: RoomSummary }) {
   const isSpace = room.kind === 'SPACE';
+  const titleWhenCollapsed = useCollapsedTitle();
   return (
     <NavLink
       to={`/${isSpace ? 'spaces' : 'communities'}/${room.id}`}
+      title={titleWhenCollapsed(room.name)}
       className={({ isActive }) => [isSpace ? styles.spaceLink : styles.subLink, isActive && styles.subActive].filter(Boolean).join(' ')}
     >
       <span className={styles.subLabel}>
         {isSpace && <img src={room.badge.tone === 'green' ? iconProject : iconStudy} alt="" />}
-        <span className={styles.ellipsis}>{room.name}</span>
+        <span className={`${styles.ellipsis} ${styles.label}`}>{room.name}</span>
       </span>
       <span className={`${styles.tag} ${styles[room.badge.tone]}`}>{room.badge.text}</span>
     </NavLink>
   );
 }
 
+const navLinkClass = ({ isActive }: { isActive: boolean }) => (isActive ? `${styles.link} ${styles.active}` : styles.link);
+
+const COMMUNITY_TAG_TONE = { UNIVERSITY: 'muted', SUBJECT: 'purple', INTEREST: 'green' } as const;
+
+/** Cộng đồng ở thanh trái: nhãn là mã môn, tên trường hoặc "Sở thích"; màu theo loại cộng đồng. */
+function toRoomSummary(community: Community): RoomSummary {
+  const text = community.subjectCode ?? community.university?.shortName ?? 'Sở thích';
+  return { id: community.id, kind: 'COMMUNITY', name: community.name, badge: { text, tone: COMMUNITY_TAG_TONE[community.type] } };
+}
+
 function Sidebar() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const nav = useNavShell();
+  const titleWhenCollapsed = useCollapsedTitle();
   const { state } = useMyRooms();
+  const { state: myCommunities } = useMyCommunities();
   const [communitiesOpen, setCommunitiesOpen] = useState(true);
-  const rooms = state.status === 'success' ? state.data : [];
-  const communities = rooms.filter((room) => room.kind === 'COMMUNITY');
-  const spaces = rooms.filter((room) => room.kind === 'SPACE');
+  // Giữ danh sách cũ trong lúc tải lại sau khi tham gia/rời, để thanh trái không bị nháy trống
+  const lastCommunities = useRef<RoomSummary[]>([]);
+  if (myCommunities.status === 'success') lastCommunities.current = myCommunities.data.map(toRoomSummary);
+  const communities = lastCommunities.current;
+  const spaces = state.status === 'success' ? state.data.filter((room) => room.kind === 'SPACE') : [];
+
+  // Đang thu gọn thì bấm "Cộng đồng" sẽ mở rộng thanh trái để thấy danh sách
+  const toggleCommunities = () => {
+    if (nav?.collapsed) {
+      nav.expand();
+      setCommunitiesOpen(true);
+      return;
+    }
+    setCommunitiesOpen((open) => !open);
+  };
 
   return (
-    <aside className={styles.aside} aria-label="Điều hướng chính">
+    <aside id={NAV_ID} className={styles.aside} aria-label="Điều hướng chính">
       <nav className={styles.nav}>
-        <p className={styles.section}>
-          ĐIỀU HƯỚNG
-          <img src={iconCollapse} alt="" />
-        </p>
-        <NavLink to="/" end className={({ isActive }) => (isActive ? `${styles.link} ${styles.active}` : styles.link)}>
+        <div className={styles.section}>
+          <span className={styles.label}>ĐIỀU HƯỚNG</span>
+          <NavToggle />
+        </div>
+        <NavLink to="/" end className={navLinkClass} title={titleWhenCollapsed('Bảng tin')}>
           <img src={iconFeed} alt="" />
-          Bảng tin
+          <span className={styles.label}>Bảng tin</span>
         </NavLink>
-        <span className={`${styles.link} ${styles.soon}`} title="Sắp có">
+        <NavLink to="/search" className={navLinkClass} title={titleWhenCollapsed('Khám phá & Tìm kiếm')}>
           <img src={iconExplore} alt="" />
-          Khám phá &amp; Tìm kiếm
-        </span>
+          <span className={styles.label}>Khám phá &amp; Tìm kiếm</span>
+        </NavLink>
         {user?.role === 'ADMIN' && (
-          <NavLink to="/admin/users" className={styles.link}>
+          <NavLink to="/admin/users" className={styles.link} title={titleWhenCollapsed('Quản trị hệ thống')}>
             <IconShieldCheck size={16} />
-            Quản trị hệ thống
+            <span className={styles.label}>Quản trị hệ thống</span>
           </NavLink>
         )}
 
         <button
           type="button"
           className={`${styles.link} ${styles.groupToggle}`}
-          aria-expanded={communitiesOpen}
-          onClick={() => setCommunitiesOpen((open) => !open)}
+          aria-expanded={communitiesOpen && !nav?.collapsed}
+          onClick={toggleCommunities}
+          title={titleWhenCollapsed(`Cộng đồng (${communities.length})`)}
         >
           <span className={styles.subLabel}>
             <img src={iconCommunity} alt="" />
-            Cộng đồng
+            <span className={styles.label}>Cộng đồng</span>
           </span>
           <span className={styles.count}>
             {communities.length}
@@ -88,6 +117,9 @@ function Sidebar() {
             {communities.map((room) => (
               <RoomLink key={room.id} room={room} />
             ))}
+            <NavLink to="/communities" end className={styles.allCommunities}>
+              Xem tất cả cộng đồng
+            </NavLink>
             <span className={styles.createCommunity} title="Sắp có">
               <img src={iconPlusCircle} alt="" />
               Tạo cộng đồng
@@ -96,8 +128,8 @@ function Sidebar() {
         )}
 
         <p className={`${styles.section} ${styles.sectionSpaced}`}>
-          KHÔNG GIAN NHÓM
-          <img src={iconPlus} alt="" />
+          <span className={styles.label}>KHÔNG GIAN NHÓM</span>
+          <img src={iconPlus} alt="" className={styles.sectionAction} />
         </p>
         {spaces.map((room) => (
           <RoomLink key={room.id} room={room} />
@@ -105,18 +137,23 @@ function Sidebar() {
       </nav>
 
       <div className={styles.asideFooter}>
-        <button type="button" className={styles.createBtn} onClick={() => navigate('/', { state: { compose: true } })}>
+        <button
+          type="button"
+          className={styles.createBtn}
+          onClick={() => navigate('/', { state: { compose: true } })}
+          title={titleWhenCollapsed('Tạo bài viết')}
+        >
           <img src={iconCreatePost} alt="" />
-          Tạo bài viết
+          <span className={styles.label}>Tạo bài viết</span>
         </button>
         <div className={styles.footerLinks}>
-          <span title="Sắp có">
+          <span title="Cài đặt (sắp có)">
             <img src={iconSettings} alt="" />
-            Cài đặt
+            <span className={styles.label}>Cài đặt</span>
           </span>
-          <span title="Sắp có">
+          <span title="Trợ giúp (sắp có)">
             <img src={iconHelp} alt="" />
-            Trợ giúp
+            <span className={styles.label}>Trợ giúp</span>
           </span>
         </div>
       </div>
@@ -129,6 +166,7 @@ export function AppHeader() {
   const { user, logout } = useAuth();
   const { state } = useProfile('me');
   const navigate = useNavigate();
+  const nav = useNavShell();
   const [menuOpen, setMenuOpen] = useState(false);
   const profile = state.status === 'success' ? state.data : null;
   const name = profile?.fullName ?? user?.fullName ?? '';
@@ -137,11 +175,23 @@ export function AppHeader() {
   const search = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const query = new FormData(event.currentTarget).get('q')?.toString().trim() ?? '';
-    navigate(query ? `/?subject=${encodeURIComponent(query)}` : '/');
+    navigate(query ? `/search?q=${encodeURIComponent(query)}` : '/search');
   };
 
   return (
     <header className={styles.header}>
+      {nav && (
+        <button
+          type="button"
+          className={`${styles.headerIcon} ${styles.menuButton}`}
+          onClick={nav.openDrawer}
+          aria-label="Mở menu điều hướng"
+          aria-expanded={nav.drawerOpen}
+          aria-controls={NAV_ID}
+        >
+          <IconMenu />
+        </button>
+      )}
       <Link to="/" className={styles.logo}>
         UniSpace
       </Link>
@@ -150,6 +200,10 @@ export function AppHeader() {
         <input name="q" type="search" placeholder="Tìm kiếm môn học, project, đồng đội, giảng viên..." aria-label="Tìm kiếm" />
       </form>
       <div className={styles.headerRight}>
+        <Link to="/search" className={`${styles.headerIcon} ${styles.searchShortcut}`} aria-label="Tìm kiếm">
+          <IconSearch />
+        </Link>
+        <ThemeToggle className={`${styles.headerIcon} ${styles.themeToggle}`} />
         <button type="button" className={styles.headerIcon} aria-label="Tin nhắn">
           <img src={iconMessage} alt="" />
         </button>
@@ -190,13 +244,5 @@ export function AppHeader() {
 
 /** Khung chung sau đăng nhập: Header + thanh điều hướng trái + nội dung trang. */
 export function AppLayout() {
-  return (
-    <div className={styles.shell}>
-      <AppHeader />
-      <Sidebar />
-      <main className={styles.main}>
-        <Outlet />
-      </main>
-    </div>
-  );
+  return <ShellFrame sidebar={<Sidebar />} />;
 }

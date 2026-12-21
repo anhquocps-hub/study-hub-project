@@ -1,8 +1,12 @@
 import { after } from 'node:test';
 import assert from 'node:assert/strict';
+import { unlink } from 'node:fs/promises';
+import path from 'node:path';
 import { prisma } from '../../db/client.js';
+import { UPLOAD_DIR } from '../../services/upload.service.js';
 
-// Cần database và `npm run dev` đang chạy. CI không có database nên `npm test` không chạy thư mục này.
+// Cần database đã seed (`npm run db:seed`) và server đang chạy (`npm run dev`).
+// Chạy: npx tsx --test src/test/api/*.test.ts. CI chạy bước này sau khi build (job Backend).
 const API = process.env.API_URL ?? 'http://localhost:3000';
 export const RUN = Date.now(); // để tên và email không trùng giữa các lần chạy
 const userIds: string[] = [];
@@ -29,6 +33,14 @@ async function signUp(name: string, universityId: string) {
   return {
     id: res.json.id as string,
     call: (method: string, path: string, body?: object) => send(method, path, body, cookie),
+    /** Upload multipart một file (POST /uploads). */
+    upload: async (fileName: string, type: string, bytes: number) => {
+      const form = new FormData();
+      form.append('file', new Blob([new Uint8Array(bytes)], { type }), fileName);
+      const r = await fetch(API + '/uploads', { method: 'POST', headers: { cookie }, body: form });
+      const text = await r.text();
+      return { status: r.status, text, json: text ? JSON.parse(text) : null };
+    },
   };
 }
 
@@ -44,6 +56,8 @@ export async function newCommunity(name: string, extra: object = {}) {
 }
 
 after(async () => {
+  const uploads = await prisma.upload.findMany({ where: { ownerId: { in: userIds } }, select: { storedName: true } });
+  await Promise.all(uploads.map((u) => unlink(path.join(UPLOAD_DIR, u.storedName)).catch(() => undefined)));
   await prisma.community.deleteMany({ where: { createdById: { in: userIds } } });
   await prisma.user.deleteMany({ where: { id: { in: userIds } } });
   await prisma.$disconnect();

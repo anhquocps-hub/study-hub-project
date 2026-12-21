@@ -5,6 +5,7 @@ import { mockDb } from '../../../test/mock-db';
 import type { Post, PostInput } from '../model/post-schemas';
 import type { PostQuery } from './posts-api';
 import { findPost, mockStore, nowIso, paginate, requireSession } from './posts-mock-store';
+import { resolveMockUploads } from './uploads-api.mock';
 
 const DEFAULT_LIMIT = 10;
 
@@ -15,11 +16,14 @@ function findOwnPost(posts: Post[], postId: string, userId: string) {
   return post;
 }
 
-function applyInput(input: PostInput): Pick<Post, 'type' | 'content' | 'tags' | 'course'> {
+function applyInput(input: PostInput, previous: Post['attachments'] = []): Pick<Post, 'type' | 'content' | 'tags' | 'course' | 'attachments'> {
+  // Đính kèm cũ giữ lại khi sửa bài + file vừa upload trong tab này.
+  const known = new Map([...previous, ...resolveMockUploads(input.attachmentIds)].map((a) => [a.id, a]));
   return {
     type: input.type,
     content: input.content,
     tags: input.tags,
+    attachments: input.attachmentIds.flatMap((id) => known.get(id) ?? []),
     course: input.subject
       ? { subject: input.subject, classCode: input.classCode, semester: input.semester, lecturer: input.lecturer }
       : null,
@@ -60,7 +64,7 @@ export async function createPost(input: PostInput): Promise<Post> {
       id: userId,
       fullName: profile?.fullName ?? 'Bạn',
       avatarUrl: profile?.avatarUrl ?? null,
-      headline: profile?.major?.name ?? null,
+      universityName: profile?.university?.name ?? null,
       cohort: profile?.cohort ?? null,
     },
     title: null,
@@ -71,6 +75,8 @@ export async function createPost(input: PostInput): Promise<Post> {
     likeCount: 0,
     commentCount: 0,
     likedByMe: false,
+    communityId: null,
+    isEdited: false,
     createdAt: now,
     updatedAt: now,
   };
@@ -84,7 +90,7 @@ export async function updatePost(postId: string, input: PostInput): Promise<Post
   const userId = requireSession();
   const data = mockStore.load();
   const post = findOwnPost(data.posts, postId, userId);
-  Object.assign(post, applyInput(input), { updatedAt: nowIso() });
+  Object.assign(post, applyInput(input, post.attachments), { isEdited: true, updatedAt: nowIso() });
   mockStore.save(data);
   return post;
 }

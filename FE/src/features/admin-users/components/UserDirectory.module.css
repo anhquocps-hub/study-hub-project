@@ -107,7 +107,7 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--ui-on-accent);
-  box-shadow: 0 0 6px rgba(76, 215, 246, 0.2);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--ui-accent) 20%, transparent);
   cursor: default;
 }
 
@@ -193,7 +193,7 @@
   border-radius: var(--ui-radius-xs);
   background: var(--ui-purple-strong);
   font-size: 10px;
-  color: #b0b2ff;
+  color: var(--ui-purple-text);
 }
 
 .statAside_red {
@@ -201,7 +201,7 @@
   border-radius: var(--ui-radius-xs);
   background: var(--ui-red-strong);
   font-size: 10px;
-  color: #ffdad6;
+  color: var(--ui-red-text);
 }
 
 .statAside_accent {
@@ -386,7 +386,7 @@
 .bulkDanger {
   background: var(--ui-red-strong);
   font-weight: 600;
-  color: #ffdad6;
+  color: var(--ui-red-text);
 }
 
 /* ——— Bảng ——— */
@@ -433,7 +433,7 @@
 
 .table tbody tr:hover,
 .rowSelected {
-  background: rgba(76, 215, 246, 0.05) !important;
+  background: color-mix(in srgb, var(--ui-accent) 5%, transparent) !important;
 }
 
 .clickableRow {
@@ -512,7 +512,7 @@
   background: var(--ui-red-strong);
   font-size: 10px;
   line-height: 16px;
-  color: #ffdad6;
+  color: var(--ui-red-text);
 }
 
 .subline {
@@ -653,22 +653,22 @@
 }
 
 .toneSuccess {
-  background: rgba(78, 222, 163, 0.1);
+  background: color-mix(in srgb, var(--ui-green) 10%, transparent);
   color: var(--ui-green);
 }
 
 .toneDanger {
-  background: rgba(147, 0, 10, 0.35);
+  background: color-mix(in srgb, var(--ui-red-strong) 35%, transparent);
   color: var(--ui-red);
 }
 
 .toneWarning {
   background: rgba(245, 158, 11, 0.12);
-  color: #fbbf24;
+  color: var(--ui-amber);
 }
 
 .toneAccent {
-  background: rgba(76, 215, 246, 0.1);
+  background: color-mix(in srgb, var(--ui-accent) 10%, transparent);
   color: var(--ui-accent);
 }
 

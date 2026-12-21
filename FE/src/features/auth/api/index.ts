@@ -5,6 +5,6 @@ import * as realApi from './auth-api';
 import * as mockApi from './auth-api.mock';
 
 /** Auth thật nhưng bảng tin/chat còn mock: giữ phiên mock khớp với người dùng thật. */
-const needsBridge = isMockApi('posts') || isMockApi('chat');
+const needsBridge = isMockApi('posts') || isMockApi('chat') || isMockApi('communities') || isMockApi('search') || isMockApi('rooms');
 
 export const authApi = isMockApi('auth') ? mockApi : needsBridge ? withMockSessionBridge(realApi) : realApi;

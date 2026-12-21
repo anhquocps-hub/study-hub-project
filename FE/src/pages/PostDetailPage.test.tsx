@@ -65,6 +65,7 @@ describe('PostDetailPage', () => {
       classCode: '',
       semester: null,
       lecturer: null,
+      attachmentIds: [],
     });
     const { user } = renderAt(`/posts/${created.id}`);
     await screen.findByText('Bài viết của demo để thử xóa');

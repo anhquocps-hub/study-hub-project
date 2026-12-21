@@ -35,7 +35,7 @@
 .community .roomHead {
   gap: 4px;
   padding: 12px;
-  background: rgba(13, 28, 45, 0.7);
+  background: color-mix(in srgb, var(--ui-card-low) 70%, transparent);
 }
 
 .roomTitleRow {
@@ -274,7 +274,7 @@
 }
 
 .community .unreadDot {
-  background: rgba(76, 215, 246, 0.8);
+  background: color-mix(in srgb, var(--ui-accent) 80%, transparent);
 }
 
 .badge {
@@ -309,7 +309,7 @@
 
 .red {
   background: var(--ui-red-strong);
-  color: #ffdad6;
+  color: var(--ui-red-text);
 }
 
 .muted {
@@ -328,7 +328,7 @@
 
 .solid {
   background: var(--ui-accent-strong);
-  color: #00424f;
+  color: var(--ui-on-accent);
 }
 
 .main {
@@ -357,7 +357,7 @@
 }
 
 .community .topBar {
-  background: rgba(1, 15, 31, 0.9);
+  background: color-mix(in srgb, var(--ui-bg-lowest) 90%, transparent);
   box-shadow: none;
 }
 
@@ -481,7 +481,7 @@
 
 .community .search input {
   padding: 5px 13px 6px 33px;
-  border-color: #6b7280;
+  border-color: var(--ui-text-3);
   background: var(--ui-card-low);
   font-size: 12px;
 }
@@ -491,7 +491,12 @@
 }
 
 .search input:focus-visible,
+/* Viền focus bao cả khung nhập (ô chữ + thanh công cụ), không vẽ riêng cho ô chữ */
 .textarea:focus-visible {
+  outline: none;
+}
+
+.composer:focus-within {
   outline: 2px solid var(--ui-accent);
   outline-offset: 1px;
 }
@@ -667,7 +672,7 @@
   gap: 8px;
   padding: 16px;
   border-radius: var(--ui-radius-md);
-  background: rgba(28, 43, 60, 0.6);
+  background: color-mix(in srgb, var(--ui-chip) 60%, transparent);
 }
 
 .systemIcon {
@@ -819,7 +824,7 @@
 
 .community .role.purple {
   background: var(--ui-purple-strong);
-  color: #b0b2ff;
+  color: var(--ui-purple-text);
 }
 
 .time {
@@ -922,15 +927,15 @@
   width: 10px;
   height: 10px;
   border-radius: 12px;
-  background: rgba(255, 180, 171, 0.7);
+  background: color-mix(in srgb, var(--ui-red) 70%, transparent);
 }
 
 .codeDots i:nth-child(2) {
-  background: rgba(192, 193, 255, 0.7);
+  background: color-mix(in srgb, var(--ui-purple) 70%, transparent);
 }
 
 .codeDots i:nth-child(3) {
-  background: rgba(78, 222, 163, 0.7);
+  background: color-mix(in srgb, var(--ui-green) 70%, transparent);
 }
 
 .community .codeFileIcon {
@@ -1060,7 +1065,7 @@
   width: 40px;
   height: 40px;
   border-radius: var(--ui-radius-xs);
-  background: rgba(147, 0, 10, 0.3);
+  background: color-mix(in srgb, var(--ui-red-strong) 30%, transparent);
   font-size: 12px;
   font-weight: 700;
   color: var(--ui-red);
@@ -1178,7 +1183,7 @@
 }
 
 .community .composerArea {
-  background: rgba(1, 15, 31, 0.95);
+  background: color-mix(in srgb, var(--ui-bg-lowest) 95%, transparent);
 }
 
 .composer {
@@ -1192,18 +1197,19 @@
 }
 
 .community .composer {
-  gap: 18px;
+  gap: 0;
   max-width: 896px;
-  padding: 12px 0 0;
+  padding: 0;
   background: var(--ui-card-low);
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
 }
 
 .textarea {
+  display: block;
   width: 100%;
-  min-height: 48px;
   max-height: 160px;
-  padding: 4px 8px 0;
+  padding: 9px 8px;
+  overflow-y: auto;
   border: 0;
   border-radius: var(--ui-radius-sm);
   background: none;
@@ -1214,7 +1220,7 @@
 }
 
 .community .textarea {
-  padding: 0 16px;
+  padding: 12px 16px;
   font-size: 13px;
   line-height: 20px;
 }
@@ -1405,4 +1411,22 @@
   .hint {
     display: none;
   }
+}
+
+.settingsWrap {
+  position: relative;
+  flex: none;
+}
+
+.settingsMenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 10;
+  min-width: 220px;
+  padding: 8px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-card);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
 }

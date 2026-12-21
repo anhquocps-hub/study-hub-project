@@ -1,8 +1,11 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 import { AdminLayout } from '../../components/layout/AdminLayout';
 import { AppLayout } from '../../components/layout/AppLayout';
+import { StandaloneLayout } from '../../components/layout/StandaloneLayout';
 import { GuestOnly, RequireAdmin, RequireAuth } from '../../features/auth';
 import { ChatRoomPage } from '../../pages/ChatRoomPage';
+import { CommunitiesPage } from '../../pages/CommunitiesPage';
+import { CommunityPage } from '../../pages/CommunityPage';
 import { EditProfilePage } from '../../pages/EditProfilePage';
 import { FeedPage } from '../../pages/FeedPage';
 import { ForgotPasswordPage } from '../../pages/ForgotPasswordPage';
@@ -10,8 +13,10 @@ import { LoginPage } from '../../pages/LoginPage';
 import { MyProfilePage } from '../../pages/MyProfilePage';
 import { NotFoundPage } from '../../pages/NotFoundPage';
 import { PostDetailPage } from '../../pages/PostDetailPage';
+import { OnboardingPage } from '../../pages/OnboardingPage';
 import { RegisterPage } from '../../pages/RegisterPage';
 import { UserManagementPage } from '../../pages/UserManagementPage';
+import { SearchPage } from '../../pages/SearchPage';
 import { UserProfilePage } from '../../pages/UserProfilePage';
 
 export const router = createBrowserRouter([
@@ -19,9 +24,14 @@ export const router = createBrowserRouter([
     // Trang cho khách: đã đăng nhập thì GuestOnly tự chuyển đi.
     element: <GuestOnly />,
     children: [
-      { path: '/login', element: <LoginPage /> },
-      { path: '/register', element: <RegisterPage /> },
-      { path: '/forgot-password', element: <ForgotPasswordPage /> },
+      {
+        element: <StandaloneLayout />,
+        children: [
+          { path: '/login', element: <LoginPage /> },
+          { path: '/register', element: <RegisterPage /> },
+          { path: '/forgot-password', element: <ForgotPasswordPage /> },
+        ],
+      },
     ],
   },
   {
@@ -35,7 +45,9 @@ export const router = createBrowserRouter([
           { path: '/', element: <FeedPage /> },
           { path: '/posts/:postId', element: <PostDetailPage /> },
           { path: '/spaces/:roomId', element: <ChatRoomPage kind="SPACE" /> },
-          { path: '/communities/:roomId', element: <ChatRoomPage kind="COMMUNITY" /> },
+          { path: '/search', element: <SearchPage /> },
+          { path: '/communities', element: <CommunitiesPage /> },
+          { path: '/communities/:roomId', element: <CommunityPage /> },
         ],
       },
       {
@@ -51,9 +63,16 @@ export const router = createBrowserRouter([
           },
         ],
       },
-      { path: '/profile/me', element: <MyProfilePage /> },
-      { path: '/profile/edit', element: <EditProfilePage /> },
-      { path: '/users/:userId', element: <UserProfilePage /> },
+      {
+        // Trang đứng riêng, không có Header chung
+        element: <StandaloneLayout />,
+        children: [
+          { path: '/onboarding', element: <OnboardingPage /> },
+          { path: '/profile/me', element: <MyProfilePage /> },
+          { path: '/profile/edit', element: <EditProfilePage /> },
+          { path: '/users/:userId', element: <UserProfilePage /> },
+        ],
+      },
     ],
   },
   { path: '*', element: <NotFoundPage /> },
