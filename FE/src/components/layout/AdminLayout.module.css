@@ -21,6 +21,18 @@
   justify-content: space-between;
 }
 
+.itemText {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Số thứ tự: đầy đủ thì là "1." trước nhãn, thu gọn thì thành ô tròn */
+.itemNo::after {
+  content: '.';
+}
+
 .itemActive,
 .itemActive:hover {
   border: 1px solid var(--ui-accent);
@@ -47,4 +59,34 @@
   border-radius: 12px;
   background: var(--ui-red);
   color: var(--ui-on-red);
+}
+
+/* Thanh trái thu gọn (máy tính): chỉ còn số thứ tự trong ô tròn */
+@media (min-width: 901px) {
+  [data-nav-collapsed='true'] .item {
+    justify-content: center;
+  }
+
+  [data-nav-collapsed='true'] .itemNo {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: var(--radius-full);
+    background: var(--ui-chip);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  [data-nav-collapsed='true'] .itemNo::after {
+    content: none;
+  }
+
+  [data-nav-collapsed='true'] .badge {
+    display: none;
+  }
+
+  [data-nav-collapsed='true'] .adminSection {
+    justify-content: center;
+  }
 }
