@@ -6,7 +6,7 @@
 
 - **Làm trọn từng tính năng một**: BE, FE, test, rồi mới sang tính năng tiếp theo. Không làm song song nhiều phần dở dang.
 - **Mỗi tính năng một PR vào `dev`**: CI là người kiểm tra. Tự merge khi CI xanh. Cuối tuần release `dev` → `main` bằng merge commit.
-- **Spec**: dùng spec đã có (F04, F05, F07, F09). Tính năng chưa có spec (F06) chỉ viết bản ngắn khi bắt đầu làm; F08 đã có bản ngắn. Không viết bù spec F01–F03.
+- **Spec**: dùng spec đã có (F04, F05, F07, F09). F06 và F08 có bản ngắn, viết khi bắt đầu làm. Không viết bù spec F01–F03.
 - **Mốc cứng**: hết tuần 6, hai kịch bản demo A và B (PRD mục 43) chạy trọn vẹn trên BE thật.
 
 ## Phạm vi
@@ -42,5 +42,5 @@ Cắt theo thứ tự: tuần 7 (E2E) → tìm không dấu (giữ tìm có dấ
 | 3 | Xong 21/12 | #27 |
 | 4 | Xong 21/12 | #29 |
 | 5 | Xong 21/12 | #31 |
-| 6 | Chưa bắt đầu | |
+| 6 | Xong 21/12, chờ PR | |
 | 7 | Chưa bắt đầu | |

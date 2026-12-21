@@ -205,6 +205,14 @@
   text-align: right;
 }
 
+.actionCol {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
 @media (max-width: 640px) {
   .card {
     padding: 16px;
@@ -215,6 +223,7 @@
   }
 
   .action,
+  .actionCol,
   .note {
     width: 100%;
     max-width: none;

@@ -10,6 +10,7 @@ import type {
   UpdateRecruitmentDto,
 } from '../validations/recruitment.validation.js';
 import type { Actor } from './community.service.js';
+import { reindexPost, searchTextOf } from './search-index.js';
 
 const NO_RECRUITMENT = 'Bài viết này không có thông tin tuyển.';
 const FULL_MESSAGE = 'Nhóm đã đủ người, không thể mở lại tuyển.';
@@ -162,6 +163,7 @@ async function studyGroupData(tx: Prisma.TransactionClient, sg: StudyGroupInput)
     semester: sg.semester,
     classBased: sg.classBased,
     teacher: sg.classBased ? sg.teacher : null,
+    teacherKey: sg.classBased && sg.teacher ? searchTextOf([sg.teacher]) : null,
     classCode: sg.classBased ? sg.classCode : null,
     goal: sg.goal,
     schedule: sg.schedule,
@@ -232,6 +234,7 @@ export class RecruitmentService {
       if (dto.studyGroup) {
         await tx.studyGroupDetail.update({ where: { recruitmentId: row.id }, data: await studyGroupData(tx, dto.studyGroup) });
       }
+      await reindexPost(postId, tx);
     });
   }
 

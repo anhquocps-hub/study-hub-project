@@ -33,7 +33,7 @@ const PEOPLE: Seed<Person>[] = [
   { id: 'u-thao', fullName: 'Lý Phương Thảo', avatarUrl: null, university: 'HCMUTE', major: 'Hệ thống thông tin', cohort: 'K23', role: 'TESTER', skills: ['Manual Test', 'Postman', 'Jest'], headline: 'Tester, muốn tham gia nhóm đồ án làm QA.', universityId: 'hcmute', majorId: 'is', subjects: ['Công nghệ phần mềm nâng cao', 'SE402'], level: 'BEGINNER' },
 ];
 
-const GROUPS: Seed<Group & { classCode: string | null; lecturer: string | null; term: string | null; skills: string[]; roles: string[] }>[] = [
+const GROUPS: Seed<Omit<Group, 'postId' | 'spaceId'> & { classCode: string | null; lecturer: string | null; term: string | null; skills: string[]; roles: string[] }>[] = [
   { id: 'expense-tracker', name: 'Expense Tracker', kind: 'PROJECT', status: 'RECRUITING', memberCount: 2, maxMembers: 4, subject: 'Đồ án Chuyên ngành 2', university: 'HCMUTE', lookingFor: ['Backend .NET', 'UI/UX Designer'], isMember: true, universityId: 'hcmute', majorId: 'se', subjects: ['SE402'], classCode: 'SE402.N02', lecturer: 'TS. Nguyễn Thanh Hải', term: '2026-2027:HK1', skills: ['React', '.NET 8', 'PostgreSQL', 'Figma'], roles: ['BACKEND', 'UI_UX'], level: 'BEGINNER' },
   { id: 'on-thi-csdl', name: 'Ôn thi CSDL DB01', kind: 'STUDY', status: 'RECRUITING', memberCount: 3, maxMembers: 5, subject: 'Cơ sở dữ liệu', university: 'HCMUTE', lookingFor: ['Thành viên ôn thi giữa kỳ'], isMember: true, universityId: 'hcmute', majorId: 'cs', subjects: ['IT204'], classCode: 'DB01', lecturer: 'TS. Nguyễn Văn A', term: '2026-2027:HK1', skills: ['SQL'], roles: [], level: 'BEGINNER' },
   { id: 'web-se302-n01', name: 'Nhóm đồ án Web SE302.N01', kind: 'PROJECT', status: 'FULL', memberCount: 4, maxMembers: 4, subject: 'Lập trình Web nâng cao', university: 'HCMUTE', lookingFor: [], isMember: false, universityId: 'hcmute', majorId: 'se', subjects: ['SE302'], classCode: 'SE302.N01', lecturer: 'ThS. Lê Văn Bình', term: '2026-2027:HK1', skills: ['React', 'Node.js'], roles: ['FRONTEND', 'BACKEND'], level: 'INTERMEDIATE' },
@@ -56,7 +56,6 @@ function matchPerson(person: Seed<Person>, q: string, f: SearchFilters) {
     has(person.subjects, f.subject) &&
     has(person.skills, f.skill) &&
     has(person.skills, f.technology) &&
-    (!f.role || person.role === f.role) &&
     (!f.level || person.level === f.level)
   );
 }
@@ -112,7 +111,7 @@ async function all(tab: SearchTab, q: string, filters: SearchFilters): Promise<S
   if (tab === 'people') return PEOPLE.filter((item) => matchPerson(item, q, f)).map(({ universityId: _u, majorId: _m, subjects: _s, level: _l, ...person }) => person);
   if (tab === 'groups')
     return GROUPS.filter((item) => matchGroup(item, q, f)).map((item) => ({
-      id: item.id, name: item.name, kind: item.kind, status: item.status, memberCount: item.memberCount, maxMembers: item.maxMembers,
+      id: item.id, postId: `post-${item.id}`, spaceId: item.isMember ? item.id : null, name: item.name, kind: item.kind, status: item.status, memberCount: item.memberCount, maxMembers: item.maxMembers,
       subject: item.subject, university: item.university, lookingFor: item.lookingFor, isMember: item.isMember,
     }));
   if (tab === 'communities') {
