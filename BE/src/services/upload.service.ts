@@ -29,6 +29,19 @@ const ALLOWED: Record<string, { ext: string[]; kind: 'IMAGE' | 'FILE' }> = {
   'application/x-zip-compressed': { ext: ['.zip'], kind: 'FILE' },
 };
 
+/** Đuôi file → mime chuẩn, dùng khi trình duyệt không biết loại file (thường gặp trên Windows chưa cài Office). */
+const MIME_BY_EXT = new Map(
+  Object.entries(ALLOWED).flatMap(([mime, rule]) => rule.ext.map((ext) => [ext, mime] as const)).reverse(),
+);
+const GENERIC_MIMES = new Set(['', 'application/octet-stream', 'binary/octet-stream']);
+
+/** Mime chuẩn của file nếu được phép; null nếu không. Mime chung chung thì xét theo đuôi file. */
+export function resolveMimeType(mimetype: string, fileName: string): string | null {
+  const ext = path.extname(fileName).toLowerCase();
+  if (ALLOWED[mimetype]?.ext.includes(ext)) return mimetype;
+  return GENERIC_MIMES.has(mimetype) ? (MIME_BY_EXT.get(ext) ?? null) : null;
+}
+
 const UNSUPPORTED = 'Chỉ nhận ảnh JPEG, PNG, WebP, GIF (tối đa 5 MB) và file PDF, DOCX, PPTX, XLSX, ZIP (tối đa 10 MB).';
 
 /** Trình duyệt gửi tên file UTF-8 nhưng busboy đọc theo latin1: đổi lại để giữ tên tiếng Việt. */
@@ -44,9 +57,9 @@ export const uploadSingle = multer({
   }),
   limits: { fileSize: FILE_MAX_BYTES, files: 1 },
   fileFilter: (_req, file, cb) => {
-    const rule = ALLOWED[file.mimetype];
-    const ext = path.extname(file.originalname).toLowerCase();
-    if (!rule || !rule.ext.includes(ext)) return cb(new BadRequestError(UNSUPPORTED, { file: UNSUPPORTED }));
+    const mime = resolveMimeType(file.mimetype, file.originalname);
+    if (!mime) return cb(new BadRequestError(UNSUPPORTED, { file: UNSUPPORTED }));
+    file.mimetype = mime; // lưu mime chuẩn để /files trả đúng Content-Type
     cb(null, true);
   },
 }).single('file');

@@ -11,11 +11,8 @@ async function newPost() {
     type: 'GENERAL',
     content: 'Bài viết dùng để thử bình luận',
     tags: [],
-    subject: '',
-    classCode: '',
-    semester: null,
-    lecturer: null,
     attachmentIds: [],
+    mentionIds: [],
   });
 }
 
