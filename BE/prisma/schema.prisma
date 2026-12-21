@@ -124,6 +124,7 @@ model User {
   comments             Comment[]         @relation("CommentAuthor")
   uploads              Upload[]          @relation("UploadOwner")
   postMentions         PostMention[]
+  messages             Message[]         @relation("MessageAuthor")
 
   @@index([universityId])
   @@map("users")
@@ -368,6 +369,8 @@ model Channel {
   createdById String?    @map("created_by_id")
   createdAt   DateTime   @default(now()) @map("created_at")
 
+  messages Message[]
+
   @@unique([spaceId, name])
   @@unique([communityId, name])
   @@map("channels")
@@ -600,12 +603,16 @@ model Upload {
   storedName String         @unique @map("stored_name")
   postId     String?        @map("post_id")
   post       Post?          @relation(fields: [postId], references: [id], onDelete: SetNull)
-  /// Thứ tự hiển thị trong bài.
+  /// Gắn vào tin nhắn (F09). Một file chỉ thuộc một bài hoặc một tin.
+  messageId  String?        @map("message_id")
+  message    Message?       @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  /// Thứ tự hiển thị trong bài / tin.
   position   Int            @default(0)
   createdAt  DateTime       @default(now()) @map("created_at")
 
   @@index([ownerId])
   @@index([postId])
+  @@index([messageId])
   @@map("uploads")
 }
 
@@ -619,4 +626,32 @@ model ProjectSeeking {
   availableTime String? @map("available_time")
 
   @@map("project_seekings")
+}
+
+/// Tin nhắn trong kênh của Space hoặc community (F09).
+model Message {
+  id          String    @id @default(uuid())
+  /// Thứ tự server lưu (BR-F09-11); dùng cho before / after, không lộ ra API.
+  seq         Int       @unique @default(autoincrement())
+  channelId   String    @map("channel_id")
+  channel     Channel   @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  authorId    String    @map("author_id")
+  author      User      @relation("MessageAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  /// Do FE tạo; gửi lại cùng giá trị không tạo tin mới (BR-F09-10).
+  clientId    String    @map("client_id")
+  content     String    @default("")
+  replyToId   String?   @map("reply_to_id")
+  replyTo     Message?  @relation("MessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies     Message[] @relation("MessageReply")
+  editedAt    DateTime? @map("edited_at")
+  /// Xóa mềm (BR-F09-04).
+  deletedAt   DateTime? @map("deleted_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  attachments Upload[]
+
+  @@unique([authorId, clientId])
+  @@index([channelId, seq])
+  @@map("messages")
 }

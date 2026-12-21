@@ -1,17 +1,21 @@
-// Gọi Chat API thật: REST cho dữ liệu, WebSocket cho sự kiện realtime.
+// Chat API thật (F09): REST để đọc / ghi, Socket.IO để nhận sự kiện (BR-F09-09).
+import { io, type Socket } from 'socket.io-client';
 import { z } from 'zod';
-import { request } from '../../../services/http-client';
+import { API_BASE_URL, refreshAuthSession, request } from '../../../services/http-client';
 import {
   chatRoomSchema,
+  messagePageSchema,
   messageSchema,
   roomSummarySchema,
   type ChatEvent,
   type ChatRoom,
+  type ConnectionStatus,
   type Message,
+  type MessagePage,
+  type MessageQuery,
   type RoomSummary,
+  type SendMessageInput,
 } from '../model/chat-schemas';
-
-const WS_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000').replace(/^http/, 'ws');
 
 function roomPath(kind: ChatRoom['kind'], roomId: string) {
   // /communities/:id là thông tin cộng đồng (feature communities); phần chat nằm ở /chat
@@ -28,33 +32,125 @@ export async function getRoom(kind: ChatRoom['kind'], roomId: string, signal?: A
   return chatRoomSchema.parse(await request(roomPath(kind, roomId), { signal }));
 }
 
-export async function getMessages(channelId: string, signal?: AbortSignal): Promise<Message[]> {
-  const data = await request(`/channels/${encodeURIComponent(channelId)}/messages`, { signal });
-  return z.array(messageSchema).parse(data);
+const channelPath = (channelId: string) => `/channels/${encodeURIComponent(channelId)}/messages`;
+
+export async function getMessages(channelId: string, query: MessageQuery = {}, signal?: AbortSignal): Promise<MessagePage> {
+  const params = new URLSearchParams();
+  if (query.before) params.set('before', query.before);
+  if (query.after) params.set('after', query.after);
+  if (query.limit) params.set('limit', String(query.limit));
+  const qs = params.toString();
+  return messagePageSchema.parse(await request(`${channelPath(channelId)}${qs ? `?${qs}` : ''}`, { signal }));
 }
 
-export async function sendMessage(channelId: string, content: string): Promise<Message> {
-  const data = await request(`/channels/${encodeURIComponent(channelId)}/messages`, {
-    method: 'POST',
+export async function sendMessage(channelId: string, input: SendMessageInput): Promise<Message> {
+  return messageSchema.parse(await request(channelPath(channelId), { method: 'POST', body: JSON.stringify(input) }));
+}
+
+export async function updateMessage(messageId: string, content: string): Promise<Message> {
+  const data = await request(`/messages/${encodeURIComponent(messageId)}`, {
+    method: 'PATCH',
     body: JSON.stringify({ content }),
   });
   return messageSchema.parse(data);
 }
 
-/**
- * Nghe sự kiện realtime của một kênh. Trả về hàm hủy đăng ký.
- * Quy ước với BE: mỗi frame là JSON { type, ... } theo kiểu ChatEvent.
- */
-export function subscribe(channelId: string, onEvent: (event: ChatEvent) => void): () => void {
-  const socket = new WebSocket(`${WS_BASE_URL}/ws/channels/${encodeURIComponent(channelId)}`);
-  socket.onmessage = (frame) => {
-    try {
-      const event = JSON.parse(String(frame.data)) as ChatEvent;
-      if (event.type === 'MESSAGE_SENT') onEvent({ ...event, message: messageSchema.parse(event.message) });
-      else onEvent(event);
-    } catch {
-      // Bỏ qua frame sai định dạng thay vì làm sập màn hình chat.
+export async function deleteMessage(messageId: string): Promise<void> {
+  await request(`/messages/${encodeURIComponent(messageId)}`, { method: 'DELETE' });
+}
+
+// ---- Realtime ----
+
+interface Subscriber {
+  onEvent: (event: ChatEvent) => void;
+  onStatus: (status: ConnectionStatus) => void;
+}
+
+const subscribers = new Map<string, Set<Subscriber>>();
+let socket: Socket | null = null;
+let hasConnected = false;
+
+const EVENT_TYPES = ['MESSAGE_CREATED', 'MESSAGE_UPDATED', 'MESSAGE_DELETED', 'CHANNEL_ACCESS_REVOKED'] as const;
+
+function channelOf(type: (typeof EVENT_TYPES)[number], payload: Record<string, unknown>): string | null {
+  if (type === 'MESSAGE_CREATED' || type === 'MESSAGE_UPDATED') {
+    return typeof (payload.message as { channelId?: unknown })?.channelId === 'string'
+      ? (payload.message as { channelId: string }).channelId
+      : null;
+  }
+  return typeof payload.channelId === 'string' ? payload.channelId : null;
+}
+
+function toEvent(type: (typeof EVENT_TYPES)[number], payload: Record<string, unknown>): ChatEvent | null {
+  try {
+    if (type === 'MESSAGE_CREATED' || type === 'MESSAGE_UPDATED') return { type, message: messageSchema.parse(payload.message) };
+    return { type, ...payload } as ChatEvent;
+  } catch {
+    return null; // bỏ qua sự kiện sai định dạng thay vì làm sập màn hình chat
+  }
+}
+
+const broadcastStatus = (status: ConnectionStatus) =>
+  subscribers.forEach((set) => set.forEach((sub) => sub.onStatus(status)));
+
+function joinChannel(channelId: string) {
+  socket?.emit('channel:join', { channelId });
+}
+
+function ensureSocket(): Socket {
+  if (socket) return socket;
+  socket = io(API_BASE_URL, { withCredentials: true });
+
+  socket.on('connect', () => {
+    // Kết nối lại: tham gia lại các kênh đang mở rồi báo để hook lấy tin bị lỡ (BR-F09-12).
+    subscribers.forEach((_set, channelId) => joinChannel(channelId));
+    broadcastStatus(hasConnected ? 'reconnected' : 'connected');
+    hasConnected = true;
+  });
+  socket.on('disconnect', () => broadcastStatus('reconnecting'));
+  socket.on('connect_error', async (error: Error & { data?: { code?: string } }) => {
+    broadcastStatus('reconnecting');
+    // AC-F09-17: token hết hạn → refresh rồi thử lại. Lỗi từ middleware thì client không tự thử lại.
+    if (error.data?.code === 'AUTH_EXPIRED' && (await refreshAuthSession())) socket?.connect();
+  });
+
+  // Trình duyệt báo mất mạng ngay, không đợi socket hết hạn ping (~45 giây).
+  // Có mạng lại thì kết nối lại ngay; 'connect' sẽ tham gia lại kênh và lấy tin bị lỡ.
+  window.addEventListener('offline', () => broadcastStatus('reconnecting'));
+  window.addEventListener('online', () => {
+    socket?.disconnect();
+    socket?.connect();
+  });
+
+  for (const type of EVENT_TYPES) {
+    socket.on(type, (payload: Record<string, unknown>) => {
+      const channelId = channelOf(type, payload);
+      const event = channelId ? toEvent(type, payload) : null;
+      if (channelId && event) subscribers.get(channelId)?.forEach((sub) => sub.onEvent(event));
+    });
+  }
+  return socket;
+}
+
+/** Nghe sự kiện realtime của một kênh. Trả về hàm hủy đăng ký. */
+export function subscribe(
+  channelId: string,
+  onEvent: (event: ChatEvent) => void,
+  onStatus: (status: ConnectionStatus) => void = () => {},
+): () => void {
+  const sub: Subscriber = { onEvent, onStatus };
+  const set = subscribers.get(channelId) ?? new Set();
+  const isFirst = set.size === 0;
+  set.add(sub);
+  subscribers.set(channelId, set);
+  const s = ensureSocket();
+  if (isFirst && s.connected) joinChannel(channelId);
+
+  return () => {
+    set.delete(sub);
+    if (set.size === 0) {
+      subscribers.delete(channelId);
+      s.emit('channel:leave', { channelId });
     }
   };
-  return () => socket.close();
 }

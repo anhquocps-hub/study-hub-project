@@ -7,6 +7,7 @@ import { authRouter } from './routes/auth.routes.js';
 import { communityRouter } from './routes/community.routes.js';
 import { healthRouter } from './routes/health.routes.js';
 import { membershipRouter } from './routes/membership.routes.js';
+import { messageRouter } from './routes/message.routes.js';
 import { postRouter } from './routes/post.routes.js';
 import { profileRouter } from './routes/profile.routes.js';
 import { spaceRouter } from './routes/space.routes.js';
@@ -33,6 +34,7 @@ app.use(communityRouter);
 app.use(spaceRouter);
 app.use(postRouter);
 app.use(membershipRouter);
+app.use(messageRouter);
 
 // Centralized error handler
 app.use(errorHandler);

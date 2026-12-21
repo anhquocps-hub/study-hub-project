@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { getErrorMessage } from '../../../services/http-client';
+import { notifyRoomsChanged } from '../../../shared/lib/rooms-events';
 import { useAsyncData } from '../../../shared/hooks/use-async-data';
 import { Avatar, Button, ErrorState, Skeleton } from '../../../shared/ui';
 import { membershipApi } from '../api';
@@ -75,6 +76,7 @@ function InvitationList() {
     try {
       if (kind === 'accept') {
         const result = await membershipApi.acceptInvitation(invitation.id);
+        notifyRoomsChanged(); // nhóm mới hiện ngay ở thanh bên trái
         navigate(`/spaces/${result.spaceId}`);
         return;
       }

@@ -1,5 +1,5 @@
 import { useParams } from 'react-router';
-import { ChatWorkspace, useChatRoom, type ChatRoom } from '../features/chat';
+import { ChatWorkspace, SpaceSettings, useChatRoom, type ChatRoom } from '../features/chat';
 import { ErrorState, Skeleton } from '../shared/ui';
 import styles from './ChatRoomPage.module.css';
 
@@ -25,5 +25,12 @@ export function ChatRoomPage({ kind }: { kind: ChatRoom['kind'] }) {
         />
       </div>
     );
-  return <ChatWorkspace key={state.data.id} room={state.data} />;
+  const room = state.data;
+  return (
+    <ChatWorkspace
+      key={room.id}
+      room={room}
+      settingsMenu={kind === 'SPACE' ? <SpaceSettings room={room} onChanged={retry} /> : undefined}
+    />
+  );
 }

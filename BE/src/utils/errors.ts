@@ -51,3 +51,10 @@ export class ConflictError extends AppError {
     this.name = 'ConflictError';
   }
 }
+
+export class TooManyRequestsError extends AppError {
+  constructor(message = 'Bạn thao tác quá nhanh, thử lại sau giây lát.') {
+    super(429, message);
+    this.name = 'TooManyRequestsError';
+  }
+}
