@@ -7,6 +7,8 @@ import { recruitmentSchema, type Recruitment } from '../model/recruitment-schema
 export interface PostQuery extends PageQuery {
   /** Lọc theo tên môn học hoặc mã học phần; rỗng = tất cả. */
   subject?: string;
+  /** Chỉ bài của người này (vd bài tuyển của mình để mời bạn). */
+  authorId?: string;
 }
 
 const postPageSchema = pageSchema(postSchema);
@@ -15,6 +17,7 @@ const postPageSchema = pageSchema(postSchema);
 export async function listPosts(query: PostQuery = {}, signal?: AbortSignal): Promise<Page<Post>> {
   const params = new URLSearchParams();
   if (query.subject) params.set('subject', query.subject);
+  if (query.authorId) params.set('authorId', query.authorId);
   appendPageQuery(params, query);
   const search = params.size ? `?${params}` : '';
   return postPageSchema.parse(await request(`/posts${search}`, { signal }));

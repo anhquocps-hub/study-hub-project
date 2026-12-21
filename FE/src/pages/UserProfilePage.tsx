@@ -1,5 +1,6 @@
 import { Link, Navigate, useParams } from 'react-router';
 import { useAuth } from '../features/auth';
+import { InviteButton } from '../features/posts';
 import { ProfileSkeleton, ProfileView, useProfile } from '../features/profiles';
 import { ButtonLink, ErrorState, IconArrowLeft, IconUserSearch } from '../shared/ui';
 import styles from './ProfilePage.module.css';
@@ -33,7 +34,14 @@ export function UserProfilePage() {
         ) : (
           <ErrorState title="Không tải được hồ sơ" message={state.message} onRetry={retry} />
         ))}
-      {state.status === 'success' && <ProfileView profile={state.data} isOwner={false} />}
+      {state.status === 'success' && (
+        <>
+          <div className={styles.inviteRow}>
+            <InviteButton invitee={{ id: state.data.userId, fullName: state.data.fullName }} viewerId={user?.id ?? null} />
+          </div>
+          <ProfileView profile={state.data} isOwner={false} />
+        </>
+      )}
     </main>
   );
 }

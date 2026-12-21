@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Trạng thái** | Review |
+| **Trạng thái** | Đã triển khai (tuần 4) |
 | **Ưu tiên** | P0 (Join Request không được cắt) |
 | **Người viết** | Trưởng nhóm (bản nháp đầu từ PRD) |
 | **Phụ trách** | BE: BE2 (request, invitation) + BE3 (tạo Space) · FE: FE2 · Test: Tester |
@@ -191,9 +191,35 @@ Không còn câu hỏi mở. Các quyết định đã chốt:
 | Q-F07-03 | Thành viên rời hoặc bị kick có trả lại chỗ không? | Có, bài tự về `RECRUITING` nếu chưa `CLOSED` (BR-F05-04). F08 dùng chung hàm cập nhật số chỗ với F07 |
 | Q-F07-04 | Người bị ban khỏi Space thì sao? | Không gửi yêu cầu lại được, owner không mời lại được cho đến khi gỡ ban (BR-F07-13) |
 
+## 11. Trạng thái triển khai (tuần 4)
+
+Đã làm:
+- **BE:** đủ 11 endpoint ở mục 8 (`membership.routes.ts`, `membership.service.ts`).
+  - Nhận thành viên chạy trong transaction, khóa dòng `recruitments` (`SELECT … FOR UPDATE`): chấp nhận song song chỉ tạo 1 Space, không vượt số chỗ (AC-F07-08, 09).
+  - Space tạo ở lần nhận đầu: tên theo `spaceNameFor`, owner là `OWNER`, kênh `general` mặc định.
+  - Lỗi 409 kèm `code` máy đọc được (`OWNER`, `ALREADY_MEMBER`, `NOT_RECRUITING`, `ALREADY_PENDING`, `REJECTED_BEFORE`, `BANNED`, `FULL`, `REQUEST_PENDING`, `ALREADY_INVITED`).
+  - `Recruitment.pendingRequestCount` cho owner. `JoinRequest` / `Invitation` thêm `title` và `user.skills`.
+  - Kick / ban / rời Space (F08) gọi `syncSeatsOfSpace`: bài `FULL` trả lại chỗ (Q-F07-03).
+  - Sự kiện thông báo hiện chỉ ghi log (`services/events.ts`), F11 sẽ nối vào.
+  - Test API `BE/src/test/api/membership.api.test.ts` phủ AC-F07-01 → 18 và 17a.
+- **FE:**
+  - `JoinAction` trên thẻ bài: Xin tham gia (lời nhắn ≤ 500 ký tự), Đang chờ duyệt + Hủy, Đã bị từ chối, nhận / từ chối lời mời, Vào nhóm.
+  - `JoinRequestsModal` cho owner: tab Đang chờ / Đã xử lý, chấp nhận, từ chối có xác nhận.
+  - `InviteDialog`: nút "Mời vào nhóm" ở hồ sơ người khác và thẻ Find Project, chỉ hiện khi mình có bài đang tuyển.
+  - Trang `/me/requests` (menu "Lời mời & yêu cầu").
+  - Mock API cùng luật với BE. Test `FE/src/features/posts/__tests__/membership.test.tsx`.
+
+Còn lại, có chủ đích:
+
+| Mục | Lý do / khi nào làm |
+|---|---|
+| Thông báo trong app cho các sự kiện F07 | F11; hiện chỉ ghi log sự kiện |
+| Số lời mời đang chờ trên menu | Làm cùng F11 (chuông thông báo) |
+
 ## Lịch sử
 
 | Ngày | Thay đổi | Người |
 |---|---|---|
 | 21/12/2026 | Tạo bản nháp từ PRD v1.0, model và `recruitment.policy.ts` của PR #16 | Trưởng nhóm |
 | 21/12/2026 | Chốt Q-F07-01…04 theo đề xuất: thêm BR-F07-13, AC-F07-17a | Trưởng nhóm |
+| 21/12/2026 | Triển khai BE + FE, thêm mục 11 trạng thái triển khai | Trưởng nhóm |

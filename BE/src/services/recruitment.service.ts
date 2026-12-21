@@ -29,6 +29,7 @@ export function recruitmentInclude(viewerId: string) {
       orderBy: { createdAt: 'desc' },
       take: 1,
     },
+    _count: { select: { joinRequests: { where: { status: 'PENDING' } } } },
   } satisfies Prisma.RecruitmentInclude;
 }
 
@@ -83,6 +84,8 @@ export function toRecruitmentView(row: RecruitmentRow, viewerId: string) {
       invitationId: row.invitations[0]?.id ?? null,
       invitationStatus: row.invitations[0]?.status ?? null,
     },
+    /** Chỉ owner thấy: số yêu cầu đang chờ duyệt (nút "Yêu cầu tham gia (n)"). */
+    pendingRequestCount: isOwner ? row._count.joinRequests : null,
   };
 }
 
