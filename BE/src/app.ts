@@ -3,6 +3,7 @@ import cors from 'cors';
 import express from 'express';
 import { errorHandler } from './middlewares/error.middleware.js';
 import { academicRouter } from './routes/academic.routes.js';
+import { adminRouter } from './routes/admin.routes.js';
 import { authRouter } from './routes/auth.routes.js';
 import { communityRouter } from './routes/community.routes.js';
 import { healthRouter } from './routes/health.routes.js';
@@ -31,6 +32,7 @@ app.use(userRouter);
 app.use(communityRouter);
 app.use(spaceRouter);
 app.use(reportRouter);
+app.use(adminRouter);
 
 // Centralized error handler
 app.use(errorHandler);
