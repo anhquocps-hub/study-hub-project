@@ -1192,18 +1192,19 @@
 }
 
 .community .composer {
-  gap: 18px;
+  gap: 0;
   max-width: 896px;
-  padding: 12px 0 0;
+  padding: 0;
   background: var(--ui-card-low);
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
 }
 
 .textarea {
+  display: block;
   width: 100%;
-  min-height: 48px;
   max-height: 160px;
-  padding: 4px 8px 0;
+  padding: 9px 8px;
+  overflow-y: auto;
   border: 0;
   border-radius: var(--ui-radius-sm);
   background: none;
@@ -1214,7 +1215,7 @@
 }
 
 .community .textarea {
-  padding: 0 16px;
+  padding: 12px 16px;
   font-size: 13px;
   line-height: 20px;
 }
