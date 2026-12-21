@@ -9,7 +9,7 @@
 
 .glow {
   height: 2px;
-  background: linear-gradient(90deg, rgba(76, 215, 246, 0), var(--ui-accent) 50%, rgba(76, 215, 246, 0));
+  background: linear-gradient(90deg, transparent, var(--ui-accent) 50%, transparent);
   opacity: 0.4;
 }
 

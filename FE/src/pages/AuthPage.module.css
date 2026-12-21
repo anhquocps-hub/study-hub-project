@@ -23,5 +23,5 @@
 }
 
 .compliance svg {
-  color: #4edea3;
+  color: var(--ui-green);
 }

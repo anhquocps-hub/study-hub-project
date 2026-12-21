@@ -39,7 +39,7 @@
 
 .author .avatarStudy {
   background: var(--ui-purple-strong);
-  color: #b0b2ff;
+  color: var(--ui-purple-text);
 }
 
 .authorInfo {
@@ -87,7 +87,7 @@
 
 .chipStudy {
   background: var(--ui-purple-dim);
-  color: #e1e0ff;
+  color: var(--ui-purple-text);
 }
 
 .meta,
@@ -316,7 +316,7 @@
 }
 
 .available {
-  background: rgba(27, 189, 133, 0.2);
+  background: color-mix(in srgb, var(--ui-green) 20%, transparent);
   color: var(--ui-green);
 }
 

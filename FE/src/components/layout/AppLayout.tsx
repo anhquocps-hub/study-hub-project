@@ -19,7 +19,7 @@ import { useAuth } from '../../features/auth';
 import { useMyRooms, type RoomSummary } from '../../features/chat';
 import { useMyCommunities, type Community } from '../../features/communities';
 import { useProfile } from '../../features/profiles';
-import { Avatar, IconShieldCheck } from '../../shared/ui';
+import { Avatar, IconShieldCheck, ThemeToggle } from '../../shared/ui';
 import styles from './AppLayout.module.css';
 
 function RoomLink({ room }: { room: RoomSummary }) {
@@ -165,6 +165,7 @@ export function AppHeader() {
         <input name="q" type="search" placeholder="Tìm kiếm môn học, project, đồng đội, giảng viên..." aria-label="Tìm kiếm" />
       </form>
       <div className={styles.headerRight}>
+        <ThemeToggle className={`${styles.headerIcon} ${styles.themeToggle}`} />
         <button type="button" className={styles.headerIcon} aria-label="Tin nhắn">
           <img src={iconMessage} alt="" />
         </button>

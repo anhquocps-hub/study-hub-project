@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 import { AdminLayout } from '../../components/layout/AdminLayout';
 import { AppLayout } from '../../components/layout/AppLayout';
+import { StandaloneLayout } from '../../components/layout/StandaloneLayout';
 import { GuestOnly, RequireAdmin, RequireAuth } from '../../features/auth';
 import { ChatRoomPage } from '../../pages/ChatRoomPage';
 import { CommunitiesPage } from '../../pages/CommunitiesPage';
@@ -23,9 +24,14 @@ export const router = createBrowserRouter([
     // Trang cho khách: đã đăng nhập thì GuestOnly tự chuyển đi.
     element: <GuestOnly />,
     children: [
-      { path: '/login', element: <LoginPage /> },
-      { path: '/register', element: <RegisterPage /> },
-      { path: '/forgot-password', element: <ForgotPasswordPage /> },
+      {
+        element: <StandaloneLayout />,
+        children: [
+          { path: '/login', element: <LoginPage /> },
+          { path: '/register', element: <RegisterPage /> },
+          { path: '/forgot-password', element: <ForgotPasswordPage /> },
+        ],
+      },
     ],
   },
   {
@@ -57,10 +63,16 @@ export const router = createBrowserRouter([
           },
         ],
       },
-      { path: '/onboarding', element: <OnboardingPage /> },
-      { path: '/profile/me', element: <MyProfilePage /> },
-      { path: '/profile/edit', element: <EditProfilePage /> },
-      { path: '/users/:userId', element: <UserProfilePage /> },
+      {
+        // Trang đứng riêng, không có Header chung
+        element: <StandaloneLayout />,
+        children: [
+          { path: '/onboarding', element: <OnboardingPage /> },
+          { path: '/profile/me', element: <MyProfilePage /> },
+          { path: '/profile/edit', element: <EditProfilePage /> },
+          { path: '/users/:userId', element: <UserProfilePage /> },
+        ],
+      },
     ],
   },
   { path: '*', element: <NotFoundPage /> },
