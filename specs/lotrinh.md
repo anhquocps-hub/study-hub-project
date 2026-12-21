@@ -39,7 +39,7 @@ Cắt theo thứ tự: tuần 7 (E2E) → tìm không dấu (giữ tìm có dấ
 |---|---|---|
 | 1 | Xong 21/12 | #19, #20, #21 |
 | 2 | Xong 21/12 | #25 |
-| 3 | Xong 21/12 (chờ PR) | |
+| 3 | Xong 21/12 | #27 |
 | 4 | Chưa bắt đầu | |
 | 5 | Chưa bắt đầu | |
 | 6 | Chưa bắt đầu | |
