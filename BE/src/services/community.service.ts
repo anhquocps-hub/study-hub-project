@@ -1,0 +1,277 @@
+import { Prisma, Role } from '@prisma/client';
+import { prisma } from '../db/client.js';
+import { canReadChat, communityJoinBlocker, membershipOf } from '../policies/community.policy.js';
+import { can, canManageMember } from '../policies/group.policy.js';
+import { ROOM_INCLUDE, toChatRoom } from '../utils/chat-room.js';
+import { decodeCursor, parseLimit, toPage } from '../utils/cursor.js';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+import { normalizeSearch, nameKey } from '../utils/slug.js';
+import type {
+  CreateCommunityDto,
+  ListCommunitiesQuery,
+  ListMembersQuery,
+  UpdateCommunityDto,
+  UpdateMemberDto,
+} from '../validations/community.validation.js';
+
+export interface Actor {
+  userId: string;
+  role: Role;
+}
+
+const NOT_FOUND = 'Không tìm thấy cộng đồng.';
+
+/** Khóa chống trùng: cùng loại + cùng trường + cùng tên = cùng slug → database từ chối (409). */
+function slugFor(c: { type: string; universityId?: string | null; name: string }): string {
+  return `${c.type}:${c.universityId ?? ''}:${nameKey(c.name)}`;
+}
+
+/** Những gì cần đọc kèm để dựng CommunityView cho người đang xem. */
+function viewInclude(viewerId: string | null) {
+  return {
+    university: true,
+    members: { where: { userId: viewerId ?? '' }, select: { status: true } },
+    _count: { select: { members: { where: { status: 'ACTIVE' } } } },
+  } satisfies Prisma.CommunityInclude;
+}
+
+type CommunityRow = Prisma.CommunityGetPayload<{ include: ReturnType<typeof viewInclude> }>;
+
+/** Đúng shape communitySchema của FE, thêm status để người tạo biết còn chờ duyệt. */
+function toView(row: CommunityRow, viewerUniversityId: string | null) {
+  const status = row.members[0]?.status ?? null;
+  return {
+    id: row.id,
+    name: row.name,
+    type: row.type,
+    visibility: row.visibility,
+    status: row.status,
+    university: row.university && { id: row.university.id, shortName: row.university.id.toUpperCase() },
+    subjectCode: row.subjectCode,
+    description: row.description,
+    memberCount: row._count.members,
+    membership: membershipOf(status),
+    canJoin: communityJoinBlocker(row, { universityId: viewerUniversityId, status }) === null,
+  };
+}
+
+async function universityOf(userId: string | null): Promise<string | null> {
+  if (!userId) return null;
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { universityId: true } });
+  return user?.universityId ?? null;
+}
+
+function findMember(communityId: string, userId: string) {
+  return prisma.communityMember.findUnique({ where: { communityId_userId: { communityId, userId } } });
+}
+
+/** Chỉ ACTIVE mới có vai trò; PENDING, BANNED và người ngoài đều là null. */
+async function roleIn(communityId: string, userId: string) {
+  const member = await findMember(communityId, userId);
+  return member?.status === 'ACTIVE' ? member.role : null;
+}
+
+/** Cộng đồng đã lưu trữ hoặc bị từ chối thì coi như không còn. */
+async function findOpen(id: string) {
+  const community = await prisma.community.findUnique({ where: { id } });
+  if (!community || community.status === 'ARCHIVED' || community.status === 'REJECTED') {
+    throw new NotFoundError(NOT_FOUND);
+  }
+  return community;
+}
+
+async function requireOwnerOrAdmin(communityId: string, actor: Actor) {
+  if (actor.role === 'ADMIN') return;
+  if (!can(await roleIn(communityId, actor.userId), 'group.update')) throw new ForbiddenError();
+}
+
+export class CommunityService {
+  /** Lọc từ khóa trong bộ nhớ cho đơn giản; có hàng nghìn cộng đồng thì thêm cột searchText. */
+  static async list(viewerId: string, query: ListCommunitiesQuery) {
+    const mine = { userId: viewerId, status: 'ACTIVE' as const };
+    const [rows, universityId] = await Promise.all([
+      prisma.community.findMany({
+        where: {
+          status: 'ACTIVE',
+          type: query.type,
+          members: query.scope === 'joined' ? { some: mine } : { none: mine },
+        },
+        include: viewInclude(viewerId),
+        orderBy: { name: 'asc' },
+      }),
+      universityOf(viewerId),
+    ]);
+    const keyword = normalizeSearch(query.q);
+    return rows
+      .filter((r) => normalizeSearch(`${r.name} ${r.subjectCode ?? ''} ${r.university?.name ?? ''}`).includes(keyword))
+      .slice(0, 100)
+      .map((r) => toView(r, universityId));
+  }
+
+  static async create(actor: Actor, dto: CreateCommunityDto) {
+    const needsApproval = dto.type === 'UNIVERSITY' && actor.role !== 'ADMIN';
+    const community = await prisma.community.create({
+      data: {
+        ...dto,
+        slug: slugFor(dto),
+        status: needsApproval ? 'PENDING_APPROVAL' : 'ACTIVE',
+        createdById: actor.userId,
+        members: { create: { userId: actor.userId, role: 'OWNER' } },
+        channels: { create: { name: 'general', isDefault: true, createdById: actor.userId } },
+      },
+    });
+    return CommunityService.getView(community.id, actor);
+  }
+
+  /** Chưa duyệt thì chỉ người tạo và Admin xem được; người khác nhận 404. */
+  static async getView(id: string, viewer: Actor | null) {
+    const viewerId = viewer?.userId ?? null;
+    const [row, universityId] = await Promise.all([
+      prisma.community.findUnique({ where: { id }, include: viewInclude(viewerId) }),
+      universityOf(viewerId),
+    ]);
+    const isInsider = row?.createdById === viewerId || viewer?.role === 'ADMIN';
+    if (!row || row.status === 'ARCHIVED' || (row.status !== 'ACTIVE' && !isInsider)) {
+      throw new NotFoundError(NOT_FOUND);
+    }
+    return toView(row, universityId);
+  }
+
+  static async update(id: string, actor: Actor, dto: UpdateCommunityDto) {
+    const community = await findOpen(id);
+    await requireOwnerOrAdmin(id, actor);
+    if (dto.visibility === 'SCHOOL_ONLY' && !community.universityId) {
+      throw new BadRequestError('Cộng đồng nội bộ trường cần gắn với một trường.', {
+        visibility: 'Cộng đồng này không gắn với trường nào.',
+      });
+    }
+    const slug = dto.name ? slugFor({ ...community, name: dto.name }) : undefined;
+    await prisma.community.update({ where: { id }, data: { ...dto, slug } });
+    return CommunityService.getView(id, actor);
+  }
+
+    /** Phòng chat của cộng đồng. getView lo phần 404 cho cộng đồng bị ẩn. */
+  static async getChatRoom(id: string, actor: Actor) {
+    const view = await CommunityService.getView(id, actor);
+    if (!canReadChat(view)) throw new ForbiddenError('Chỉ thành viên mới xem được nội dung cộng đồng này.');
+    const community = await prisma.community.findUniqueOrThrow({ where: { id }, include: ROOM_INCLUDE });
+    return toChatRoom({
+      id,
+      kind: 'COMMUNITY',
+      name: view.name,
+      badge: { text: view.subjectCode ?? 'Cộng đồng', tone: 'solid' },
+      subtitle: [view.university?.shortName, view.subjectCode].filter(Boolean).join(' • ') || 'Cộng đồng sở thích',
+      description: view.description,
+      channels: community.channels,
+      memberCount: view.memberCount,
+      members: community.members,
+    });
+  }
+
+  /** Không xóa cứng. Đổi slug để tên này dùng lại được. */
+  static async archive(id: string, actor: Actor) {
+    await findOpen(id);
+    await requireOwnerOrAdmin(id, actor);
+    await prisma.community.update({ where: { id }, data: { status: 'ARCHIVED', slug: `archived:${id}` } });
+  }
+
+  static async join(id: string, actor: Actor) {
+    const [community, member, universityId] = await Promise.all([
+      findOpen(id),
+      findMember(id, actor.userId),
+      universityOf(actor.userId),
+    ]);
+    if (community.status !== 'ACTIVE') throw new NotFoundError(NOT_FOUND);
+    if (member && member.status !== 'BANNED') throw new ConflictError('Bạn đã tham gia hoặc đang chờ duyệt.');
+
+    const blocker = communityJoinBlocker(community, { universityId, status: member?.status ?? null });
+    if (blocker === 'BANNED') throw new ForbiddenError('Bạn đã bị chặn khỏi cộng đồng này.');
+    if (blocker === 'OTHER_SCHOOL') throw new ForbiddenError('Cộng đồng này chỉ dành cho sinh viên của trường.');
+
+    const status = community.visibility === 'PRIVATE' ? 'PENDING' : 'ACTIVE';
+    await prisma.communityMember.create({ data: { communityId: id, userId: actor.userId, status } });
+    return CommunityService.getView(id, actor);
+  }
+
+  static async cancelJoinRequest(id: string, actor: Actor) {
+    await findOpen(id);
+    const { count } = await prisma.communityMember.deleteMany({
+      where: { communityId: id, userId: actor.userId, status: 'PENDING' },
+    });
+    if (count === 0) throw new BadRequestError('Bạn không có yêu cầu nào đang chờ duyệt.');
+    return CommunityService.getView(id, actor);
+  }
+
+  static async leave(id: string, actor: Actor) {
+    await findOpen(id);
+    const role = await roleIn(id, actor.userId);
+    if (!role) throw new BadRequestError('Bạn không phải thành viên của cộng đồng này.');
+    if (role === 'OWNER') throw new BadRequestError('Chủ cộng đồng không thể rời khỏi cộng đồng của mình.');
+    await prisma.communityMember.delete({ where: { communityId_userId: { communityId: id, userId: actor.userId } } });
+    return CommunityService.getView(id, actor);
+  }
+
+  static async listMembers(id: string, actor: Actor, query: ListMembersQuery) {
+    await findOpen(id);
+    const role = await roleIn(id, actor.userId);
+    const allowed = query.status === 'PENDING' ? can(role, 'member.approve') : role !== null;
+    if (!allowed && actor.role !== 'ADMIN') throw new ForbiddenError();
+
+    const limit = parseLimit(query.limit);
+    const cursor = decodeCursor(query.cursor);
+    const at = cursor && new Date(cursor.createdAt);
+    const rows = await prisma.communityMember.findMany({
+      where: {
+        communityId: id,
+        status: query.status,
+        ...(cursor && at ? { OR: [{ joinedAt: { lt: at } }, { joinedAt: at, userId: { lt: cursor.id } }] } : {}),
+      },
+      include: { user: { select: { fullName: true, profile: { select: { avatarUrl: true } } } } },
+      orderBy: [{ joinedAt: 'desc' }, { userId: 'desc' }],
+      take: limit + 1,
+    });
+    // toPage cần { id, createdAt }: ở bảng này đó là userId và joinedAt.
+    const page = toPage(rows.map((m) => ({ ...m, id: m.userId, createdAt: m.joinedAt })), limit);
+    return {
+      nextCursor: page.nextCursor,
+      items: page.items.map((m) => ({
+        id: m.userId,
+        fullName: m.user.fullName,
+        avatarUrl: m.user.profile?.avatarUrl ?? null,
+        role: m.role,
+        status: m.status,
+        joinedAt: m.joinedAt,
+      })),
+    };
+  }
+
+  /** { status: 'ACTIVE' } = duyệt người đang chờ · { role } = đổi vai trò (chỉ Owner). */
+  static async updateMember(id: string, targetId: string, actor: Actor, dto: UpdateMemberDto) {
+    await findOpen(id);
+    const role = await roleIn(id, actor.userId);
+    if (!role || !can(role, dto.role ? 'member.changeRole' : 'member.approve')) throw new ForbiddenError();
+
+    const target = await findMember(id, targetId);
+    const expected = dto.role ? 'ACTIVE' : 'PENDING';
+    if (!target || target.status !== expected) throw new NotFoundError('Không tìm thấy thành viên phù hợp.');
+    if (!canManageMember(role, target.role)) throw new ForbiddenError();
+
+    const updated = await prisma.communityMember.update({
+      where: { communityId_userId: { communityId: id, userId: targetId } },
+      data: dto.role ? { role: dto.role } : { status: 'ACTIVE', joinedAt: new Date() },
+    });
+    return { id: updated.userId, role: updated.role, status: updated.status };
+  }
+
+  /** Kick thành viên, hoặc từ chối người đang chờ. Không dùng để gỡ chặn (BANNED). */
+  static async kickMember(id: string, targetId: string, actor: Actor) {
+    await findOpen(id);
+    const role = await roleIn(id, actor.userId);
+    if (!role || !can(role, 'member.kick')) throw new ForbiddenError();
+
+    const target = await findMember(id, targetId);
+    if (!target || target.status === 'BANNED') throw new NotFoundError('Không tìm thấy thành viên phù hợp.');
+    if (!canManageMember(role, target.role)) throw new ForbiddenError();
+    await prisma.communityMember.delete({ where: { communityId_userId: { communityId: id, userId: targetId } } });
+  }
+}
