@@ -60,8 +60,9 @@ model Subject {
   credits      Int?
   createdAt    DateTime   @default(now()) @map("created_at")
 
-  majors   MajorSubject[]
-  learners UserSubject[]
+  majors      MajorSubject[]
+  learners    UserSubject[]
+  studyGroups StudyGroupDetail[]
 
   @@unique([universityId, nameKey])
   @@map("subjects")
@@ -122,6 +123,7 @@ model User {
   postLikes            PostLike[]
   comments             Comment[]         @relation("CommentAuthor")
   uploads              Upload[]          @relation("UploadOwner")
+  postMentions         PostMention[]
 
   @@index([universityId])
   @@map("users")
@@ -222,6 +224,18 @@ enum RecruitmentStatus {
   RECRUITING
   FULL
   CLOSED
+}
+
+enum SkillLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum Semester {
+  HK1
+  HK2
+  HE
 }
 
 enum LearningMode {
@@ -361,8 +375,9 @@ model Channel {
 
 model Recruitment {
   id         String            @id @default(uuid())
-  /// Nối @relation tới Post ở Task 4.0 khi model Post đã có trên dev.
+  /// Mỗi bài tuyển (FIND_TEAMMATE, FIND_STUDY_GROUP) có đúng một bản ghi tuyển (BR-F05-01).
   postId     String            @unique @map("post_id")
+  post       Post              @relation(fields: [postId], references: [id], onDelete: Cascade)
   ownerId    String            @map("owner_id")
   owner      User              @relation("RecruitmentOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   kind       RecruitmentKind
@@ -383,13 +398,13 @@ model Recruitment {
 }
 
 model ProjectRequirement {
-  recruitmentId String      @id @map("recruitment_id")
-  recruitment   Recruitment @relation(fields: [recruitmentId], references: [id], onDelete: Cascade)
-  projectName   String      @map("project_name")
-  techStack     String[]    @map("tech_stack")
+  recruitmentId String       @id @map("recruitment_id")
+  recruitment   Recruitment  @relation(fields: [recruitmentId], references: [id], onDelete: Cascade)
+  projectName   String       @map("project_name")
+  techStack     String[]     @map("tech_stack")
   /// [{ role: "Frontend", count: 1 }]
-  roles         Json        @default("[]")
-  level         String?
+  roles         Json         @default("[]")
+  levels        SkillLevel[] @default([])
   duration      String?
 
   @@map("project_requirements")
@@ -402,17 +417,19 @@ model StudyGroupDetail {
   university    University?  @relation(fields: [universityId], references: [id], onDelete: SetNull)
   majorId       String?      @map("major_id")
   major         Major?       @relation(fields: [majorId], references: [id], onDelete: SetNull)
-  /// Chưa có bảng Subject (chưa ai nhận) nên tạm lưu text.
-  subject       String
+  subjectId     String       @map("subject_id")
+  subject       Subject      @relation(fields: [subjectId], references: [id])
   academicYear  String       @map("academic_year")
-  semester      String
+  semester      Semester
+  /// Nhóm theo một lớp cụ thể: bắt buộc giảng viên và mã lớp (BR-F05-10).
+  classBased    Boolean      @default(true) @map("class_based")
   teacher       String?
   classCode     String?      @map("class_code")
   goal          String?
   schedule      String?
   learningMode  LearningMode @default(ONLINE) @map("learning_mode")
 
-  @@index([subject, academicYear, semester])
+  @@index([subjectId, academicYear, semester])
   @@index([universityId])
   @@map("study_group_details")
 }
@@ -489,6 +506,21 @@ enum AttachmentKind {
   FILE
 }
 
+/// Người được gắn thẻ (@tên) trong bài viết. F11 dùng để gửi thông báo.
+model PostMention {
+  postId    String   @map("post_id")
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Thứ tự gắn thẻ trong bài.
+  position  Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([postId, userId])
+  @@index([userId])
+  @@map("post_mentions")
+}
+
 model Post {
   id          String     @id @default(uuid())
   authorId    String     @map("author_id")
@@ -511,6 +543,9 @@ model Post {
   likes       PostLike[]
   comments    Comment[]
   attachments Upload[]
+  recruitment Recruitment?
+  seeking     ProjectSeeking?
+  mentions    PostMention[]
 
   @@index([createdAt, id])
   @@index([authorId])
@@ -572,4 +607,16 @@ model Upload {
   @@index([ownerId])
   @@index([postId])
   @@map("uploads")
+}
+
+/// Bài FIND_PROJECT: người tìm project giới thiệu kỹ năng (F05 mục 5.3). Không phải bài tuyển.
+model ProjectSeeking {
+  postId        String  @id @map("post_id")
+  post          Post    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  /// [{ name: "React", level: "INTERMEDIATE" }]
+  skills        Json    @default("[]")
+  desiredRole   String  @map("desired_role")
+  availableTime String? @map("available_time")
+
+  @@map("project_seekings")
 }

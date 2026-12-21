@@ -98,6 +98,41 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /users/search:
+    get:
+      tags: [F04]
+      summary: Gợi ý người để gắn thẻ (@tên) trong bài viết
+      description: |
+        Mọi user đã đăng nhập đều gọi được. Chỉ trả thông tin công khai (không có email).
+        Bỏ chính mình và tài khoản bị khóa; người cùng trường xếp trước. `q` rỗng trả mảng rỗng.
+      operationId: searchUsersForMention
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Một phần họ tên, không phân biệt hoa thường
+          schema:
+            type: string
+            maxLength: 50
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10
+            default: 8
+      responses:
+        '200':
+          description: Danh sách gợi ý
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
   /posts:
     get:
       tags: [F04]
@@ -122,7 +157,7 @@ paths:
         - name: subjectId
           in: query
           required: false
-          description: Bài nhóm học của môn này (F05, chưa hỗ trợ)
+          description: Chỉ lấy bài nhóm học của môn này (F05)
           schema:
             type: string
         - name: subject
@@ -1269,6 +1304,13 @@ components:
           items:
             type: string
             format: uuid
+        mentionIds:
+          type: array
+          maxItems: 20
+          description: Người được gắn thẻ (@tên), theo thứ tự xuất hiện. Phải tồn tại và đang hoạt động; trùng hoặc là chính tác giả thì bỏ qua (BR-F04-16)
+          items:
+            type: string
+            format: uuid
         communityId:
           type: [string, 'null']
           format: uuid
@@ -1421,6 +1463,13 @@ components:
           items:
             type: string
             format: uuid
+        mentionIds:
+          type: array
+          maxItems: 20
+          description: Người được gắn thẻ (@tên), danh sách đầy đủ sau khi sửa (thay thế danh sách cũ). Phải tồn tại và đang hoạt động; trùng hoặc là chính tác giả thì bỏ qua (BR-F04-16)
+          items:
+            type: string
+            format: uuid
 
     AttachmentKind:
       type: string
@@ -1451,7 +1500,7 @@ components:
 
     Post:
       type: object
-      required: [id, type, title, content, tags, attachments, author, communityId, likeCount, commentCount, likedByMe, isEdited, createdAt, updatedAt, recruitment, seeking]
+      required: [id, type, title, content, tags, attachments, author, communityId, likeCount, commentCount, likedByMe, isEdited, createdAt, updatedAt, recruitment, seeking, mentions]
       properties:
         id:
           type: string
@@ -1500,6 +1549,18 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ProjectSeeking'
             - type: 'null'
+        mentions:
+          type: array
+          description: Người được gắn thẻ, theo thứ tự. FE biến "@Tên" trong nội dung thành liên kết
+          items:
+            type: object
+            required: [id, fullName]
+            properties:
+              id:
+                type: string
+                format: uuid
+              fullName:
+                type: string
 
     PostPage:
       type: object

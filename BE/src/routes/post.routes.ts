@@ -9,6 +9,7 @@ import {
   updateCommentSchema,
   updatePostSchema,
 } from '../validations/post.validation.js';
+import { updateRecruitmentSchema } from '../validations/recruitment.validation.js';
 
 export const postRouter = Router();
 
@@ -18,6 +19,15 @@ postRouter.get('/posts/:postId', authenticate, PostController.get);
 postRouter.patch('/posts/:postId', authenticate, validateBody(updatePostSchema), PostController.update);
 postRouter.delete('/posts/:postId', authenticate, PostController.remove);
 postRouter.post('/posts/:postId/like', authenticate, PostController.toggleLike);
+
+postRouter.patch(
+  '/posts/:postId/recruitment',
+  authenticate,
+  validateBody(updateRecruitmentSchema),
+  PostController.updateRecruitment,
+);
+postRouter.post('/posts/:postId/recruitment/close', authenticate, PostController.closeRecruitment);
+postRouter.post('/posts/:postId/recruitment/reopen', authenticate, PostController.reopenRecruitment);
 
 postRouter.get('/posts/:postId/comments', authenticate, PostController.listComments);
 postRouter.post('/posts/:postId/comments', authenticate, validateBody(createCommentSchema), PostController.createComment);

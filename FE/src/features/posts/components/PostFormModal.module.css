@@ -197,6 +197,10 @@
   outline-offset: 1px;
 }
 
+.contentWrap {
+  position: relative;
+}
+
 .tags {
   display: flex;
   flex-wrap: wrap;
@@ -351,13 +355,150 @@
 
 .input {
   width: 100%;
-  padding: 7px 13px 7px 33px;
+  padding: 7px 13px;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-sm);
   background: var(--ui-card);
   font-size: 13px;
   line-height: 20px;
   color: var(--ui-text);
+}
+
+.inputWrap .input {
+  padding-left: 33px;
+}
+
+.input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.chipBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-card);
+}
+
+.chipBox .tag {
+  background: var(--ui-chip, var(--ui-bg-lowest));
+}
+
+.chipInput {
+  flex: 1;
+  min-width: 140px;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ui-text);
+}
+
+.chipInput:focus-visible {
+  outline: none;
+}
+
+.chipBox:focus-within {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 32px;
+  align-items: center;
+  gap: 6px;
+}
+
+.count {
+  width: 72px;
+}
+
+.level {
+  width: 140px;
+}
+
+.rowRemove {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-card);
+  font-size: 16px;
+  color: var(--ui-text-2);
+  cursor: pointer;
+}
+
+.rowRemove:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.rowError {
+  grid-column: 1 / -1;
+}
+
+.addRow {
+  align-self: flex-start;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ui-accent);
+  cursor: pointer;
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 6px 0;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--ui-text-2);
+  cursor: pointer;
+}
+
+.rowRemove:focus-visible,
+.addRow:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
+@media (max-width: 560px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .level {
+    width: 110px;
+  }
 }
 
 .input[readonly] {

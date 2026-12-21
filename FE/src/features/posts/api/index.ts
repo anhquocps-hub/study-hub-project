@@ -14,10 +14,8 @@ export const postsApi = useMock ? mockPostsApi : realPostsApi;
 export const commentsApi = useMock ? mockCommentsApi : realCommentsApi;
 export const uploadsApi = useMock ? mockUploadsApi : realUploadsApi;
 
-/** BE thật mới nhận bài thường và câu hỏi; bài tuyển (FIND_*) có ở F05. Mock giữ đủ 5 loại. */
-export const SUPPORTED_POST_TYPES: readonly PostType[] = useMock
-  ? postTypeSchema.options
-  : ['GENERAL', 'QUESTION'];
+/** Từ F05 cả BE thật và mock đều nhận đủ 5 loại bài. */
+export const SUPPORTED_POST_TYPES: readonly PostType[] = postTypeSchema.options;
 
 export type { PostQuery } from './posts-api';
 export type { CommentQuery } from './comments-api';

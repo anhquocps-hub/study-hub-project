@@ -8,6 +8,7 @@ import type { Page } from '../../../shared/lib/pagination';
 import { mockDb } from '../../../test/mock-db';
 import type { Comment } from '../model/comment-schemas';
 import type { Post } from '../model/post-schemas';
+import type { Recruitment } from '../model/recruitment-schemas';
 
 const POSTS_KEY = 'unispace-mock-posts';
 const COMMENTS_KEY = 'unispace-mock-comments';
@@ -20,9 +21,18 @@ const MAI = { id: 'u-mai', fullName: 'Phạm Ngọc Mai', avatarUrl: null };
 
 type SeedPost = Omit<
   Post,
-  'commentCount' | 'likedByMe' | 'updatedAt' | 'studyGroup' | 'seeking' | 'recruitment' | 'course' | 'attachments' | 'communityId' | 'isEdited'
+  'commentCount' | 'likedByMe' | 'updatedAt' | 'seeking' | 'recruitment' | 'attachments' | 'communityId' | 'isEdited' | 'mentions'
 > &
-  Partial<Pick<Post, 'studyGroup' | 'seeking' | 'recruitment' | 'course'>>;
+  Partial<Pick<Post, 'seeking' | 'recruitment'>>;
+
+/** Phần "người đang xem" của bản ghi tuyển: dữ liệu mẫu tính lại theo phiên ở posts-api.mock. */
+const NO_VIEWER: Recruitment['viewer'] = {
+  isOwner: false,
+  isMember: false,
+  joinRequestStatus: null,
+  invitationId: null,
+  invitationStatus: null,
+};
 
 const SEED_POSTS: SeedPost[] = [
   {
@@ -33,15 +43,25 @@ const SEED_POSTS: SeedPost[] = [
     content:
       'Nhóm mình đã hoàn thiện spec dự án và wireframe luồng core (ghi chép thu chi, phân tích biểu đồ tháng, cảnh báo vượt ngân sách qua Zalo/Telegram bot). Cần tìm thêm 2 bạn cùng chí hướng cày đồ án để đạt target điểm A+ và chuẩn bị build profile portfolio.',
     tags: ['ReactJS', '.NET8', 'PostgreSQL', 'Figma', 'CleanArchitecture'],
-    course: { subject: 'Đồ án Chuyên ngành 2', classCode: 'SE402.N02', semester: 'Học kỳ 1 / 2026-2027', lecturer: null },
     recruitment: {
-      courseLabel: 'Đồ án Chuyên ngành 2 (Học kỳ 1 / 2026-2027)',
-      techStack: 'React, Vite, .NET 8 WebAPI, PostgreSQL',
-      roles: '01 Backend (.NET) • 01 UI Designer (Figma)',
-      level: 'Beginner / Intermediate (Chăm chỉ, chịu code)',
-      timeline: '2 tháng (Sprint 2 tuần/lần • Demo giữa kỳ)',
-      slotsFilled: 2,
-      slotsTotal: 4,
+      id: 'r-expense-tracker',
+      kind: 'PROJECT',
+      status: 'RECRUITING',
+      maxMembers: 3,
+      acceptedCount: 1,
+      project: {
+        projectName: 'Expense Tracker',
+        techStack: ['React', 'Vite', '.NET 8 WebAPI', 'PostgreSQL'],
+        roles: [
+          { role: 'Backend (.NET)', count: 2 },
+          { role: 'UI Designer (Figma)', count: 1 },
+        ],
+        levels: ['BEGINNER', 'INTERMEDIATE'],
+        duration: '2 tháng',
+      },
+      studyGroup: null,
+      spaceId: null,
+      viewer: NO_VIEWER,
     },
     likeCount: 14,
     createdAt: hoursAgo(2),
@@ -54,10 +74,32 @@ const SEED_POSTS: SeedPost[] = [
     content:
       'Chào mọi người, đợt thi giữa kỳ sắp tới thầy A báo sẽ có bài tập chuẩn hóa dạng 3NF và BCNF khá gắt, kèm viết câu truy vấn SQL lồng phức tạp. Mình lập nhóm nhỏ 5 người để cùng giải ngân hàng đề thi 3 năm gần nhất của trường và dò đáp án chéo.',
     tags: [],
-    course: { subject: 'Cơ sở dữ liệu', classCode: 'DB01', semester: null, lecturer: 'TS. Nguyễn Văn A' },
-    studyGroup: {
-      schedule: 'Tối T3 & T5 (20:00 - Online)',
-      goal: 'Ôn tập đề thi giữa kỳ, giải trọn bộ bài tập SQL, cày điểm A môn học.',
+    recruitment: {
+      id: 'r-on-thi-csdl',
+      kind: 'STUDY_GROUP',
+      status: 'RECRUITING',
+      maxMembers: 4,
+      acceptedCount: 2,
+      project: null,
+      studyGroup: {
+        universityId: 'hcmute',
+        universityName: 'ĐH Sư phạm Kỹ thuật TP.HCM (HCMUTE)',
+        majorId: 'se',
+        majorName: 'Kỹ thuật phần mềm',
+        subjectId: 'sub-csdl',
+        subjectName: 'Cơ sở dữ liệu',
+        academicYear: '2026-2027',
+        semester: 'HK1',
+        classBased: true,
+        teacher: 'TS. Nguyễn Văn A',
+        classCode: 'DB01',
+        goal: 'Ôn tập đề thi giữa kỳ, giải trọn bộ bài tập SQL.',
+        schedule: 'T3 / T5 — 20:00',
+        learningMode: 'ONLINE',
+        maxMembers: 4,
+      },
+      spaceId: null,
+      viewer: NO_VIEWER,
     },
     likeCount: 9,
     createdAt: hoursAgo(4),
@@ -70,7 +112,11 @@ const SEED_POSTS: SeedPost[] = [
     content:
       'Mình vừa học xong React và Tailwind CSS, đã nắm vững luồng State Management cơ bản (Redux Toolkit, Zustand). Mình đang có 15 giờ rảnh rỗi mỗi tuần, mong muốn join nhóm làm đồ án môn học hoặc web mini-project nghiêm túc để rèn tay nghề và luyện cách merge code Git qua GitHub.',
     tags: [],
-    seeking: { skills: ['React.js (Component, Hooks)', 'Tailwind CSS', 'TypeScript (Cơ bản)'], availability: 'Rảnh 15h/tuần' },
+    seeking: {
+      skills: [{ name: 'React', level: 'INTERMEDIATE' }, { name: 'Tailwind CSS', level: 'INTERMEDIATE' }, { name: 'TypeScript', level: 'BEGINNER' }],
+      desiredRole: 'Frontend',
+      availableTime: '15 giờ/tuần',
+    },
     likeCount: 6,
     createdAt: hoursAgo(6),
   },
@@ -138,10 +184,9 @@ function buildSeed(): { posts: Post[]; comments: Comment[] } {
     comment.replyCount = comments.filter((item) => item.parentId === comment.id).length;
   }
   const posts = SEED_POSTS.map<Post>((seed) => ({
-    course: null,
     recruitment: null,
-    studyGroup: null,
     seeking: null,
+    mentions: [],
     attachments: [],
     communityId: null,
     isEdited: false,

@@ -46,11 +46,8 @@ describe('usePosts', () => {
         type: 'GENERAL',
         content: 'Bài viết về chủ đề khác hoàn toàn',
         tags: [],
-        subject: '',
-        classCode: '',
-        semester: null,
-        lecturer: null,
         attachmentIds: [],
+        mentionIds: [],
       }),
     );
 

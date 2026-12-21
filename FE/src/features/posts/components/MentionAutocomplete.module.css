@@ -1,0 +1,66 @@
+.menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  z-index: 10;
+  max-width: 360px;
+  margin: 4px 0 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-card);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--ui-radius-sm);
+  cursor: pointer;
+}
+
+.active {
+  background: color-mix(in srgb, var(--ui-accent) 15%, transparent);
+}
+
+.avatar {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
+}
+
+.name {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ui-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.meta {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ui-text-3);
+}
+
+.mention {
+  font-weight: 600;
+  color: var(--ui-accent);
+  text-decoration: none;
+}
+
+.mention:hover {
+  text-decoration: underline;
+}
+
+.mention:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+  border-radius: 2px;
+}

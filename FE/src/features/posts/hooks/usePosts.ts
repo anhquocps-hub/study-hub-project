@@ -3,6 +3,7 @@ import { getErrorMessage } from '../../../services/http-client';
 import { useAsyncData } from '../../../shared/hooks/use-async-data';
 import { mergeById } from '../../../shared/lib/pagination';
 import { postsApi } from '../api';
+import type { RecruitmentAction } from '../components/PostCard';
 import type { Post, PostInput } from '../model/post-schemas';
 
 /** Số bài mỗi lần tải trên bảng tin. */
@@ -85,6 +86,12 @@ export function usePosts(subject: string) {
     replace(await postsApi.toggleLike(postId));
   }, [replace]);
 
+  /** Chủ bài ngừng tuyển / mở lại tuyển: chỉ thay phần recruitment của bài. */
+  const setRecruitmentStatus = useCallback(async (postId: string, action: RecruitmentAction) => {
+    const recruitment = await (action === 'close' ? postsApi.closeRecruitment(postId) : postsApi.reopenRecruitment(postId));
+    setPosts((list) => list.map((post) => (post.id === postId ? { ...post, recruitment } : post)));
+  }, []);
+
   /** Bình luận được thêm/xóa trong CommentSection: cập nhật số đếm trên thẻ bài. */
   const adjustCommentCount = useCallback((postId: string, delta: number) => {
     setPosts((list) =>
@@ -104,6 +111,7 @@ export function usePosts(subject: string) {
     update,
     remove,
     toggleLike,
+    setRecruitmentStatus,
     adjustCommentCount,
   };
 }

@@ -79,6 +79,10 @@ FE đã có giao diện và mock cho phần này (`FE/src/features/posts`). Spec
   |---|---|---|
   | `COMMENT_CREATED` | tác giả bài | không gửi nếu tự bình luận bài mình |
   | `REPLY_CREATED` | tác giả bình luận gốc | không gửi nếu tự trả lời mình |
+- **BR-F04-16:** Gắn thẻ bạn bè trong bài viết:
+  - Gõ `@` trong ô nội dung → gợi ý người theo tên (`GET /users/search`): chỉ thông tin công khai, không có chính mình và tài khoản bị khóa, người cùng trường xếp trước.
+  - Bài lưu danh sách người được gắn thẻ (`mentionIds`, tối đa 20). Khi gửi, FE chỉ giữ người mà "@Tên" còn trong nội dung.
+  - Thẻ bài hiện "@Tên" thành liên kết tới trang cá nhân. Thông báo cho người được gắn thẻ thuộc F11.
 
 ## 5. Dữ liệu
 
@@ -178,14 +182,15 @@ Không còn câu hỏi mở. Các quyết định đã chốt:
 
 Đã làm: mọi endpoint ở mục 8, bảng tin theo BR-F04-09/10, xóa mềm, giữ chỗ bình luận đã xóa, upload ảnh / file và hiển thị trên FE. Test API: `BE/src/test/api/post.api.test.ts` phủ AC-F04-01 → 08, 10, 12, 13, 15 → 20.
 
+Tuần 3 (F05) đã xong tạo bài `FIND_*` và BR-F04-09 điều kiện 3 (so theo `subjectId` của bài nhóm học).
+
 Còn lại, có chủ đích:
 
 | Mục | Lý do / khi nào làm |
 |---|---|
-| Tạo bài `FIND_*` | BE trả 400 cho tới F05 (tuần 3); FE chế độ BE thật chỉ cho chọn "Bài viết thường" và "Đặt câu hỏi" |
-| BR-F04-09 điều kiện 3 (bài nhóm học của môn đang học) | Chưa có bài nhóm học (F05). Tạm thời: mã môn đang học được so như một interest với tag của bài |
 | AC-F04-09 (xóa bài tuyển vẫn giữ Space) | Cần F05 + F07 |
 | Xóa file upload chưa gắn sau 24 giờ | Chưa có job dọn dẹp; file mồ côi chỉ tốn đĩa, không lộ ra ngoài |
+| Thông báo khi được gắn thẻ (BR-F04-16) | Thuộc F11; dữ liệu đã có ở bảng `post_mentions` |
 | BR-F04-15 (sự kiện cho F11) | F11 chưa làm; đã đánh dấu chỗ phát sự kiện trong `comment.service.ts` |
 | Thanh tiến độ upload | FE hiện "Đang tải…" cho từng file, chưa có phần trăm |
 
@@ -195,3 +200,4 @@ Còn lại, có chủ đích:
 |---|---|---|
 | 21/12/2026 | Tạo bản nháp từ PRD v1.0 và FE `features/posts` hiện có | Trưởng nhóm |
 | 21/12/2026 | BR-F04-12: bình luận gốc mới nhất trước (giữ hành vi FE). Thêm mục 11 trạng thái triển khai | Trưởng nhóm |
+| 21/12/2026 | Thêm BR-F04-16 gắn thẻ bạn bè (@tên) và nút chèn emoji trong form bài viết | Trưởng nhóm |

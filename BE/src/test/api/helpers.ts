@@ -25,7 +25,7 @@ export async function send(method: string, path: string, body?: object, cookie =
 async function signUp(name: string, universityId: string) {
   const email = `${name}-${RUN}-${userIds.length}@example.com`;
   const res = await send('POST', '/auth/register', {
-    fullName: `Test ${name}`, email, password: 'demo1234', universityId, acceptTerms: true,
+    fullName: `Test ${name} ${RUN}`, email, password: 'demo1234', universityId, acceptTerms: true,
   });
   assert.equal(res.status, 201, res.text);
   userIds.push(res.json.id);
@@ -58,7 +58,10 @@ export async function newCommunity(name: string, extra: object = {}) {
 after(async () => {
   const uploads = await prisma.upload.findMany({ where: { ownerId: { in: userIds } }, select: { storedName: true } });
   await Promise.all(uploads.map((u) => unlink(path.join(UPLOAD_DIR, u.storedName)).catch(() => undefined)));
+  await prisma.space.deleteMany({ where: { ownerId: { in: userIds } } });
   await prisma.community.deleteMany({ where: { createdById: { in: userIds } } });
   await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+  // Môn tạo mới trong test (BR-F05-11) có RUN trong tên
+  await prisma.subject.deleteMany({ where: { name: { contains: String(RUN) } } });
   await prisma.$disconnect();
 });

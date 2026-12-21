@@ -1,10 +1,15 @@
 import { NextFunction, Request, Response } from 'express';
 import { CommentService } from '../services/comment.service.js';
-import { PostService } from '../services/post.service.js';
+import { findVisiblePost, loadViewer, PostService } from '../services/post.service.js';
+import { RecruitmentService } from '../services/recruitment.service.js';
 import { toUploadError, uploadSingle, UploadService } from '../services/upload.service.js';
 import { getParamId } from '../utils/params.js';
 import { listCommentsQuery, listPostsQuery } from '../validations/post.validation.js';
 import { requireUser } from './community.controller.js';
+
+/** Bài phải còn và người gọi được xem; không thì 404 (BR-F04-06). */
+const canSee = (actor: ReturnType<typeof requireUser>) => async (postId: string) =>
+  findVisiblePost(postId, await loadViewer(actor));
 
 type Handler = (req: Request, res: Response) => Promise<void>;
 
@@ -30,6 +35,21 @@ export const PostController = {
   }),
   toggleLike: handle(async (req, res) => {
     res.status(200).json(await PostService.toggleLike(getParamId(req.params.postId), requireUser(req)));
+  }),
+
+  updateRecruitment: handle(async (req, res) => {
+    const actor = requireUser(req);
+    const postId = getParamId(req.params.postId);
+    await RecruitmentService.update(postId, actor, req.body, canSee(actor));
+    res.status(200).json(await PostService.get(postId, actor));
+  }),
+  closeRecruitment: handle(async (req, res) => {
+    const actor = requireUser(req);
+    res.status(200).json(await RecruitmentService.close(getParamId(req.params.postId), actor, canSee(actor)));
+  }),
+  reopenRecruitment: handle(async (req, res) => {
+    const actor = requireUser(req);
+    res.status(200).json(await RecruitmentService.reopen(getParamId(req.params.postId), actor, canSee(actor)));
   }),
 
   listComments: handle(async (req, res) => {

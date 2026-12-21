@@ -24,6 +24,16 @@ export class UserController {
     }
   }
 
+  static async searchUsers(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const q = typeof req.query.q === 'string' ? req.query.q : '';
+      const limit = req.query.limit ? Number(req.query.limit) : 8;
+      res.status(200).json(await UserService.searchForMention(req.user!.userId, q, limit));
+    } catch (error) {
+      next(error);
+    }
+  }
+
   static async getUserById(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const id = getParamId(req.params.id);

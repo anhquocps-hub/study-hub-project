@@ -140,6 +140,7 @@ export function FeedPage() {
               onEdit={(item) => setEditing(item.id)}
               onDelete={(item) => remove(item.id)}
               onToggleLike={(item) => toggleLike(item.id)}
+              onRecruitmentAction={(item, action) => feed.setRecruitmentStatus(item.id, action)}
               onCommentCountChange={(item, delta) => feed.adjustCommentCount(item.id, delta)}
             />
           ))}
