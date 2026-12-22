@@ -240,7 +240,7 @@ export class JoinRequestService {
           data: { recruitmentId: r.id, userId: actor.userId, message },
           include: requestInclude,
         });
-    publishEvent({ type: 'JOIN_REQUEST_CREATED', to: r.ownerId, joinRequestId: row.id, postId });
+    publishEvent({ type: 'JOIN_REQUEST_CREATED', to: r.ownerId, actorId: actor.userId, recruitmentId: r.id, joinRequestId: row.id });
     return toRequestView(row);
   }
 
@@ -314,7 +314,13 @@ export class JoinRequestService {
       });
       return added;
     });
-    publishEvent({ type: 'JOIN_REQUEST_ACCEPTED', to: request.userId, joinRequestId: request.id, spaceId: result.spaceId });
+    publishEvent({
+      type: 'JOIN_REQUEST_ACCEPTED',
+      to: request.userId,
+      actorId: actor.userId,
+      recruitmentId: request.recruitmentId,
+      spaceId: result.spaceId,
+    });
     const joinRequest = await prisma.joinRequest.findUniqueOrThrow({ where: { id: request.id }, include: requestInclude });
     return {
       spaceId: result.spaceId,
@@ -331,7 +337,7 @@ export class JoinRequestService {
       data: { status: 'REJECTED', decidedAt: new Date(), decidedById: actor.userId },
       include: requestInclude,
     });
-    publishEvent({ type: 'JOIN_REQUEST_REJECTED', to: request.userId, joinRequestId: request.id });
+    publishEvent({ type: 'JOIN_REQUEST_REJECTED', to: request.userId, actorId: actor.userId, recruitmentId: request.recruitmentId });
     return toRequestView(row);
   }
 }
@@ -372,7 +378,7 @@ export class InvitationService {
           data: { ...data, recruitmentId: r.id, inviteeId: dto.inviteeId },
           include: invitationInclude,
         });
-    publishEvent({ type: 'INVITATION_CREATED', to: dto.inviteeId, invitationId: row.id, postId });
+    publishEvent({ type: 'INVITATION_CREATED', to: dto.inviteeId, actorId: actor.userId, recruitmentId: r.id, invitationId: row.id });
     return toInvitationView(row);
   }
 
@@ -422,7 +428,13 @@ export class InvitationService {
       });
       return added;
     });
-    publishEvent({ type: 'INVITATION_ACCEPTED', to: invitation.recruitment.ownerId, invitationId: invitation.id, spaceId: result.spaceId });
+    publishEvent({
+      type: 'INVITATION_ACCEPTED',
+      to: invitation.recruitment.ownerId,
+      actorId: actor.userId,
+      recruitmentId: invitation.recruitmentId,
+      spaceId: result.spaceId,
+    });
     const row = await prisma.invitation.findUniqueOrThrow({ where: { id: invitation.id }, include: invitationInclude });
     return {
       spaceId: result.spaceId,

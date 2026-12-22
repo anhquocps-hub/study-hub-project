@@ -11,3 +11,4 @@ export { useViewer } from './hooks/useViewer';
 export { useAttachmentUploads, type UploadItem, type UploadLimits } from './hooks/useAttachmentUploads';
 export type { Post, PostInput } from './model/post-schemas';
 export type { Comment } from './model/comment-schemas';
+export { timeAgo } from './utils/time-ago';

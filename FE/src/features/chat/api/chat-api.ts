@@ -69,6 +69,11 @@ interface Subscriber {
 const subscribers = new Map<string, Set<Subscriber>>();
 let socket: Socket | null = null;
 let hasConnected = false;
+/** Người dùng mà kết nối hiện tại thuộc về; socket xác thực bằng cookie lúc bắt tay. */
+let socketUserId: string | null = null;
+let windowHooked = false;
+/** Sự kiện gửi riêng cho người dùng (F11...), gắn lại khi tạo socket mới. */
+const userListeners = new Map<string, Set<(payload: unknown) => void>>();
 
 const EVENT_TYPES = ['MESSAGE_CREATED', 'MESSAGE_UPDATED', 'MESSAGE_DELETED', 'CHANNEL_ACCESS_REVOKED'] as const;
 
@@ -116,11 +121,16 @@ function ensureSocket(): Socket {
 
   // Trình duyệt báo mất mạng ngay, không đợi socket hết hạn ping (~45 giây).
   // Có mạng lại thì kết nối lại ngay; 'connect' sẽ tham gia lại kênh và lấy tin bị lỡ.
-  window.addEventListener('offline', () => broadcastStatus('reconnecting'));
-  window.addEventListener('online', () => {
-    socket?.disconnect();
-    socket?.connect();
-  });
+  if (!windowHooked) {
+    windowHooked = true;
+    window.addEventListener('offline', () => broadcastStatus('reconnecting'));
+    window.addEventListener('online', () => {
+      socket?.disconnect();
+      socket?.connect();
+    });
+  }
+
+  userListeners.forEach((set, type) => set.forEach((handler) => socket?.on(type, handler)));
 
   for (const type of EVENT_TYPES) {
     socket.on(type, (payload: Record<string, unknown>) => {
@@ -153,4 +163,34 @@ export function subscribe(
       s.emit('channel:leave', { channelId });
     }
   };
+}
+
+/** Nghe một sự kiện gửi riêng cho người dùng đang đăng nhập (ví dụ NOTIFICATION_CREATED, hay 'connect'). Trả về hàm hủy. */
+export function onUserEvent(type: string, handler: (payload: unknown) => void): () => void {
+  const set = userListeners.get(type) ?? new Set();
+  set.add(handler);
+  userListeners.set(type, set);
+  ensureSocket().on(type, handler);
+  return () => {
+    set.delete(handler);
+    socket?.off(type, handler);
+  };
+}
+
+/**
+ * Báo người dùng hiện tại. Đổi người (đăng xuất, đăng nhập tài khoản khác trong cùng tab) thì đóng kết nối cũ:
+ * socket mang danh tính lúc bắt tay, giữ lại sẽ nhận nhầm tin và thông báo của người trước.
+ */
+export function setRealtimeUser(userId: string | null) {
+  if (userId === socketUserId) return;
+  const previous = socketUserId;
+  socketUserId = userId;
+  // Lần đầu biết người dùng: socket (nếu có) vừa được tạo bằng chính phiên này, không cần nối lại.
+  if (!socket || (previous === null && userId !== null)) return;
+  socket.removeAllListeners();
+  socket.disconnect();
+  socket = null;
+  hasConnected = false;
+  // Người dùng mới vẫn đang mở kênh / chuông (component chưa gỡ): kết nối lại bằng phiên mới.
+  if (userId && (subscribers.size > 0 || userListeners.size > 0)) ensureSocket();
 }

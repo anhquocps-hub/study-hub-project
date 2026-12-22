@@ -108,3 +108,8 @@ export function revokeChannels(userId: string | null, channelIds: string[], reas
     io.in(rooms).socketsLeave(rooms);
   }
 }
+
+/** Gửi một sự kiện tới mọi tab đang mở của một người dùng (F11). */
+export function emitToUser(userId: string, type: string, payload: object) {
+  io?.to(userRoom(userId)).emit(type, payload);
+}

@@ -14,7 +14,7 @@
 | Nhóm | Tính năng |
 |---|---|
 | **Giữ** | Auth (F01), hồ sơ và dữ liệu học thuật (F02), community (F03), bài viết + bình luận + like + upload (F04), bài tuyển (F05), tìm kiếm (F06), xin vào nhóm + tự tạo Space (F07), Space + kênh + thành viên (F08), chat realtime (F09) |
-| **Nếu còn thời gian** | Thông báo (F11), chỉ loại "có người xin vào nhóm" |
+| **Nếu còn thời gian** | Thông báo (F11): đã làm ở tuần 7, gồm 5 loại sự kiện của F07 |
 | **Cắt** | Nhắn tin 1-1 (F10), báo cáo vi phạm và thống kê admin (F12, giữ phần quản lý user đã có), online / đang nhập (F13), chia sẻ bài |
 
 ## Lộ trình 7 tuần
@@ -43,4 +43,4 @@ Cắt theo thứ tự: tuần 7 (E2E) → tìm không dấu (giữ tìm có dấ
 | 4 | Xong 21/12 | #29 |
 | 5 | Xong 21/12 | #31 |
 | 6 | Xong 21/12 | #33 |
-| 7 | Chưa bắt đầu | |
+| 7 | Xong 22/12, chờ PR | |

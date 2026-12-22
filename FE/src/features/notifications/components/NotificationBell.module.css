@@ -1,0 +1,140 @@
+.wrap {
+  position: relative;
+}
+
+.badge {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #e11d48;
+  box-shadow: 0 0 0 2px var(--ui-bg);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  color: #fff;
+  text-align: center;
+}
+
+.panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(480px, calc(100vh - 96px));
+  border: 1px solid var(--ui-border-soft);
+  border-radius: 12px;
+  background: var(--ui-card);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+  overflow: hidden;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ui-border-soft);
+}
+
+.title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ui-text);
+}
+
+.linkBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-accent);
+  cursor: pointer;
+}
+
+.empty {
+  margin: 0;
+  padding: 24px 16px;
+  font-size: 13px;
+  color: var(--ui-text-3);
+  text-align: center;
+}
+
+.list {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 16px;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--ui-text-2);
+  cursor: pointer;
+}
+
+.item:hover,
+.item:focus-visible {
+  background: var(--ui-chip);
+  outline: none;
+}
+
+.unread {
+  background: var(--ui-accent-dim);
+}
+
+.avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.text {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.text strong {
+  font-weight: 600;
+  color: var(--ui-text);
+}
+
+.time {
+  font-size: 11px;
+  color: var(--ui-text-3);
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+}

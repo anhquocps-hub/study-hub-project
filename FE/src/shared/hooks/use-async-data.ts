@@ -26,7 +26,11 @@ export function useAsyncData<T>(key: string, load: (signal: AbortSignal) => Prom
     setState({ status: 'loading' });
     loadRef
       .current(controller.signal)
-      .then((data) => setState({ status: 'success', data }))
+      // Đã đổi key (hoặc rời trang): kết quả về muộn của request cũ không được ghi đè kết quả mới.
+      // Hàm load không tôn trọng signal (mock, hoặc fetch xong ngay trước khi hủy) vẫn có thể resolve.
+      .then((data) => {
+        if (!controller.signal.aborted) setState({ status: 'success', data });
+      })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         setState(
