@@ -1,7 +1,5 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router';
-import iconBell from '../../assets/figma/header-bell.svg';
-import iconMessage from '../../assets/figma/header-message.svg';
 import iconSearch from '../../assets/figma/header-search.svg';
 import iconChevron from '../../assets/figma/nav-chevron.svg';
 import iconCommunity from '../../assets/figma/nav-community.svg';
@@ -15,8 +13,9 @@ import iconProject from '../../assets/figma/nav-project.svg';
 import iconSettings from '../../assets/figma/nav-settings.svg';
 import iconStudy from '../../assets/figma/nav-study.svg';
 import { useAuth } from '../../features/auth';
-import { useMyRooms, type RoomSummary } from '../../features/chat';
+import { setRealtimeUser, useMyRooms, type RoomSummary } from '../../features/chat';
 import { useMyCommunities, type Community } from '../../features/communities';
+import { NotificationBell } from '../../features/notifications';
 import { useProfile } from '../../features/profiles';
 import { Avatar, IconMenu, IconSearch, IconShieldCheck, IconUserPlus, ThemeToggle } from '../../shared/ui';
 import styles from './AppLayout.module.css';
@@ -176,6 +175,9 @@ export function AppHeader() {
   const name = profile?.fullName ?? user?.fullName ?? '';
   const subline = [profile?.cohort, profile?.major?.name].filter(Boolean).join(' - ');
 
+  // Socket realtime gắn với người đang đăng nhập: đổi tài khoản thì kết nối lại bằng phiên mới
+  useEffect(() => setRealtimeUser(user?.id ?? null), [user?.id]);
+
   const search = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const query = new FormData(event.currentTarget).get('q')?.toString().trim() ?? '';
@@ -208,13 +210,7 @@ export function AppHeader() {
           <IconSearch />
         </Link>
         <ThemeToggle className={`${styles.headerIcon} ${styles.themeToggle}`} />
-        <button type="button" className={styles.headerIcon} aria-label="Tin nhắn">
-          <img src={iconMessage} alt="" />
-        </button>
-        <button type="button" className={styles.headerIcon} aria-label="Thông báo (có thông báo mới)">
-          <img src={iconBell} alt="" />
-          <span className={styles.bellDot} />
-        </button>
+        <NotificationBell className={styles.headerIcon} />
         <span className={styles.divider} aria-hidden="true" />
         <div className={styles.userWrap}>
           <button

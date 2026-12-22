@@ -23,6 +23,7 @@ Monorepo đơn giản gồm React (`FE`), Node.js/Express (`BE`) và PostgreSQL.
    npm install
    npx prisma migrate deploy
    npm run db:generate
+   npm run db:seed
    npm run dev
    ```
 
@@ -35,7 +36,9 @@ Monorepo đơn giản gồm React (`FE`), Node.js/Express (`BE`) và PostgreSQL.
    npm run dev
    ```
 
-4. Mở `http://localhost:5173`. Trang sẽ báo kết nối thành công nếu BE và PostgreSQL đang chạy. Có thể kiểm tra API trực tiếp tại `http://localhost:3000/health`.
+4. Mở `http://localhost:5173` và đăng nhập bằng một tài khoản ở bảng dưới. Có thể kiểm tra API trực tiếp tại `http://localhost:3000/health`.
+
+`FE/.env.example` bật API thật cho mọi tính năng (`VITE_REAL_API_FEATURES`). Muốn xem giao diện với dữ liệu giả, không cần BE, thì để trống dòng đó.
 
 Trên PowerShell, dùng `Copy-Item .env.example .env` thay cho `cp` nếu cần. Nếu PowerShell chặn `npm.ps1`, dùng `npm.cmd` thay cho `npm`.
 
@@ -53,9 +56,41 @@ npx prisma migrate deploy
 Migration tiếp theo bổ sung các trường OTP còn thiếu. Với DB đã áp dụng migration của PR #15, chỉ chạy `npx prisma migrate deploy`. Kiểm tra schema và lịch sử riêng nếu DB có migration tự tạo.
 
 
-## Kiểm tra bản build
+## Tài khoản demo (sau `npm run db:seed`)
 
-Trong từng thư mục `FE` và `BE`, chạy `npm run typecheck` và `npm run build`.
+Mật khẩu chung: `demo1234`.
+
+| Email | Vai trò trong dữ liệu mẫu |
+|---|---|
+| `minh@studyhub.vn` | Chủ nhóm Expense Tracker (đã có Space với Khoa và vài tin nhắn) |
+| `khoa@studyhub.vn` | Thành viên Expense Tracker |
+| `lan@studyhub.vn` | Đăng bài tìm nhóm ôn Cơ sở dữ liệu lớp DB01 |
+| `demo@studyhub.vn` | Sinh viên chưa vào nhóm nào |
+| `admin@studyhub.vn` | Quản trị viên (trang `/admin/users`) |
+
+Kịch bản demo và cách chuẩn bị trước buổi demo: [specs/demo.md](specs/demo.md).
+
+## Lệnh database (trong `BE`)
+
+| Lệnh | Việc làm |
+|---|---|
+| `npm run db:seed` | Thêm dữ liệu mẫu; chạy lại nhiều lần không tạo trùng |
+| `npm run db:reset` | **Xóa sạch** database, chạy lại migration và seed — dùng trước buổi demo |
+| `npm run db:reindex` | Dựng lại chỉ mục tìm kiếm (F06) |
+| `npm run db:cleanup-e2e` | Xóa tài khoản và dữ liệu do E2E tạo (`e2e-*@example.com`) |
+
+## Kiểm thử
+
+| Phần | Lệnh | Ghi chú |
+|---|---|---|
+| FE | `cd FE && npm run typecheck && npm test && npm run build` | Vitest chạy với API giả |
+| BE unit | `cd BE && npm run typecheck && npm test` | Không cần database |
+| BE API | `cd BE && npx tsx --test src/test/api/*.test.ts` | Cần database đã seed và BE đang chạy |
+| E2E | `cd e2e && npm install && npx playwright install chromium && npm test` | Cần BE và FE đang chạy, FE gọi BE thật. Xem [e2e/README.md](e2e/README.md) |
+
+CI (`.github/workflows/ci.yml`) chạy tất cả các bước trên cho mọi Pull Request vào `dev` và `main`.
+
+Test FE nhạy với việc máy bận. Đừng chạy cùng lúc với build hay test BE, nếu không vài test có debounce có thể quá thời gian chờ.
 
 ## Cấu hình
 
