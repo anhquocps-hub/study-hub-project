@@ -129,6 +129,8 @@ model User {
   uploads              Upload[]          @relation("UploadOwner")
   postMentions         PostMention[]
   messages             Message[]         @relation("MessageAuthor")
+  notifications        Notification[]    @relation("NotificationRecipient")
+  causedNotifications  Notification[]    @relation("NotificationActor")
 
   @@index([universityId])
   @@map("users")
@@ -666,4 +668,22 @@ model Message {
   @@unique([authorId, clientId])
   @@index([channelId, seq])
   @@map("messages")
+}
+
+/// F11 (bản tối thiểu): thông báo cho người dùng, tạo từ sự kiện F07 (services/events.ts).
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  user      User      @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  /// JOIN_REQUEST_CREATED | JOIN_REQUEST_ACCEPTED | JOIN_REQUEST_REJECTED | INVITATION_CREATED | INVITATION_ACCEPTED
+  type      String
+  actorId   String?   @map("actor_id")
+  actor     User?     @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+  /// { postId, spaceId, groupName } chụp lại lúc tạo, để hiện và điều hướng mà không phải tra lại.
+  data      Json      @default("{}")
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@map("notifications")
 }

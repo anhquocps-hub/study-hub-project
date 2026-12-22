@@ -95,17 +95,6 @@
   color: var(--ui-text-2);
 }
 
-.bellDot {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 8px;
-  height: 8px;
-  border-radius: 12px;
-  background: var(--ui-red);
-  box-shadow: 0 0 0 2px var(--ui-bg);
-}
-
 .divider {
   width: 1px;
   height: 24px;

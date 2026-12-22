@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   CommunityType,
   CommunityVisibility,
@@ -13,6 +14,8 @@ import { prisma } from './client.js';
 import { hashPassword } from '../utils/hash.js';
 import { nameKey } from '../utils/slug.js';
 import { reindexMissing } from '../services/search-index.js';
+import { JoinRequestService } from '../services/membership.service.js';
+import { flushEvents } from '../services/events.js';
 
 const UNIVERSITIES = [
   { id: 'hcmute', name: 'ĐH Sư phạm Kỹ thuật TP.HCM (HCMUTE)' },
@@ -149,6 +152,9 @@ export async function seed() {
 
   await seedPosts(subjectIds);
   console.log('✓ Seed bài viết và bình luận mẫu');
+
+  await seedGroup();
+  console.log('✓ Seed nhóm mẫu Expense Tracker (Minh + Khoa) và tin nhắn');
 
   await reindexMissing(true);
   console.log('✓ Dựng chỉ mục tìm kiếm');
@@ -576,4 +582,37 @@ if (process.argv[1]?.endsWith('seed.ts') || process.argv[1]?.endsWith('seed.js')
     .finally(async () => {
       await prisma.$disconnect();
     });
+}
+
+// ---------- Nhóm mẫu (F07, F09) ----------
+
+const GROUP_MESSAGES: { by: string; content: string }[] = [
+  { by: 'minh@studyhub.vn', content: 'Chào Khoa, mình tạo nhóm rồi nha. Tuần này chốt **ERD** và luồng đăng nhập trước.' },
+  { by: 'khoa@studyhub.vn', content: 'Ok anh. Em làm phần API `POST /expenses` với validate trước, tối nay đẩy lên nhánh `feature/expenses`.' },
+  { by: 'minh@studyhub.vn', content: 'Ngon. Còn 1 slot Frontend, ai biết React thì mình nhận thêm.' },
+];
+
+/** Minh nhận Khoa vào Expense Tracker qua đúng luồng F07 (tạo Space + #general), rồi thêm vài tin nhắn. Chạy lại thì bỏ qua. */
+async function seedGroup() {
+  const [minh, khoa] = await Promise.all(
+    ['minh@studyhub.vn', 'khoa@studyhub.vn'].map((email) => prisma.user.findUniqueOrThrow({ where: { email }, select: { id: true } })),
+  );
+  const recruitment = await prisma.recruitment.findFirst({
+    where: { ownerId: minh.id, project: { projectName: 'Expense Tracker' }, post: { deletedAt: null } },
+    include: { space: true },
+  });
+  if (!recruitment || recruitment.space) return;
+
+  const request = await prisma.joinRequest.upsert({
+    where: { recruitmentId_userId: { recruitmentId: recruitment.id, userId: khoa.id } },
+    update: { status: 'PENDING' },
+    create: { recruitmentId: recruitment.id, userId: khoa.id, message: 'Em làm backend Node.js được 1 năm, muốn vào nhóm ạ.' },
+  });
+  const { spaceId } = await JoinRequestService.accept(request.id, { userId: minh.id, role: 'USER' });
+  await flushEvents(); // thông báo "được nhận vào nhóm" cho Khoa
+  const channel = await prisma.channel.findFirstOrThrow({ where: { spaceId, isDefault: true } });
+  const ids: Record<string, string> = { 'minh@studyhub.vn': minh.id, 'khoa@studyhub.vn': khoa.id };
+  for (const m of GROUP_MESSAGES) {
+    await prisma.message.create({ data: { channelId: channel.id, authorId: ids[m.by]!, clientId: randomUUID(), content: m.content } });
+  }
 }

@@ -1,0 +1,56 @@
+import { z } from 'zod';
+
+/** Đúng schema `Notification` trong specs/api/openapi.yaml (F11 bản tối thiểu). */
+export const notificationTypeSchema = z.enum([
+  'JOIN_REQUEST_CREATED',
+  'JOIN_REQUEST_ACCEPTED',
+  'JOIN_REQUEST_REJECTED',
+  'INVITATION_CREATED',
+  'INVITATION_ACCEPTED',
+]);
+export type NotificationType = z.infer<typeof notificationTypeSchema>;
+
+export const notificationSchema = z.object({
+  id: z.string(),
+  type: notificationTypeSchema,
+  actor: z.object({ id: z.string(), fullName: z.string(), avatarUrl: z.string().nullable() }).nullable(),
+  postId: z.string().nullable(),
+  spaceId: z.string().nullable(),
+  groupName: z.string(),
+  read: z.boolean(),
+  createdAt: z.string(),
+});
+export type Notification = z.infer<typeof notificationSchema>;
+
+export const notificationPageSchema = z.object({
+  items: z.array(notificationSchema),
+  nextCursor: z.string().nullable(),
+  unreadCount: z.number(),
+});
+export type NotificationPage = z.infer<typeof notificationPageSchema>;
+
+export const unreadSchema = z.object({ unreadCount: z.number() });
+
+/** Câu hiển thị: phần in đậm (người, nhóm) tách riêng để component tự định dạng. */
+export function describe(n: Notification): { actor: string; before: string; group: string; after: string } {
+  const actor = n.actor?.fullName ?? 'Một người dùng';
+  switch (n.type) {
+    case 'JOIN_REQUEST_CREATED':
+      return { actor, before: ' muốn tham gia ', group: n.groupName, after: '' };
+    case 'JOIN_REQUEST_ACCEPTED':
+      return { actor, before: ' đã nhận bạn vào ', group: n.groupName, after: '' };
+    case 'JOIN_REQUEST_REJECTED':
+      return { actor: '', before: 'Yêu cầu tham gia ', group: n.groupName, after: ' chưa được chấp nhận' };
+    case 'INVITATION_CREATED':
+      return { actor, before: ' mời bạn vào ', group: n.groupName, after: '' };
+    case 'INVITATION_ACCEPTED':
+      return { actor, before: ' đã nhận lời mời vào ', group: n.groupName, after: '' };
+  }
+}
+
+/** Bấm vào thông báo thì đi đâu. */
+export function targetOf(n: Notification): string {
+  if ((n.type === 'JOIN_REQUEST_ACCEPTED' || n.type === 'INVITATION_ACCEPTED') && n.spaceId) return `/spaces/${n.spaceId}`;
+  if (n.type === 'JOIN_REQUEST_CREATED' && n.postId) return `/posts/${n.postId}`;
+  return '/me/requests';
+}
