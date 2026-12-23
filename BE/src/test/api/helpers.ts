@@ -63,6 +63,12 @@ export async function newCommunity(name: string, extra: object = {}) {
 after(async () => {
   const uploads = await prisma.upload.findMany({ where: { ownerId: { in: userIds } }, select: { storedName: true } });
   await Promise.all(uploads.map((u) => unlink(path.join(UPLOAD_DIR, u.storedName)).catch(() => undefined)));
+  // Kênh của cuộc trò chuyện 1-1 không tự xóa theo người dùng: xóa kênh trước (cuộc trò chuyện xóa theo)
+  const directs = await prisma.directConversation.findMany({
+    where: { OR: [{ userAId: { in: userIds } }, { userBId: { in: userIds } }] },
+    select: { channelId: true },
+  });
+  await prisma.channel.deleteMany({ where: { id: { in: directs.map((d) => d.channelId) } } });
   await prisma.space.deleteMany({ where: { ownerId: { in: userIds } } });
   await prisma.community.deleteMany({ where: { createdById: { in: userIds } } });
   await prisma.user.deleteMany({ where: { id: { in: userIds } } });

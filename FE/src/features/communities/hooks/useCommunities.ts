@@ -5,7 +5,7 @@ import type { Community } from '../model/community-schemas';
 
 // Báo cho các nơi đang hiện danh sách "đã tham gia" (thanh bên trái) tải lại sau khi tham gia/rời.
 const listeners = new Set<() => void>();
-const notifyMembershipChanged = () => listeners.forEach((listener) => listener());
+export const notifyMembershipChanged = () => listeners.forEach((listener) => listener());
 
 function useMembershipVersion() {
   const [version, setVersion] = useState(0);

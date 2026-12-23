@@ -2,7 +2,7 @@
 import { ApiError } from '../../../services/http-client';
 import { MOCK_COMMUNITIES, mockMemberships, type CommunitySeed } from '../../../test/mock-communities';
 import { mockDb } from '../../../test/mock-db';
-import { normalizeSearch, type Community } from '../model/community-schemas';
+import { normalizeSearch, type Community, type CreateCommunityInput } from '../model/community-schemas';
 import type { CommunityQuery } from './communities-api';
 
 function requireSession() {
@@ -43,6 +43,25 @@ export async function getCommunity(communityId: string, signal?: AbortSignal): P
   await mockDb.delay(300);
   signal?.throwIfAborted();
   return find(communityId, requireSession());
+}
+
+export async function createCommunity(input: CreateCommunityInput): Promise<Community> {
+  await mockDb.delay(300);
+  const userId = requireSession();
+  if (input.name.trim().length < 3) throw new ApiError(400, 'Dữ liệu không hợp lệ.', { name: 'Tên cộng đồng cần ít nhất 3 ký tự.' });
+  const seed: CommunitySeed = {
+    id: crypto.randomUUID(),
+    name: input.name.trim(),
+    type: input.type,
+    visibility: input.visibility,
+    university: input.universityId ? { id: input.universityId, shortName: input.universityId.toUpperCase() } : null,
+    subjectCode: input.type === 'SUBJECT' ? input.subjectCode.trim().toUpperCase() || null : null,
+    description: input.description.trim(),
+    memberCount: 0,
+  };
+  MOCK_COMMUNITIES.push(seed);
+  mockMemberships.set(userId, seed.id, 'MEMBER');
+  return { ...view(seed, userId), status: input.type === 'UNIVERSITY' ? 'PENDING_APPROVAL' : 'ACTIVE' };
 }
 
 export async function joinCommunity(communityId: string): Promise<Community> {

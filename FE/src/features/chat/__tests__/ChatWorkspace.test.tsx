@@ -113,4 +113,27 @@ describe('màn hẹp và nút trên thanh tiêu đề', () => {
     expect(screen.queryByRole('button', { name: /^Mời/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Cài đặt' })).not.toBeInTheDocument();
   });
+
+  it('tạo kênh: thành viên thường không thấy nút "+"', async () => {
+    await renderRoom({ viewerRole: 'MEMBER' });
+    expect(screen.queryByRole('button', { name: 'Tạo kênh mới' })).toBeNull();
+  });
+
+  it('tạo kênh: tên chuẩn hóa khi gõ, tên sai bị chặn; tạo xong chuyển sang kênh mới', async () => {
+    const user = await renderRoom({ viewerRole: 'OWNER' });
+    await user.click(screen.getAllByRole('button', { name: 'Tạo kênh mới' })[0]);
+    const dialog = await screen.findByRole('dialog', { name: 'Tạo kênh mới' });
+    const input = within(dialog).getByLabelText(/Tên kênh/);
+    await user.type(input, 'x');
+    await user.click(within(dialog).getByRole('button', { name: 'Tạo kênh' }));
+    expect(within(dialog).getByText(/Tên kênh dài 2–32 ký tự/)).toBeInTheDocument();
+
+    await user.clear(input);
+    await user.type(input, 'Tai Lieu');
+    expect(input).toHaveValue('tai-lieu');
+    await user.click(within(dialog).getByRole('button', { name: 'Tạo kênh' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Tạo kênh mới' })).toBeNull());
+    expect(await screen.findByRole('heading', { level: 1, name: /tai-lieu/ })).toBeInTheDocument();
+  });
 });
+

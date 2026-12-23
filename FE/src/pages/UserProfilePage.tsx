@@ -1,5 +1,6 @@
 import { Link, Navigate, useParams } from 'react-router';
 import { useAuth } from '../features/auth';
+import { FriendActions } from '../features/friends';
 import { InviteButton } from '../features/posts';
 import { ReportButton } from '../features/reports';
 import { ProfileSkeleton, ProfileView, useProfile } from '../features/profiles';
@@ -39,6 +40,9 @@ export function UserProfilePage() {
         <>
           <div className={styles.inviteRow}>
             <InviteButton invitee={{ id: state.data.userId, fullName: state.data.fullName }} viewerId={user?.id ?? null} />
+            {user && user.id !== state.data.userId && (
+              <FriendActions user={{ id: state.data.userId, fullName: state.data.fullName }} />
+            )}
             {user && user.id !== state.data.userId && (
               <ReportButton target={{ type: 'USER', id: state.data.userId, name: state.data.fullName }} />
             )}

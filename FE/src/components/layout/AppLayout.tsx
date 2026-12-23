@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
+import { MessageCircle, SlidersHorizontal } from 'lucide-react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import iconSearch from '../../assets/figma/header-search.svg';
 import iconChevron from '../../assets/figma/nav-chevron.svg';
@@ -14,7 +14,8 @@ import iconSettings from '../../assets/figma/nav-settings.svg';
 import iconStudy from '../../assets/figma/nav-study.svg';
 import { useAuth } from '../../features/auth';
 import { setRealtimeUser, useMyRooms, type RoomSummary } from '../../features/chat';
-import { useMyCommunities, type Community } from '../../features/communities';
+import { CreateCommunityDialog, useMyCommunities, type Community } from '../../features/communities';
+import { useConversations } from '../../features/friends';
 import { NotificationBell } from '../../features/notifications';
 import { useProfile } from '../../features/profiles';
 import {
@@ -65,6 +66,12 @@ function Sidebar() {
   const { state } = useMyRooms();
   const { state: myCommunities } = useMyCommunities();
   const [communitiesOpen, setCommunitiesOpen] = useState(true);
+  const [creatingCommunity, setCreatingCommunity] = useState(false);
+  const { state: conversations } = useConversations();
+  // Giữ số cũ trong lúc tải lại (mỗi tin mới tải lại danh sách) để số không nháy
+  const lastUnread = useRef(0);
+  if (conversations.status === 'success') lastUnread.current = conversations.data.filter((item) => item.unread).length;
+  const unreadDirect = lastUnread.current;
   // Giữ danh sách cũ trong lúc tải lại sau khi tham gia/rời, để thanh trái không bị nháy trống
   const lastCommunities = useRef<RoomSummary[]>([]);
   if (myCommunities.status === 'success') lastCommunities.current = myCommunities.data.map(toRoomSummary);
@@ -95,6 +102,19 @@ function Sidebar() {
         <NavLink to="/me/requests" className={navLinkClass} title={titleWhenCollapsed('Lời mời & yêu cầu')}>
           <IconUserPlus size={16} />
           <span className={styles.label}>Lời mời &amp; yêu cầu</span>
+        </NavLink>
+        <NavLink
+          to="/messages"
+          className={navLinkClass}
+          title={titleWhenCollapsed(unreadDirect ? `Tin nhắn (${unreadDirect} chưa đọc)` : 'Tin nhắn')}
+        >
+          <MessageCircle size={16} aria-hidden="true" />
+          <span className={styles.label}>Tin nhắn</span>
+          {unreadDirect > 0 && (
+            <span className={styles.navBadge} aria-label={`${unreadDirect} cuộc trò chuyện chưa đọc`}>
+              {unreadDirect}
+            </span>
+          )}
         </NavLink>
         {user?.role === 'ADMIN' && (
           <NavLink to="/admin" className={styles.link} title={titleWhenCollapsed('Quản trị hệ thống')}>
@@ -127,10 +147,10 @@ function Sidebar() {
             <NavLink to="/communities" end className={styles.allCommunities}>
               Xem tất cả cộng đồng
             </NavLink>
-            <span className={styles.createCommunity} title="Sắp có">
+            <button type="button" className={styles.createCommunity} onClick={() => setCreatingCommunity(true)}>
               <img src={iconPlusCircle} alt="" />
               Tạo cộng đồng
-            </span>
+            </button>
           </div>
         )}
 
@@ -164,6 +184,7 @@ function Sidebar() {
           </span>
         </div>
       </div>
+      {creatingCommunity && <CreateCommunityDialog onClose={() => setCreatingCommunity(false)} />}
     </aside>
   );
 }

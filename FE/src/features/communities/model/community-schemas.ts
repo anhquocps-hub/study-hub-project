@@ -26,6 +26,8 @@ export const communitySchema = z.object({
   membership: membershipSchema,
   /** BE tính sẵn theo trường trong hồ sơ: false khi SCHOOL_ONLY mà khác trường. */
   canJoin: z.boolean(),
+  /** Có khi vừa tạo: PENDING_APPROVAL = cộng đồng trường đang chờ Admin duyệt. */
+  status: z.enum(['ACTIVE', 'PENDING_APPROVAL', 'REJECTED', 'ARCHIVED']).optional(),
 });
 export type Community = z.infer<typeof communitySchema>;
 
@@ -42,6 +44,16 @@ export const VISIBILITY_LABELS: Record<Visibility, string> = {
   SCHOOL_ONLY: 'Nội bộ trường',
   PRIVATE: 'Riêng tư',
 };
+
+/** Dữ liệu form tạo cộng đồng (POST /communities). */
+export interface CreateCommunityInput {
+  name: string;
+  type: CommunityType;
+  visibility: Visibility;
+  universityId: string;
+  subjectCode: string;
+  description: string;
+}
 
 /** Người chưa tham gia có được xem nội dung không (giống nhóm Facebook). */
 export function canPreview(community: Community) {

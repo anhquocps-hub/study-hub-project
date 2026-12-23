@@ -11,7 +11,7 @@ import { expect, test, type Page } from '@playwright/test';
  */
 
 const PASSWORD = 'demo1234';
-const STUDENT_PAGES = ['/', '/search?q=react', '/me/requests', '/communities'];
+const STUDENT_PAGES = ['/', '/search?q=react', '/me/requests', '/me/requests?tab=friends', '/messages', '/communities'];
 const ADMIN_PAGES = ['/admin', '/admin/users', '/admin/posts', '/admin/reports'];
 
 async function login(page: Page, email: string) {

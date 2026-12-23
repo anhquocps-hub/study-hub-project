@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type UIEvent } from 'react';
-import { PanelLeft as IconChannels, Search as IconSearchLucide } from 'lucide-react';
+import { PanelLeft as IconChannels, Plus as IconPlusLucide, Search as IconSearchLucide } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import iconCalendar from '../../../assets/figma/com-calendar.svg';
 import iconChevron from '../../../assets/figma/chat-chevron.svg';
@@ -41,6 +41,7 @@ import {
 import { useChannelMessages, type ChatMessage } from '../hooks/useChat';
 import type { Channel, ChannelIcon, ChatRoom } from '../model/chat-schemas';
 import { ChatComposer } from './ChatComposer';
+import { CreateChannelDialog } from './CreateChannelDialog';
 import { continuesGroup, MessageItem } from './MessageItem';
 import styles from './ChatWorkspace.module.css';
 
@@ -98,6 +99,8 @@ interface SidebarProps {
   onSelect: (id: string) => void;
   settingsMenu?: ReactNode;
   onInvite?: () => void;
+  /** Có quyền thêm kênh (trưởng nhóm / điều hành viên): hiện nút "+" cạnh tên nhóm kênh. */
+  onCreateChannel?: () => void;
   /** Hiển thị trong ngăn trượt trên màn hẹp (thay vì cột bên trái). */
   inSheet?: boolean;
 }
@@ -112,7 +115,7 @@ async function copyRoomLink() {
   }
 }
 
-function Sidebar({ room, activeId, onSelect, settingsMenu, onInvite, inSheet = false }: SidebarProps) {
+function Sidebar({ room, activeId, onSelect, settingsMenu, onInvite, onCreateChannel, inSheet = false }: SidebarProps) {
   const isCommunity = room.kind === 'COMMUNITY';
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLSpanElement>(null);
@@ -165,13 +168,20 @@ function Sidebar({ room, activeId, onSelect, settingsMenu, onInvite, inSheet = f
         )}
       </div>
       <nav className={styles.channelTree}>
-        {room.channelGroups.map((group) => (
+        {room.channelGroups.map((group, index) => (
           <section key={group.id} className={styles.group}>
-            <h3 className={styles.groupName}>
-              {!isCommunity && <img src={iconChevron} alt="" className={styles.chevron} />}
-              {group.name}
-              {isCommunity && <img src={iconChevron} alt="" className={styles.chevron} />}
-            </h3>
+            <div className={styles.groupHead}>
+              <h3 className={styles.groupName}>
+                {!isCommunity && <img src={iconChevron} alt="" className={styles.chevron} />}
+                {group.name}
+                {isCommunity && <img src={iconChevron} alt="" className={styles.chevron} />}
+              </h3>
+              {onCreateChannel && index === 0 && (
+                <button type="button" className={styles.groupAction} onClick={onCreateChannel} aria-label="Tạo kênh mới" title="Tạo kênh mới">
+                  <IconPlusLucide size={14} aria-hidden="true" />
+                </button>
+              )}
+            </div>
             <div className={styles.channels}>
               {group.channels.map((channel) => (
                 <ChannelLink
@@ -224,7 +234,20 @@ const NEAR_BOTTOM = 80;
 const NEAR_TOP = 60;
 
 /** Màn hình chat dùng chung cho Không gian nhóm (SPACE) và Cộng đồng môn học (COMMUNITY). */
-export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspaceProps) {
+export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: ChatWorkspaceProps) {
+  // Kênh vừa tạo được thêm ngay vào danh sách, không cần tải lại cả phòng
+  const [addedChannels, setAddedChannels] = useState<Channel[]>([]);
+  const room = useMemo(() => {
+    if (addedChannels.length === 0) return loadedRoom;
+    const [first, ...rest] = loadedRoom.channelGroups;
+    const known = new Set(first.channels.map((item) => item.id));
+    return {
+      ...loadedRoom,
+      channelGroups: [{ ...first, channels: [...first.channels, ...addedChannels.filter((item) => !known.has(item.id))] }, ...rest],
+    };
+  }, [loadedRoom, addedChannels]);
+  const [creatingChannel, setCreatingChannel] = useState(false);
+  const canCreateChannel = room.canPost && (room.viewerRole === 'OWNER' || room.viewerRole === 'MODERATOR');
   const isCommunity = room.kind === 'COMMUNITY';
   const allChannels = useMemo(() => room.channelGroups.flatMap((group) => group.channels), [room]);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -319,6 +342,7 @@ export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspacePro
         onSelect={selectChannel}
         settingsMenu={settingsMenu}
         onInvite={isCommunity ? () => void copyRoomLink() : undefined}
+        onCreateChannel={canCreateChannel ? () => setCreatingChannel(true) : undefined}
       />
 
       {/* Màn hẹp: cột kênh ẩn đi, mở bằng nút "Kênh" trên thanh tiêu đề. */}
@@ -332,6 +356,14 @@ export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspacePro
             onSelect={selectChannel}
             settingsMenu={settingsMenu}
             onInvite={isCommunity ? () => void copyRoomLink() : undefined}
+            onCreateChannel={
+              canCreateChannel
+                ? () => {
+                    setChannelsOpen(false);
+                    setCreatingChannel(true);
+                  }
+                : undefined
+            }
             inSheet
           />
         </SheetContent>
@@ -532,6 +564,22 @@ export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspacePro
               readOnlyBar
             )))}
       </section>
+
+      {creatingChannel && (
+        <CreateChannelDialog
+          room={room}
+          onClose={() => setCreatingChannel(false)}
+          onCreated={(created) => {
+            setAddedChannels((list) => [
+              ...list,
+              { id: created.id, name: created.name, icon: null, emoji: null, badge: null, hasUnread: false },
+            ]);
+            setCreatingChannel(false);
+            selectChannel(created.id);
+            toast.success(`Đã tạo kênh #${created.name}.`);
+          }}
+        />
+      )}
     </div>
   );
 }

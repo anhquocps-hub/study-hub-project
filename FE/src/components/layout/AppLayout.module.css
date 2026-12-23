@@ -423,11 +423,29 @@
   color: var(--ui-accent);
 }
 
+.navBadge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--ui-accent);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--ui-on-accent);
+}
+
 .createCommunity {
   display: flex;
   align-items: center;
   gap: 6px;
   padding: 4px 8px;
+  border: 0;
+  border-radius: var(--ui-radius-xs);
+  background: none;
+  cursor: pointer;
   font-size: var(--font-size-xs);
   font-weight: 500;
   line-height: 16px;
@@ -487,6 +505,7 @@
 .headerIcon:focus-visible,
 .user:focus-visible,
 .logo:focus-visible,
+.createCommunity:focus-visible,
 .search input:focus-visible,
 .searchSubmit:focus-visible,
 .searchFilter:focus-visible {
@@ -603,6 +622,16 @@
 @media (min-width: 1024px) {
   .shell[data-nav-collapsed='true'] {
     grid-template-columns: 72px minmax(0, 1fr);
+  }
+
+  /* Thu gọn: số tin chưa đọc thành chấm nhỏ cạnh icon */
+  [data-nav-collapsed='true'] .navBadge {
+    min-width: 8px;
+    height: 8px;
+    margin-left: -10px;
+    padding: 0;
+    align-self: flex-start;
+    font-size: 0;
   }
 
   [data-nav-collapsed='true'] .label {

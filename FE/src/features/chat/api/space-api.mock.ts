@@ -82,6 +82,9 @@ export async function createChannel(spaceId: string, name: string): Promise<Spac
   return channel;
 }
 
+/** Mock dùng chung kho kênh theo id phòng nên cộng đồng gọi lại hàm của Space. */
+export const createCommunityChannel = createChannel;
+
 function spaceOfChannel(channelId: string) {
   for (const [spaceId, list] of channels) if (list.some((c) => c.id === channelId)) return spaceId;
   throw new ApiError(404, 'Không tìm thấy kênh.');

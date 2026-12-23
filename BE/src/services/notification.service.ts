@@ -61,6 +61,15 @@ export async function notify(event: DomainEvent) {
   emitToUser(event.to, 'NOTIFICATION_CREATED', { notification: toView(row), unreadCount: await unreadCountOf(event.to) });
 }
 
+/** Thông báo không gắn với bài tuyển (kết bạn). Chạy nền: lỗi chỉ ghi log, không làm hỏng thao tác chính. */
+export function notifyUser(to: string, type: 'FRIEND_REQUEST_CREATED' | 'FRIEND_REQUEST_ACCEPTED', actorId: string) {
+  if (to === actorId) return;
+  void (async () => {
+    const row = await prisma.notification.create({ data: { userId: to, type, actorId }, include });
+    emitToUser(to, 'NOTIFICATION_CREATED', { notification: toView(row), unreadCount: await unreadCountOf(to) });
+  })().catch((error: unknown) => console.error('[notification] không lưu được thông báo', type, error));
+}
+
 export class NotificationService {
   static async list(userId: string, query: { cursor?: string; limit?: string }) {
     const limit = parseLimit(query.limit);

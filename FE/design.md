@@ -1,6 +1,6 @@
 # UniSpace — Quy chuẩn thiết kế và cấu trúc Frontend
 
-> Phiên bản: 1.5  
+> Phiên bản: 1.6  
 > Phạm vi: thư mục `FE/`  
 > Công nghệ hiện tại: React 19, TypeScript, Vite, CSS Modules, shadcn/ui (Tailwind v4 tiền tố `tw:`)  
 > Trạng thái: tài liệu chuẩn áp dụng cho mọi màn hình và thay đổi Frontend mới
@@ -246,6 +246,19 @@ Thứ tự thông tin chuẩn:
 ### 8.4. Space và chat
 
 Gồm channel sidebar, chat header, message stream và member/resource panel. Tin liên tiếp của cùng người gửi trong vòng 5 phút (không phải tin trả lời) được gộp: ẩn avatar và dòng tên, giờ gửi hiện ở lề khi rê chuột hoặc focus. Kênh cộng đồng chưa có tin: lời mời mở đầu nằm trong thẻ chào mừng, không thêm empty state thứ hai. Trên mobile, cột kênh ẩn và mở bằng nút "Kênh" (biểu tượng panel) dạng `Sheet` từ trái; ô tìm tin nhắn bật bằng nút kính lúp và hiện thành hàng riêng dưới thanh tiêu đề. Tin nhắn hỗ trợ Markdown, code block và attachment; nội dung do người dùng nhập phải được sanitize trước khi render HTML.
+
+Ô nhập tin nhắn có viền `--ui-border` để tách khỏi nền khung chat; focus thì viền đổi thành vòng accent bao cả ô chữ lẫn thanh công cụ. Trưởng nhóm / điều hành viên (Space và cộng đồng) thấy nút "+" cạnh tên nhóm kênh để tạo kênh (`CreateChannelDialog`: tên chuẩn hóa khi gõ, 2–32 ký tự a–z, 0–9, `-`); tạo xong kênh được thêm ngay vào danh sách và mở luôn. Thành viên thường không thấy nút này — không hiện nút rồi báo lỗi quyền.
+
+### 8.4.1. Bạn bè và tin nhắn riêng
+
+- Kết bạn đặt ở hồ sơ người khác (`FriendActions`): một nút chính theo trạng thái — "Kết bạn" → "Đã gửi lời mời · Hủy lời mời" → "Chấp nhận kết bạn / Từ chối" → khi đã là bạn: nút chính "Nhắn tin", nút phụ "Bạn bè ▾" chứa "Hủy kết bạn" (có xác nhận).
+- Lời mời kết bạn nằm ở tab "Kết bạn" của "Lời mời & yêu cầu" (`/me/requests?tab=friends`), chia "Lời mời nhận được" / "Lời mời đã gửi". Thông báo kết bạn dẫn tới đây.
+- Chỉ nhắn tin riêng với bạn bè. Trang `/messages`: danh sách cuộc trò chuyện bên trái (tin mới nhất lên đầu, tin chưa đọc in đậm + chấm accent), khung chat 1-1 bên phải (`DirectChat`, dùng chung luồng tin nhắn / realtime với chat nhóm). Màn ≤640px chỉ hiện một bên, khung chat có nút quay lại.
+- Mục "Tin nhắn" ở thanh trái hiện số cuộc trò chuyện chưa đọc (thu gọn thì thành chấm nhỏ). Hủy kết bạn: vẫn đọc lại được tin cũ, ô nhập thay bằng dòng giải thích.
+
+### 8.4.2. Tạo cộng đồng
+
+Mở từ "Tạo cộng đồng" ở thanh trái hoặc nút chính của trang Cộng đồng. Loại cộng đồng chọn bằng thẻ có mô tả ngắn (Sở thích / Môn học / Trường); chỉ hiện ô Trường khi cần, mặc định trường của người tạo; Môn học bắt buộc mã môn. Cộng đồng trường cần Admin duyệt: tạo xong báo bằng toast, không chuyển trang. Các loại khác tạo xong mở thẳng cộng đồng mới.
 
 ### 8.5. Admin
 
