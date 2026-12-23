@@ -6,6 +6,16 @@ import type { Comment } from '../model/comment-schemas';
 
 export const COMMENT_PAGE_SIZE = 5;
 
+/**
+ * Đưa bình luận về đúng chỗ trong danh sách mới nhất trước. Nếu nó cũ hơn mọi bình luận đã tải
+ * mà còn trang chưa tải thì bỏ qua: nó sẽ đến đúng chỗ khi tải thêm.
+ */
+function insertNewestFirst(list: Comment[], comment: Comment, hasMore: boolean): Comment[] {
+  const index = list.findIndex((item) => item.createdAt < comment.createdAt);
+  if (index === -1) return hasMore ? list : [...list, comment];
+  return [...list.slice(0, index), comment, ...list.slice(index)];
+}
+
 type ThreadStatus = 'idle' | 'loading' | 'error' | 'success';
 
 /**
@@ -15,11 +25,14 @@ type ThreadStatus = 'idle' | 'loading' | 'error' | 'success';
  *   để nơi gọi cập nhật commentCount của bài.
  * - Xóa bình luận gốc còn phản hồi: giữ chỗ "Bình luận đã bị xóa" (BR-F04-13).
  * - Kết quả của request cũ (đổi bài, thử lại, rời trang) bị bỏ qua để không ghi đè dữ liệu mới.
+ * - Luồng bình luận gốc có thêm `pinned`: bình luận tác giả bài đã ghim (tối đa 3), hiện trên cùng
+ *   và không lặp lại trong `comments`.
  */
 export function useCommentThread(postId: string, parentId: string | null, enabled: boolean) {
   const [status, setStatus] = useState<ThreadStatus>('idle');
   const [error, setError] = useState<string | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
+  const [pinned, setPinnedList] = useState<Comment[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
@@ -34,6 +47,7 @@ export function useCommentThread(postId: string, parentId: string | null, enable
     setStatus('loading');
     setError(null);
     setComments([]);
+    setPinnedList([]);
     setNextCursor(null);
     setIsLoadingMore(false);
     setLoadMoreError(null);
@@ -42,6 +56,7 @@ export function useCommentThread(postId: string, parentId: string | null, enable
       .then((page) => {
         if (session.signal.aborted) return;
         setComments(page.items);
+        setPinnedList(page.pinned ?? []);
         setNextCursor(page.nextCursor);
         setStatus('success');
       })
@@ -92,15 +107,27 @@ export function useCommentThread(postId: string, parentId: string | null, enable
   const update = async (commentId: string, content: string) => {
     const signal = sessionRef.current?.signal;
     const updated = await commentsApi.updateComment(commentId, { content });
-    if (!signal?.aborted) setComments((list) => list.map((comment) => (comment.id === updated.id ? updated : comment)));
+    if (signal?.aborted) return;
+    const replace = (list: Comment[]) => list.map((comment) => (comment.id === updated.id ? updated : comment));
+    setComments(replace);
+    setPinnedList(replace);
   };
 
   const remove = async (commentId: string): Promise<number> => {
     const signal = sessionRef.current?.signal;
-    const target = comments.find((comment) => comment.id === commentId);
+    const pinnedTarget = pinned.find((comment) => comment.id === commentId);
+    const target = pinnedTarget ?? comments.find((comment) => comment.id === commentId);
     await commentsApi.deleteComment(commentId);
     const keepPlaceholder = target !== undefined && target.parentId === null && target.replyCount > 0;
-    if (!signal?.aborted) {
+    if (signal?.aborted) return 1;
+    if (pinnedTarget) {
+      // Xóa bình luận đang ghim: BE bỏ ghim; còn phản hồi thì chỗ giữ "đã xóa" về danh sách thường
+      setPinnedList((list) => list.filter((comment) => comment.id !== commentId));
+      if (keepPlaceholder) {
+        const placeholder = { ...pinnedTarget, isDeleted: true, content: '', pinnedAt: null };
+        setComments((list) => insertNewestFirst(list, placeholder, nextCursor !== null));
+      }
+    } else {
       setComments((list) =>
         keepPlaceholder
           ? list.map((comment) => (comment.id === commentId ? { ...comment, isDeleted: true, content: '' } : comment))
@@ -110,8 +137,26 @@ export function useCommentThread(postId: string, parentId: string | null, enable
     return 1;
   };
 
+  /** Tác giả bài ghim / bỏ ghim một bình luận gốc. Ném lỗi (vd. 409 đã đủ 3 ghim) để nơi gọi báo. */
+  const setPinned = async (commentId: string, value: boolean) => {
+    const signal = sessionRef.current?.signal;
+    const updated = await commentsApi.setCommentPinned(commentId, value);
+    if (signal?.aborted) return;
+    if (value) {
+      setComments((list) => list.filter((comment) => comment.id !== commentId));
+      setPinnedList((list) => [...list.filter((comment) => comment.id !== commentId), updated]);
+    } else {
+      setPinnedList((list) => list.filter((comment) => comment.id !== commentId));
+      setComments((list) => insertNewestFirst(list.filter((comment) => comment.id !== commentId), updated, nextCursor !== null));
+    }
+  };
+
   /** Phản hồi được thêm/xóa trong luồng con: cập nhật số phản hồi của bình luận gốc. */
   const adjustReplyCount = useCallback((commentId: string, delta: number) => {
+    // Bình luận đang ghim không bao giờ ở trạng thái đã xóa: chỉ cần cập nhật số
+    setPinnedList((list) =>
+      list.map((comment) => (comment.id === commentId ? { ...comment, replyCount: Math.max(0, comment.replyCount + delta) } : comment)),
+    );
     setComments((list) =>
       list.flatMap((comment) => {
         if (comment.id !== commentId) return [comment];
@@ -127,6 +172,7 @@ export function useCommentThread(postId: string, parentId: string | null, enable
     error,
     retry,
     comments,
+    pinned,
     hasMore: nextCursor !== null,
     isLoadingMore,
     loadMoreError,
@@ -134,6 +180,7 @@ export function useCommentThread(postId: string, parentId: string | null, enable
     create,
     update,
     remove,
+    setPinned,
     adjustReplyCount,
   };
 }

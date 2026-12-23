@@ -412,6 +412,7 @@ export function PostCard({
           <CommentSection
             postId={post.id}
             currentUser={currentUser}
+            postAuthorId={post.author.id}
             onCountChange={(delta) => onCommentCountChange(post, delta)}
           />
         </div>

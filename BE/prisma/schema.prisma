@@ -615,11 +615,14 @@ model Comment {
   content   String
   editedAt  DateTime? @map("edited_at")
   deletedAt DateTime? @map("deleted_at")
+  /// Tác giả bài ghim lên đầu (tối đa 3 bình luận gốc mỗi bài). null = không ghim.
+  pinnedAt  DateTime? @map("pinned_at")
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
 
   @@index([postId, parentId, createdAt])
   @@index([parentId])
+  @@index([postId, pinnedAt])
   @@map("comments")
 }
 

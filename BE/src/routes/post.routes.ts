@@ -33,6 +33,8 @@ postRouter.get('/posts/:postId/comments', authenticate, PostController.listComme
 postRouter.post('/posts/:postId/comments', authenticate, validateBody(createCommentSchema), PostController.createComment);
 postRouter.patch('/comments/:commentId', authenticate, validateBody(updateCommentSchema), PostController.updateComment);
 postRouter.delete('/comments/:commentId', authenticate, PostController.removeComment);
+postRouter.put('/comments/:commentId/pin', authenticate, PostController.pinComment);
+postRouter.delete('/comments/:commentId/pin', authenticate, PostController.unpinComment);
 
 postRouter.post('/uploads', authenticate, PostController.upload);
 

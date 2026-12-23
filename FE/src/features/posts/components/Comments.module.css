@@ -14,6 +14,35 @@
   gap: 12px;
 }
 
+/* Bình luận đã ghim: nhóm riêng trên cùng, tách khỏi danh sách thường bằng một đường kẻ */
+.pinned {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--ui-border-soft);
+}
+
+.pinnedTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--ui-text-2);
+}
+
+.pinnedTitle svg {
+  color: var(--ui-accent);
+}
+
+.pinnedCount {
+  font-weight: 400;
+  color: var(--ui-text-3);
+}
+
 .skeletonRow {
   display: flex;
   gap: 8px;

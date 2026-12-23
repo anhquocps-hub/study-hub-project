@@ -243,6 +243,8 @@ Thứ tự thông tin chuẩn:
 5. Tiến độ đủ thành viên.
 6. Reaction, bình luận, chia sẻ, lưu và CTA tham gia.
 
+Ghim bình luận: tác giả bài ghim tối đa 3 bình luận gốc (không ghim phản hồi) bằng nút chữ "Ghim" / "Bỏ ghim" ở dòng meta của bình luận. Bình luận đã ghim nằm trong nhóm "Bình luận đã ghim" (icon ghim) ngay dưới ô viết bình luận, theo thứ tự ghim, tách khỏi danh sách thường bằng đường kẻ và không lặp lại bên dưới. Tác giả bài thấy thêm "2/3"; khi đủ 3 thì nút "Ghim" ẩn ở các bình luận khác và tiêu đề nhóm ghi "bỏ ghim một bình luận để ghim bình luận khác". Ghim / bỏ ghim làm bình luận đổi chỗ nên focus đi theo nút ghim của nó; kết quả báo bằng toast.
+
 ### 8.4. Space và chat
 
 Gồm channel sidebar, chat header, message stream và member/resource panel. Tin liên tiếp của cùng người gửi trong vòng 5 phút (không phải tin trả lời) được gộp: ẩn avatar và dòng tên, giờ gửi hiện ở lề khi rê chuột hoặc focus. Kênh cộng đồng chưa có tin: lời mời mở đầu nằm trong thẻ chào mừng, không thêm empty state thứ hai. Trên mobile, cột kênh ẩn và mở bằng nút "Kênh" (biểu tượng panel) dạng `Sheet` từ trái; ô tìm tin nhắn bật bằng nút kính lúp và hiện thành hàng riêng dưới thanh tiêu đề. Tin nhắn hỗ trợ Markdown, code block và attachment; nội dung do người dùng nhập phải được sanitize trước khi render HTML.

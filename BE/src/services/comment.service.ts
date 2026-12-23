@@ -9,12 +9,14 @@ import {
   parseLimit,
   toPage,
 } from '../utils/cursor.js';
-import { BadRequestError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import type { CreateCommentDto, ListCommentsQuery } from '../validations/post.validation.js';
 import type { Actor } from './community.service.js';
 import { findVisiblePost, loadViewer, userSummary } from './post.service.js';
 
 const NOT_FOUND = 'Không tìm thấy bình luận.';
+/** Mỗi bài ghim tối đa 3 bình luận gốc. */
+export const MAX_PINNED = 3;
 
 const commentInclude = {
   author: { select: { id: true, fullName: true, university: { select: { name: true } }, profile: { select: { avatarUrl: true } } } },
@@ -34,6 +36,7 @@ function toView(row: CommentRow) {
     content: isDeleted ? '' : row.content,
     isDeleted,
     isEdited: row.editedAt !== null,
+    pinnedAt: row.pinnedAt?.toISOString() ?? null,
     replyCount: row.parentId === null ? row._count.replies : 0,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -52,6 +55,8 @@ export class CommentService {
   /**
    * Bình luận gốc: mới nhất trước, để bình luận vừa gửi hiện trên cùng như FE đang làm.
    * Phản hồi: cũ nhất trước (BR-F04-12). Bình luận gốc đã xóa chỉ còn hiện khi còn phản hồi (BR-F04-13).
+   * Bình luận đã ghim không nằm trong danh sách phân trang: trang đầu của bình luận gốc trả riêng
+   * `pinned` (ghim trước đứng trước).
    */
   static async list(postId: string, actor: Actor, query: ListCommentsQuery) {
     await findVisiblePost(postId, await loadViewer(actor));
@@ -63,6 +68,7 @@ export class CommentService {
       : {
           postId,
           parentId: null,
+          pinnedAt: null,
           AND: [
             { OR: [{ deletedAt: null }, { replies: { some: { deletedAt: null } } }] },
             afterCursor(cursor),
@@ -75,7 +81,45 @@ export class CommentService {
       take: limit + 1,
     });
     const page = toPage(rows, limit);
-    return { items: page.items.map(toView), nextCursor: page.nextCursor };
+    const result = { items: page.items.map(toView), nextCursor: page.nextCursor };
+    if (isReplies || cursor) return result;
+    const pinned = await prisma.comment.findMany({
+      where: { postId, parentId: null, deletedAt: null, pinnedAt: { not: null } },
+      include: commentInclude,
+      orderBy: [{ pinnedAt: 'asc' }, { id: 'asc' }],
+    });
+    return { ...result, pinned: pinned.map(toView) };
+  }
+
+  /**
+   * Tác giả bài ghim / bỏ ghim một bình luận gốc còn hiện. Tối đa MAX_PINNED mỗi bài:
+   * khóa dòng bài viết trong giao dịch để hai lần ghim cùng lúc không vượt giới hạn.
+   */
+  static async setPinned(commentId: string, actor: Actor, pinned: boolean) {
+    const comment = await findOwnComment(commentId, actor);
+    const post = await prisma.post.findUniqueOrThrow({ where: { id: comment.postId }, select: { authorId: true } });
+    if (post.authorId !== actor.userId) throw new ForbiddenError('Chỉ tác giả bài viết mới ghim được bình luận.');
+    if (comment.parentId !== null) throw new BadRequestError('Chỉ ghim được bình luận gốc, không ghim phản hồi.');
+    if (pinned === (comment.pinnedAt !== null)) {
+      return toView(await prisma.comment.findUniqueOrThrow({ where: { id: commentId }, include: commentInclude }));
+    }
+    const row = await prisma.$transaction(async (tx) => {
+      if (pinned) {
+        await tx.$queryRaw`SELECT id FROM posts WHERE id = ${comment.postId} FOR UPDATE`;
+        const count = await tx.comment.count({
+          where: { postId: comment.postId, parentId: null, deletedAt: null, pinnedAt: { not: null } },
+        });
+        if (count >= MAX_PINNED) {
+          throw new ConflictError(`Mỗi bài chỉ ghim tối đa ${MAX_PINNED} bình luận. Bỏ ghim một bình luận trước.`);
+        }
+      }
+      return tx.comment.update({
+        where: { id: commentId },
+        data: { pinnedAt: pinned ? new Date() : null },
+        include: commentInclude,
+      });
+    });
+    return toView(row);
   }
 
   /** Trả lời một phản hồi thì phản hồi mới gắn vào bình luận gốc (BR-F04-12). */
@@ -113,6 +157,7 @@ export class CommentService {
     if (comment.authorId !== actor.userId && actor.role !== 'ADMIN') {
       throw new ForbiddenError('Chỉ tác giả hoặc quản trị viên mới xóa được bình luận.');
     }
-    await prisma.comment.update({ where: { id: commentId }, data: { deletedAt: new Date() } });
+    // Xóa thì bỏ ghim luôn: chỗ ghim được trả lại cho bình luận khác
+    await prisma.comment.update({ where: { id: commentId }, data: { deletedAt: new Date(), pinnedAt: null } });
   }
 }

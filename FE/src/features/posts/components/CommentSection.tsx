@@ -1,7 +1,10 @@
+import { Pin } from 'lucide-react';
+import { useState } from 'react';
 import iconSend from '../../../assets/figma/chat-send.svg';
-import { FOCUS_FALLBACK_ATTR, Skeleton } from '../../../shared/ui';
+import { getErrorMessage } from '../../../services/http-client';
+import { FOCUS_FALLBACK_ATTR, Skeleton, toast } from '../../../shared/ui';
 import { useCommentThread } from '../hooks/useCommentThread';
-import type { Comment } from '../model/comment-schemas';
+import { MAX_PINNED_COMMENTS, type Comment } from '../model/comment-schemas';
 import { CommentComposer } from './CommentComposer';
 import { CommentItem, type CommentViewer } from './CommentItem';
 import styles from './Comments.module.css';
@@ -12,11 +15,28 @@ interface CommentSectionProps {
   currentUser: CommentViewer | null;
   /** Số bình luận của bài thay đổi (+1 khi thêm, -n khi xóa kèm phản hồi). */
   onCountChange: (delta: number) => void;
+  /** Tác giả bài: người này được ghim tối đa 3 bình luận gốc. */
+  postAuthorId?: string;
 }
 
 /** Phần bình luận dưới bài viết: ô viết bình luận, danh sách bình luận gốc (phân trang) và phản hồi. */
-export function CommentSection({ postId, currentUser, onCountChange }: CommentSectionProps) {
+export function CommentSection({ postId, currentUser, onCountChange, postAuthorId }: CommentSectionProps) {
   const thread = useCommentThread(postId, null, true);
+  const canPin = currentUser !== null && currentUser.id === postAuthorId;
+  const pinFull = thread.pinned.length >= MAX_PINNED_COMMENTS;
+  // Ghim / bỏ ghim làm bình luận đổi chỗ (gắn lại vào DOM): đưa focus về nút ghim của nó
+  const [movedId, setMovedId] = useState<string | null>(null);
+
+  const togglePin = async (comment: Comment) => {
+    const pin = comment.pinnedAt === null;
+    try {
+      await thread.setPinned(comment.id, pin);
+      setMovedId(comment.id);
+      toast.success(pin ? 'Đã ghim bình luận lên đầu.' : 'Đã bỏ ghim bình luận.');
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    }
+  };
 
   const handleCreate = async (content: string) => {
     await thread.create(content);
@@ -66,9 +86,36 @@ export function CommentSection({ postId, currentUser, onCountChange }: CommentSe
         </p>
       )}
 
+      {thread.status === 'success' && thread.pinned.length > 0 && (
+        <div className={styles.pinned} role="group" aria-labelledby={`pinned-${postId}`}>
+          <p id={`pinned-${postId}`} className={styles.pinnedTitle}>
+            <Pin size={14} aria-hidden="true" />
+            Bình luận đã ghim
+            {canPin && (
+              <span className={styles.pinnedCount}>
+                {thread.pinned.length}/{MAX_PINNED_COMMENTS}
+                {pinFull && ' · bỏ ghim một bình luận để ghim bình luận khác'}
+              </span>
+            )}
+          </p>
+          {thread.pinned.map((comment) => (
+            <CommentItem
+              key={comment.id}
+              comment={comment}
+              currentUser={currentUser}
+              onUpdate={thread.update}
+              onDelete={handleDelete}
+              onRepliesChange={(delta) => handleRepliesChange(comment.id, delta)}
+              onTogglePin={canPin ? togglePin : undefined}
+              focusPin={movedId === comment.id}
+            />
+          ))}
+        </div>
+      )}
+
       {thread.status === 'success' && (
         <div className={styles.list} tabIndex={-1} aria-label="Danh sách bình luận" {...{ [FOCUS_FALLBACK_ATTR]: '' }}>
-          {thread.comments.length === 0 && (
+          {thread.comments.length === 0 && thread.pinned.length === 0 && (
             <p className={styles.muted}>Chưa có bình luận nào. Hãy là người đầu tiên bình luận!</p>
           )}
           {thread.comments.map((comment) => (
@@ -79,6 +126,8 @@ export function CommentSection({ postId, currentUser, onCountChange }: CommentSe
               onUpdate={thread.update}
               onDelete={handleDelete}
               onRepliesChange={(delta) => handleRepliesChange(comment.id, delta)}
+              onTogglePin={canPin && !pinFull ? togglePin : undefined}
+              focusPin={movedId === comment.id}
             />
           ))}
           {thread.hasMore && (

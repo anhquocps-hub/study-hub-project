@@ -23,12 +23,16 @@ interface CommentItemProps {
   onDelete: (comment: Comment) => Promise<void>;
   /** Chỉ bình luận gốc: phản hồi được thêm/xóa (để cập nhật replyCount và commentCount của bài). */
   onRepliesChange?: (delta: number) => void;
+  /** Có khi người xem là tác giả bài và được ghim / bỏ ghim bình luận này (chưa đủ 3 ghim hoặc đang ghim). */
+  onTogglePin?: (comment: Comment) => Promise<void>;
+  /** Vừa ghim / bỏ ghim: bình luận đổi chỗ nên đưa focus về nút ghim của nó. */
+  focusPin?: boolean;
 }
 
 type FocusTarget = 'edit' | 'reply' | null;
 
 /** Một bình luận. Bình luận gốc có thêm nút "Trả lời" và luồng phản hồi (tải khi mở). */
-export function CommentItem({ comment, currentUser, onUpdate, onDelete, onRepliesChange }: CommentItemProps) {
+export function CommentItem({ comment, currentUser, onUpdate, onDelete, onRepliesChange, onTogglePin, focusPin }: CommentItemProps) {
   const isRoot = comment.parentId === null;
   const isMine = currentUser?.id === comment.author.id;
   const author = comment.author.fullName;
@@ -40,6 +44,9 @@ export function CommentItem({ comment, currentUser, onUpdate, onDelete, onReplie
   const [focusTarget, setFocusTarget] = useState<FocusTarget>(null);
   const editBtnRef = useRef<HTMLButtonElement>(null);
   const replyBtnRef = useRef<HTMLButtonElement>(null);
+  const pinBtnRef = useRef<HTMLButtonElement>(null);
+  const [isPinning, setIsPinning] = useState(false);
+  const isPinned = comment.pinnedAt !== null;
   const replies = useCommentThread(comment.postId, comment.id, isRoot && isRepliesOpen);
   const repliesId = `comment-${comment.id}-replies`;
 
@@ -48,6 +55,20 @@ export function CommentItem({ comment, currentUser, onUpdate, onDelete, onReplie
     (focusTarget === 'edit' ? editBtnRef : replyBtnRef).current?.focus();
     setFocusTarget(null);
   }, [focusTarget]);
+
+  useEffect(() => {
+    if (focusPin) pinBtnRef.current?.focus();
+  }, [focusPin]);
+
+  const togglePin = async () => {
+    if (!onTogglePin || isPinning) return;
+    setIsPinning(true);
+    try {
+      await onTogglePin(comment);
+    } finally {
+      setIsPinning(false);
+    }
+  };
 
   const closeEditor = () => {
     setIsEditing(false);
@@ -126,6 +147,18 @@ export function CommentItem({ comment, currentUser, onUpdate, onDelete, onReplie
               {timeAgo(comment.createdAt)}
             </time>
             {comment.isEdited && !comment.isDeleted && <span>(đã sửa)</span>}
+            {onTogglePin && isRoot && !comment.isDeleted && (
+              <button
+                ref={pinBtnRef}
+                type="button"
+                className={styles.metaBtn}
+                aria-label={`${isPinned ? 'Bỏ ghim' : 'Ghim'} bình luận của ${author}`}
+                onClick={() => void togglePin()}
+                disabled={isPinning}
+              >
+                {isPinned ? 'Bỏ ghim' : 'Ghim'}
+              </button>
+            )}
             {isRoot && currentUser && !comment.isDeleted && (
               <button ref={replyBtnRef} type="button" className={styles.metaBtn} onClick={startReply}>
                 Trả lời
