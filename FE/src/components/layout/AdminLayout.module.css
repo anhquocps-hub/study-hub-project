@@ -10,10 +10,11 @@
   padding: 2px 6px;
   border-radius: 2px;
   background: var(--ui-red-strong);
-  font-size: 9px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
-  line-height: 12px;
-  letter-spacing: 0.5px;
+  line-height: 16px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
   color: var(--ui-red-text);
 }
 
@@ -45,7 +46,7 @@
   flex: none;
   padding: 0 6px;
   border-radius: 2px;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   line-height: 20px;
 }
@@ -62,7 +63,7 @@
 }
 
 /* Thanh trái thu gọn (máy tính): chỉ còn số thứ tự trong ô tròn */
-@media (min-width: 901px) {
+@media (min-width: 1024px) {
   [data-nav-collapsed='true'] .item {
     justify-content: center;
   }
@@ -74,7 +75,7 @@
     height: 26px;
     border-radius: var(--radius-full);
     background: var(--ui-chip);
-    font-size: 12px;
+    font-size: var(--font-size-xs);
     font-weight: 600;
   }
 

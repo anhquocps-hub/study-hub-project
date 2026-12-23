@@ -59,6 +59,11 @@
   --radius-lg: var(--radius-md);
   --radius-xl: var(--radius-lg);
 
+  --text-xs: var(--font-size-xs);
+  --text-sm: var(--font-size-md);
+  --text-base: var(--font-size-lg);
+  --text-lg: var(--font-size-xl);
+
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
 

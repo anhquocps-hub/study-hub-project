@@ -34,7 +34,7 @@
 
 .title {
   flex: 1;
-  font-size: 18px;
+  font-size: var(--font-size-xl);
   font-weight: 700;
   line-height: 28px;
   text-align: center;
@@ -77,7 +77,7 @@
   height: 44px;
   border-radius: 12px;
   box-shadow: 0 0 0 1px var(--ui-border), 0 1px 2px rgba(0, 0, 0, 0.05);
-  font-size: 16px;
+  font-size: var(--font-size-lg);
 }
 
 .online {
@@ -102,13 +102,13 @@
   display: flex;
   align-items: baseline;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--font-size-md);
   font-weight: 600;
   line-height: 20px;
 }
 
 .authorName span {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 400;
   color: var(--ui-text-2);
 }
@@ -126,9 +126,9 @@
   padding: 2px 8px;
   border-radius: var(--ui-radius-xs);
   background: var(--ui-chip);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 14px;
+  line-height: 16px;
   letter-spacing: 0.44px;
 }
 
@@ -143,7 +143,7 @@
   padding: 0;
   border: 0;
   background: none;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   letter-spacing: 0.44px;
   color: inherit;
@@ -173,7 +173,7 @@
   padding: 0 0 6px;
   border: 0;
   background: none;
-  font-size: 16px;
+  font-size: var(--font-size-lg);
   line-height: 26px;
   color: var(--ui-text);
   resize: vertical;
@@ -216,7 +216,7 @@
   border: 0;
   border-radius: 12px;
   background: var(--ui-card);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   line-height: 16px;
   cursor: pointer;
@@ -246,7 +246,7 @@
   border: 0;
   border-radius: 12px;
   background: none;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 16px;
   color: var(--ui-text-3);
   cursor: pointer;
@@ -258,7 +258,7 @@
   border: 1px solid var(--ui-border);
   border-radius: 12px;
   background: var(--ui-card);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 16px;
   color: var(--ui-text);
 }
@@ -289,14 +289,14 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   line-height: 16px;
   color: var(--ui-accent);
 }
 
 .academicHint {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   line-height: 22px;
   color: var(--ui-text-3);
 }
@@ -320,13 +320,13 @@
 }
 
 .label {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   line-height: 22px;
   color: var(--ui-text-2);
 }
 
 .labelGreen {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   line-height: 22px;
   color: var(--ui-green);
 }
@@ -336,7 +336,7 @@
 }
 
 .optional {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: var(--ui-text-3);
 }
 
@@ -359,7 +359,7 @@
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-sm);
   background: var(--ui-card);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 20px;
   color: var(--ui-text);
 }
@@ -398,7 +398,7 @@
   padding: 2px 4px;
   border: 0;
   background: none;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 20px;
   color: var(--ui-text);
 }
@@ -443,7 +443,7 @@
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-sm);
   background: var(--ui-card);
-  font-size: 16px;
+  font-size: var(--font-size-lg);
   color: var(--ui-text-2);
   cursor: pointer;
 }
@@ -462,7 +462,7 @@
   padding: 4px 0;
   border: 0;
   background: none;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   color: var(--ui-accent);
   cursor: pointer;
@@ -479,7 +479,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 20px;
   color: var(--ui-text-2);
   cursor: pointer;
@@ -491,7 +491,7 @@
   outline-offset: 1px;
 }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -511,13 +511,13 @@
 
 .fieldError,
 .formError {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   line-height: 16px;
   color: var(--ui-red);
 }
 
 .formError {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .addBar {
@@ -533,7 +533,7 @@
 }
 
 .addTitle {
-  font-size: 14px;
+  font-size: var(--font-size-md);
   font-weight: 600;
   line-height: 20px;
 }
@@ -566,7 +566,7 @@
   border-radius: var(--ui-radius-sm);
   background: var(--ui-accent);
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
-  font-size: 14px;
+  font-size: var(--font-size-md);
   font-weight: 700;
   line-height: 20px;
   color: var(--ui-on-accent);
@@ -578,13 +578,13 @@
   cursor: progress;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 640px) {
   .grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .addTitle {
-    font-size: 12px;
+    font-size: var(--font-size-xs);
   }
 
   .addTool {
@@ -639,14 +639,14 @@
   border-radius: 4px;
   background: var(--ui-chip);
   color: var(--ui-accent);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 700;
 }
 
 .uploadName {
   min-width: 0;
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--ui-text);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -654,7 +654,7 @@
 
 .uploadSize {
   flex: none;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--ui-text-3);
 }
 
@@ -664,7 +664,7 @@
   padding: 2px 4px;
   background: rgba(1, 15, 31, 0.7);
   color: #fff;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   text-align: center;
 }
 
@@ -695,7 +695,7 @@
   border-radius: var(--radius-full);
   background: rgba(1, 15, 31, 0.7);
   color: #fff;
-  font-size: 16px;
+  font-size: var(--font-size-lg);
   line-height: 1;
   cursor: pointer;
 }

@@ -34,7 +34,7 @@
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  font-size: 16px;
+  font-size: var(--font-size-lg);
 }
 
 .author .avatarStudy {
@@ -57,7 +57,7 @@
 }
 
 .authorName {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   line-height: 16px;
   letter-spacing: 0.24px;
@@ -70,7 +70,7 @@
 }
 
 .dot {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 16px;
   color: var(--ui-text-3);
 }
@@ -79,7 +79,7 @@
   padding: 2px 8px;
   border-radius: var(--ui-radius-xs);
   background: var(--ui-chip-high);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   line-height: 22px;
   color: var(--ui-accent);
@@ -92,9 +92,9 @@
 
 .meta,
 .label {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 12px;
+  line-height: 16px;
   letter-spacing: 0.5px;
   color: var(--ui-text-3);
 }
@@ -107,9 +107,9 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 12px;
+  line-height: 16px;
   letter-spacing: 0.5px;
   color: var(--ui-text-2);
 }
@@ -129,7 +129,7 @@
   border: 0;
   border-radius: var(--ui-radius-sm);
   background: none;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   color: var(--ui-text-2);
   cursor: pointer;
@@ -150,13 +150,13 @@
 }
 
 .title {
-  font-size: 16px;
+  font-size: var(--font-size-lg);
   font-weight: 700;
   line-height: 22px;
 }
 
 .content {
-  font-size: 14px;
+  font-size: var(--font-size-md);
   line-height: 22.75px;
   color: var(--ui-text-2);
   white-space: pre-wrap;
@@ -193,7 +193,7 @@
 .specValue,
 .studyValue {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   line-height: 20px;
 }
@@ -209,9 +209,9 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 12px;
+  line-height: 16px;
   letter-spacing: 0.5px;
   color: var(--ui-text-2);
 }
@@ -264,7 +264,7 @@
   align-items: center;
   gap: 8px;
   padding-top: 8px;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 20px;
   color: var(--ui-text-2);
 }
@@ -286,7 +286,7 @@
   padding: 4px 10px;
   border-radius: var(--ui-radius-xs);
   background: var(--ui-chip);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   line-height: 22px;
   color: var(--ui-text-2);
 }
@@ -298,9 +298,9 @@
   padding: 4px 10px;
   border-radius: var(--ui-radius-xs);
   background: var(--ui-chip);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 14px;
+  line-height: 16px;
   letter-spacing: 0.44px;
 }
 
@@ -330,7 +330,7 @@
   margin-left: 6px;
   padding: 1px 8px;
   border-radius: var(--ui-radius-xs);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   line-height: 18px;
 }
@@ -351,7 +351,7 @@
 }
 
 .error {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--ui-red);
 }
 
@@ -370,9 +370,9 @@
   padding: 0;
   border: 0;
   background: none;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 14px;
+  line-height: 16px;
   letter-spacing: 0.44px;
   color: var(--ui-text-2);
   cursor: pointer;

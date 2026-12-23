@@ -15,7 +15,7 @@
 
 .title {
   overflow-wrap: anywhere;
-  font-size: 24px;
+  font-size: var(--font-size-3xl);
   font-weight: 700;
   line-height: 32px;
   letter-spacing: -0.48px;
@@ -23,7 +23,7 @@
 
 .subtitle {
   margin-top: 4px;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 20px;
   color: var(--ui-text-2);
 }
@@ -58,7 +58,7 @@
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-sm);
   background: var(--ui-bg-lowest);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--ui-text);
 }
 
@@ -77,7 +77,7 @@
   padding: 8px 16px;
   border: 0;
   border-radius: var(--ui-radius-sm);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   line-height: 16px;
   letter-spacing: 0.24px;
@@ -96,7 +96,7 @@
 
 .filterBtn {
   background: var(--ui-bg-lowest);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   letter-spacing: 0.5px;
   text-transform: uppercase;
@@ -115,7 +115,7 @@
   padding: 0 5px;
   border-radius: 999px;
   background: var(--ui-accent);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   color: var(--ui-on-accent);
 }
@@ -136,7 +136,7 @@
   border: 0;
   border-bottom: 2px solid transparent;
   background: none;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   color: var(--ui-text-2);
   cursor: pointer;
@@ -157,7 +157,7 @@
   padding: 0 6px;
   border-radius: 12px;
   background: var(--ui-chip);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   line-height: 18px;
   color: var(--ui-text-2);
@@ -184,7 +184,7 @@
   border: 1px solid color-mix(in srgb, var(--ui-accent) 35%, transparent);
   border-radius: 999px;
   background: var(--ui-accent-dim);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 20px;
   color: var(--ui-text);
 }
@@ -212,7 +212,7 @@
 }
 
 .ignored {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   color: var(--ui-text-3);
 }
 
@@ -220,7 +220,7 @@
   padding: 0;
   border: 0;
   background: none;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   color: var(--ui-accent);
   cursor: pointer;
@@ -254,12 +254,12 @@
 }
 
 .emptyTitle {
-  font-size: 14px;
+  font-size: var(--font-size-md);
   font-weight: 600;
 }
 
 .emptyHint {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--ui-text-2);
 }
 
@@ -277,7 +277,7 @@
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-sm);
   background: var(--ui-card);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   color: var(--ui-accent);
   cursor: pointer;
@@ -289,7 +289,7 @@
 }
 
 .error {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--ui-red);
 }
 

@@ -14,7 +14,7 @@
 }
 
 .label {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 16px;
   font-weight: 500;
   color: var(--text-primary);
@@ -40,7 +40,7 @@
   background: var(--color-surface-lowest);
   color: var(--text-primary);
   /* 16px để trình duyệt điện thoại không tự phóng to khi chạm vào ô nhập */
-  font-size: 16px;
+  font-size: var(--font-size-lg);
   line-height: 24px;
   transition:
     border-color 150ms ease-out,
@@ -137,7 +137,7 @@
 }
 
 .hint {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 16px;
   color: var(--text-secondary);
 }
@@ -146,7 +146,7 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-1);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 16px;
   color: var(--color-danger-text);
 }

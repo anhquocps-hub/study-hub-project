@@ -21,7 +21,7 @@
 }
 
 .title {
-  font-size: 24px;
+  font-size: var(--font-size-3xl);
   font-weight: 700;
   line-height: 32px;
   letter-spacing: -0.48px;
@@ -29,7 +29,7 @@
 
 .subtitle {
   margin-top: 4px;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 20px;
   color: var(--ui-text-2);
 }
@@ -63,7 +63,7 @@
   border: 0;
   border-radius: var(--ui-radius-sm);
   background: none;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   color: var(--ui-text-2);
   cursor: pointer;
@@ -84,7 +84,7 @@
   padding: 0 6px;
   border-radius: 12px;
   background: var(--ui-accent-dim);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   line-height: 18px;
   color: var(--ui-accent);
@@ -115,7 +115,7 @@
   min-width: 0;
   border: 0;
   background: none;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--ui-text);
   outline: none;
 }
@@ -136,7 +136,7 @@
   border: 1px solid var(--ui-border);
   border-radius: 999px;
   background: none;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   color: var(--ui-text-2);
   cursor: pointer;
@@ -178,7 +178,7 @@
 }
 
 .emptyTitle {
-  font-size: 14px;
+  font-size: var(--font-size-md);
   color: var(--ui-text-2);
 }
 
@@ -188,7 +188,7 @@
   border: 0;
   border-radius: var(--ui-radius-sm);
   background: var(--ui-chip);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   color: var(--ui-accent);
   cursor: pointer;

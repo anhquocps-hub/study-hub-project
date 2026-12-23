@@ -1,8 +1,8 @@
 # UniSpace — Quy chuẩn thiết kế và cấu trúc Frontend
 
-> Phiên bản: 1.0  
+> Phiên bản: 1.1  
 > Phạm vi: thư mục `FE/`  
-> Công nghệ hiện tại: React 19, TypeScript, Vite  
+> Công nghệ hiện tại: React 19, TypeScript, Vite, CSS Modules, shadcn/ui (Tailwind v4 tiền tố `tw:`)  
 > Trạng thái: tài liệu chuẩn áp dụng cho mọi màn hình và thay đổi Frontend mới
 
 ## 1. Mục tiêu
@@ -79,22 +79,26 @@ Font mặc định:
 font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 ```
 
-| Cấp độ | Cỡ chữ | Line-height | Weight | Letter-spacing |
-|---|---:|---:|---:|---:|
-| Page title | `24px` | `32px` | `700` | `-0.02em` |
-| Section heading | `18px` | `26px` | `600` | `-0.01em` |
-| Card title | `15px` | `22px` | `600` | `0` |
-| Body | `14px` | `21px` | `400` | `0` |
-| Body medium | `14px` | `21px` | `500–600` | `0` |
-| Caption | `12px` | `16px` | `500` | `0.01em` |
-| Badge | `11px` | `14px` | `600` | `0.02em` |
-| Code | `13px` | `18px` | `400–500` | `0` |
+Cỡ chữ là token trong `tokens.css`, viết `font-size: var(--font-size-md)`; không viết cỡ chữ bằng px trong component. **Nhỏ nhất 12px.**
+
+| Token | Cỡ | Dùng cho | Line-height | Weight |
+|---|---:|---|---:|---:|
+| `--font-size-4xl` | `28px` | Số liệu lớn (thống kê) | `36px` | `700` |
+| `--font-size-3xl` | `24px` | Page title (`h1`) | `32px` | `700` |
+| `--font-size-2xl` | `20px` | Tiêu đề khối lớn | `28px` | `700` |
+| `--font-size-xl` | `18px` | Section heading, tiêu đề hộp thoại | `26px` | `600` |
+| `--font-size-lg` | `16px` | Card title, ô nhập (tránh iOS tự phóng to) | `24px` | `600` |
+| `--font-size-md` | `14px` | Body | `21px` | `400–600` |
+| `--font-size-sm` | `13px` | Metadata, code | `18px` | `400–500` |
+| `--font-size-xs` | `12px` | Caption, badge, nhãn phụ | `16px` | `500–600` |
+
+Trong component shadcn, `tw:text-xs/sm/base/lg` đã trỏ về 4 token `xs/md/lg/xl` ở trên.
 
 Quy định:
 
 - Mỗi trang chỉ có một `h1`; không bỏ cấp heading.
 - Dùng semantic HTML (`h1`–`h6`, `p`, `label`) thay vì tạo phân cấp chỉ bằng kích thước chữ.
-- Code dùng `JetBrains Mono, Consolas, monospace`.
+- Font mono (`JetBrains Mono, Consolas, monospace`) chỉ dùng cho code, mã môn/lớp, MSSV và con số cần thẳng cột; không dùng cho nhãn chữ thường.
 - Nội dung tiếng Việt phải lưu bằng UTF-8 và hiển thị đúng dấu.
 
 ## 5. Spacing, kích thước và elevation
@@ -149,6 +153,8 @@ Breakpoint tham chiếu:
 | Tablet | `768px` | Có thể hiển thị navigation thu gọn |
 | Desktop | `1024px` | Sidebar cố định + vùng nội dung |
 | Wide | `1280px` | Có thể mở member/resource panel |
+
+Chỉ dùng 4 mốc trên trong `@media`: `max-width: 640px` (mobile), `min-width: 768px`, `min-width: 1024px` / `max-width: 1023px`, `max-width: 1279px`. Biến CSS không dùng được trong `@media` nên mốc được viết số trực tiếp.
 
 Component phải kiểm tra tối thiểu ở các độ rộng `360px`, `768px`, `1024px` và `1440px`. Không tạo horizontal scroll ngoài các vùng chủ đích như bảng hoặc code block.
 
@@ -362,7 +368,10 @@ Quy định bổ sung:
 ## 14. CSS và tài nguyên
 
 - Global CSS chỉ chứa reset, font, token và rule cấp ứng dụng.
-- Style riêng của component dùng CSS Module hoặc giải pháp styling thống nhất do dự án chọn.
+- Style riêng của component dùng CSS Module.
+- Component nền (nút, ô nhập, hộp thoại, menu, tooltip, tabs, sheet, toast, bảng…) lấy từ **shadcn/ui** trong `shared/ui/shadcn`, thêm bằng `npx shadcn@latest add <tên>` (cấu hình ở `components.json`). Feature không import thẳng từ `shared/ui/shadcn` mà dùng component bọc trong `shared/ui` (ví dụ `Button`, `Modal`, `ConfirmDialog`).
+- Tailwind chỉ dùng trong `shared/ui`, luôn có tiền tố `tw:` (ví dụ `tw:bg-primary`). Màu shadcn trỏ về token UniSpace (`app/styles/tailwind.css`), không thêm màu mới ở đó.
+- Thứ tự ưu tiên CSS: `global.css` (layer `base`) < class `tw:` (layer `utilities`) < CSS Module. Muốn chỉnh một component shadcn từ feature thì truyền `className` của CSS Module.
 - Không dùng selector phụ thuộc sâu vào DOM của component khác.
 - Không dùng `!important` trừ trường hợp tích hợp thư viện ngoài và phải có comment giải thích.
 - Icon phải cùng một bộ, kích thước chuẩn `16`, `20`, `24px`.

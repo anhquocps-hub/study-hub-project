@@ -39,7 +39,7 @@
 }
 
 .title {
-  font-size: 17px;
+  font-size: var(--font-size-xl);
   font-weight: 700;
   line-height: 26px;
 }

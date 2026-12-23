@@ -76,7 +76,7 @@
   border-radius: 4px;
   background: var(--ui-chip);
   color: var(--ui-accent);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   text-align: center;
 }
@@ -85,7 +85,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -93,5 +93,5 @@
 .size {
   flex: none;
   color: var(--ui-text-3);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }

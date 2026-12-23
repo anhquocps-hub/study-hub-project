@@ -55,7 +55,7 @@
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  font-size: 16px;
+  font-size: var(--font-size-lg);
 }
 
 .online {
@@ -78,16 +78,16 @@
 }
 
 .launcherTitle {
-  font-size: 16px;
+  font-size: var(--font-size-lg);
   font-weight: 600;
   line-height: 24px;
   letter-spacing: -0.4px;
 }
 
 .launcherSub {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 12px;
+  line-height: 16px;
   letter-spacing: 0.5px;
   text-transform: uppercase;
   color: var(--ui-text-3);
@@ -104,7 +104,7 @@
   border-radius: var(--ui-radius-sm);
   background: var(--ui-accent);
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   line-height: 16px;
   letter-spacing: 0.24px;
@@ -146,7 +146,7 @@
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-sm);
   background: var(--ui-bg-lowest);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--ui-text);
 }
 
@@ -171,7 +171,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--ui-text-2);
 }
 
@@ -179,7 +179,7 @@
   padding: 0;
   border: 0;
   background: none;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--ui-accent);
   cursor: pointer;
 }
@@ -193,9 +193,9 @@
   padding: 4px 8px;
   border-radius: var(--ui-radius-sm);
   background: var(--ui-bg-lowest);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 12px;
+  line-height: 16px;
   letter-spacing: 0.5px;
   color: var(--ui-text-2);
 }
@@ -218,7 +218,7 @@
 
 .empty {
   padding: 48px 0;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--ui-text-3);
   text-align: center;
 }
@@ -262,13 +262,13 @@
 }
 
 .loadMoreError {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--ui-red);
   text-align: center;
 }
 
 .endOfFeed {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--ui-text-3);
   text-align: center;
 }

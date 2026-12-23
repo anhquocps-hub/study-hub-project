@@ -30,7 +30,7 @@
 .logo {
   flex: none;
   padding: 0 28px;
-  font-size: 16px;
+  font-size: var(--font-size-lg);
   font-weight: 700;
   line-height: 24px;
   letter-spacing: -0.4px;
@@ -59,7 +59,7 @@
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-sm);
   background: var(--ui-bg-lowest);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--ui-text);
 }
 
@@ -123,16 +123,16 @@
 }
 
 .userName {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   line-height: 15px;
   letter-spacing: 0.24px;
 }
 
 .userSub {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 12px;
+  line-height: 16px;
   letter-spacing: 0.5px;
   color: var(--ui-text-2);
 }
@@ -142,7 +142,7 @@
   height: 32px;
   border-radius: 12px;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-accent) 40%, transparent);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .menu {
@@ -166,7 +166,7 @@
   border: 0;
   border-radius: var(--ui-radius-sm);
   background: none;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--ui-text);
   text-align: left;
   text-decoration: none;
@@ -201,9 +201,9 @@
   align-items: center;
   justify-content: space-between;
   padding: 12px 12px 6px;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 12px;
+  line-height: 16px;
   letter-spacing: 0.5px;
   color: var(--ui-text-3);
 }
@@ -221,7 +221,7 @@
   border: 0;
   border-radius: var(--ui-radius-xs);
   background: none;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 20px;
   color: var(--ui-text-2);
   text-align: left;
@@ -240,7 +240,7 @@
   padding-left: 14px;
   border-left: 2px solid var(--ui-accent);
   background: var(--ui-chip);
-  font-size: 14px;
+  font-size: var(--font-size-md);
   font-weight: 600;
   line-height: 22px;
   color: var(--ui-accent);
@@ -270,7 +270,7 @@
   border: 1px solid var(--ui-border);
   border-radius: 12px;
   background: var(--ui-chip);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   line-height: 20px;
   color: var(--ui-accent);
@@ -301,7 +301,7 @@
   gap: 8px;
   padding: 6px 8px;
   border-radius: var(--ui-radius-xs);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 20px;
   color: var(--ui-text-2);
   text-decoration: none;
@@ -331,7 +331,7 @@
   padding: 0 7px;
   border: 1px solid transparent;
   border-radius: var(--ui-radius-xs);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   line-height: 20px;
 }
 
@@ -366,9 +366,9 @@
   align-items: center;
   gap: 6px;
   padding: 4px 8px;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 12px;
+  line-height: 16px;
   letter-spacing: 0.5px;
   color: var(--ui-accent);
 }
@@ -393,7 +393,7 @@
   border-radius: var(--ui-radius-sm);
   background: var(--ui-accent);
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   line-height: 16px;
   letter-spacing: 0.24px;
@@ -411,9 +411,9 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 12px;
+  line-height: 16px;
   letter-spacing: 0.5px;
   color: var(--ui-text-3);
 }
@@ -430,7 +430,7 @@
   outline-offset: 1px;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1279px) {
   .logo {
     padding: 0 8px;
   }
@@ -463,7 +463,7 @@
   align-items: center;
   padding: 6px 8px;
   border-radius: var(--ui-radius-xs);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   line-height: 16px;
   color: var(--ui-text-2);
@@ -536,7 +536,7 @@
 }
 
 /* Máy tính: thanh trái thu gọn chỉ còn icon, chữ ẩn về mặt hiển thị nhưng trình đọc màn hình vẫn đọc */
-@media (min-width: 901px) {
+@media (min-width: 1024px) {
   .shell[data-nav-collapsed='true'] {
     grid-template-columns: 72px minmax(0, 1fr);
   }
@@ -602,7 +602,7 @@
 }
 
 /* Màn hẹp: thanh trái thành drawer trượt từ trái, mở bằng nút ☰ trên header */
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -12,7 +12,7 @@
   background: none;
   color: var(--ui-text);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--font-size-md);
   text-align: left;
   cursor: pointer;
 }
@@ -60,7 +60,7 @@
   border-radius: 999px;
   background: var(--ui-chip);
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
 }
 
@@ -90,11 +90,11 @@
 .hint {
   margin: 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .error {
   margin: 0;
   color: var(--ui-red-text);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }

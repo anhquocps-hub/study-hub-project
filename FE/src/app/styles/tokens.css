@@ -61,6 +61,19 @@
   --shadow-card: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
   --shadow-modal: 0 20px 40px -10px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.1);
 
+  /*
+   * Thang cỡ chữ (design.md §4). Không viết cỡ chữ bằng px trong component; nhỏ nhất 12px.
+   * Breakpoint không đặt được bằng biến CSS: chỉ dùng 640 / 768 / 1024 / 1280 (design.md §6).
+   */
+  --font-size-xs: 12px;  /* caption, badge, nhãn phụ */
+  --font-size-sm: 13px;  /* metadata, code */
+  --font-size-md: 14px;  /* nội dung chính */
+  --font-size-lg: 16px;  /* tiêu đề thẻ, ô nhập */
+  --font-size-xl: 18px;  /* tiêu đề mục, tiêu đề hộp thoại */
+  --font-size-2xl: 20px;
+  --font-size-3xl: 24px; /* tiêu đề trang */
+  --font-size-4xl: 28px; /* số liệu lớn */
+
   /* Font */
   --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', Consolas, monospace;

@@ -34,13 +34,10 @@ describe('LoginPage', () => {
     expect(screen.getByRole('link', { name: 'Quên mật khẩu?' })).toHaveAttribute('href', '/forgot-password');
   });
 
-  it('nút SSO không làm gì khi bấm', async () => {
-    const user = renderLogin();
-    const sso = screen.getByRole('button', { name: /Đăng nhập bằng Email Sinh viên trường/ });
-    await user.click(sso);
-    expect(sso).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByTestId('location')).toHaveTextContent('/login');
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  it('không còn khối SSO trường giả lập (BE chưa hỗ trợ)', () => {
+    renderLogin();
+    expect(screen.queryByRole('button', { name: /Email Sinh viên trường/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/HOẶC TIẾP TỤC VỚI EMAIL/)).not.toBeInTheDocument();
   });
 
   it('ô Ghi nhớ đăng nhập không đổi khi bấm', async () => {
