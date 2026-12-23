@@ -14,6 +14,7 @@ import iconSubject from '../../../assets/figma/post-subject.svg';
 import iconTimeline from '../../../assets/figma/post-timeline.svg';
 import { getErrorMessage } from '../../../services/http-client';
 import { Avatar, ConfirmDialog } from '../../../shared/ui';
+import { ReportButton } from '../../reports';
 import { shortUniversityName, type Post } from '../model/post-schemas';
 import {
   LEARNING_MODE_LABELS,
@@ -276,6 +277,11 @@ export function PostCard({
                 </button>
               </>
             )}
+          </div>
+        )}
+        {currentUser && !isMine && (
+          <div className={styles.ownerActions}>
+            <ReportButton target={{ type: 'POST', id: post.id, name: `của ${author.fullName}` }} className={styles.textBtn} />
           </div>
         )}
       </header>

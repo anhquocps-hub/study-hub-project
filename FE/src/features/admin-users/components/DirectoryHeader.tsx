@@ -1,9 +1,16 @@
-import { Button, IconBell, IconDownload, IconUserPlus, INERT_PROPS } from '../../../shared/ui';
+import { IconDownload } from '../../../shared/ui';
 import { formatCount } from '../model/format';
 import styles from './UserDirectory.module.css';
 
-/** Tiêu đề trang + 3 nút chung (BE chưa hỗ trợ nên bấm không có gì xảy ra). */
-export function DirectoryHeader({ total }: { total: number | null }) {
+interface DirectoryHeaderProps {
+  total: number | null;
+  onExport: () => void;
+  isExporting: boolean;
+  exportError: string | null;
+}
+
+/** Tiêu đề trang và nút Xuất CSV (BR-F12-17). */
+export function DirectoryHeader({ total, onExport, isExporting, exportError }: DirectoryHeaderProps) {
   return (
     <header className={styles.pageHeader}>
       <div className={styles.titleBlock}>
@@ -22,18 +29,15 @@ export function DirectoryHeader({ total }: { total: number | null }) {
         </p>
       </div>
       <div className={styles.globalActions}>
-        <button type="button" className={styles.ghostButton} {...INERT_PROPS}>
-          <IconBell size={16} />
-          Thông báo hệ thống
-        </button>
-        <button type="button" className={styles.ghostButton} {...INERT_PROPS}>
+        <button type="button" className={styles.ghostButton} onClick={onExport} disabled={isExporting || total === 0} aria-busy={isExporting || undefined}>
           <IconDownload size={16} />
-          Xuất CSV
+          {isExporting ? 'Đang xuất…' : 'Xuất CSV'}
         </button>
-        <Button className={styles.primarySmall} {...INERT_PROPS}>
-          <IconUserPlus size={16} />
-          Thêm người dùng
-        </Button>
+        {exportError && (
+          <p className={styles.exportError} role="alert">
+            {exportError}
+          </p>
+        )}
       </div>
     </header>
   );

@@ -18,6 +18,20 @@ import {
   type UserStatus,
 } from '../model/admin-user-schemas';
 
+/** Hạn khóa tạm thời theo id người dùng (BR-F12-15), chỉ sống trong bộ nhớ của tab. */
+const bannedUntil = new Map<string, string>();
+
+/** BR-F12-16: khóa tạm thời hết hạn thì mở lại trước khi đọc. */
+function liftExpired(account: StoredAccount) {
+  const until = bannedUntil.get(account.profile.userId);
+  if (account.status === 'BANNED' && until && Date.parse(until) <= Date.now()) {
+    bannedUntil.delete(account.profile.userId);
+    mockDb.updateAccount(account.profile.userId, { status: 'ACTIVE' });
+    account.status = 'ACTIVE';
+  }
+  return account;
+}
+
 function toAdminUser(account: StoredAccount): AdminUser {
   const { profile } = account;
   return {
@@ -27,6 +41,7 @@ function toAdminUser(account: StoredAccount): AdminUser {
     studentId: profile.studentId,
     role: account.role,
     status: account.status,
+    bannedUntil: account.status === 'BANNED' ? (bannedUntil.get(profile.userId) ?? null) : null,
     profileCompleted: Boolean(profile.university && profile.major),
     createdAt: account.createdAt,
     university: profile.university,
@@ -41,6 +56,8 @@ export async function listUsers(query: UserListQuery, signal?: AbortSignal): Pro
 
   const matched = mockDb
     .listAccounts()
+    .map(liftExpired)
+    .filter((account) => !query.universityId || account.profile.university?.id === query.universityId)
     .filter((account) => !query.role || account.role === query.role)
     .filter((account) => !query.status || account.status === query.status)
     .filter(
@@ -114,7 +131,7 @@ export async function getUserById(id: string, signal?: AbortSignal): Promise<Adm
   await mockDb.delay(300);
   const account = mockDb.getAccount(id);
   if (!account) throw new ApiError(404, 'Không tìm thấy người dùng này.');
-  return buildDetail(toAdminUser(account));
+  return buildDetail(toAdminUser(liftExpired(account)));
 }
 
 function assertNotSelf(id: string) {
@@ -126,12 +143,18 @@ function assertNotSelf(id: string) {
 function patchAccount(id: string, patch: Partial<Pick<StoredAccount, 'role' | 'status'>>): UserPatchResult {
   const account = mockDb.updateAccount(id, patch);
   if (!account) throw new ApiError(404, 'Không tìm thấy người dùng.');
-  return { id, role: account.role, status: account.status };
+  return { id, role: account.role, status: account.status, bannedUntil: account.status === 'BANNED' ? (bannedUntil.get(id) ?? null) : null };
 }
 
-export async function updateUserStatus(id: string, status: UserStatus): Promise<UserPatchResult> {
+export async function updateUserStatus(id: string, status: UserStatus, durationDays?: number): Promise<UserPatchResult> {
   await mockDb.delay(400);
   assertNotSelf(id);
+  if (durationDays !== undefined && status !== 'BANNED') throw new ApiError(400, 'Chỉ khóa tài khoản mới có thời hạn.');
+  if (durationDays !== undefined && (!Number.isInteger(durationDays) || durationDays < 1 || durationDays > 30)) {
+    throw new ApiError(400, 'Thời hạn khóa không hợp lệ.');
+  }
+  if (durationDays === undefined) bannedUntil.delete(id);
+  else bannedUntil.set(id, new Date(Date.now() + durationDays * 86_400_000).toISOString());
   return patchAccount(id, { status });
 }
 

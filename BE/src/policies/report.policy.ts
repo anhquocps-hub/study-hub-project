@@ -25,3 +25,19 @@ export function allowedActions(type: ReportTargetType): ModerationAction[] {
       return ['NONE', 'CLOSE_SPACE'];
   }
 }
+
+/** Báo cáo còn chờ admin: PENDING hoặc REVIEWED (BR-F12-03, BR-F12-07). */
+export const OPEN_REPORT_STATUSES = ['PENDING', 'REVIEWED'] as const satisfies readonly ReportStatus[];
+
+export function isOpenReport(status: ReportStatus): boolean {
+  return (OPEN_REPORT_STATUSES as readonly ReportStatus[]).includes(status);
+}
+
+export type ReportBlocker = 'SELF' | 'OTHER_REQUIRES_DESCRIPTION';
+
+/** BR-F12-02, BR-F12-04: lỗi dữ liệu của một báo cáo mới, trước khi tra đối tượng. */
+export function reportBlocker(input: { reporterId: string; ownerId: string | null; reason: string; description: string }): ReportBlocker | null {
+  if (input.ownerId === input.reporterId) return 'SELF';
+  if (input.reason === 'OTHER' && !input.description.trim()) return 'OTHER_REQUIRES_DESCRIPTION';
+  return null;
+}

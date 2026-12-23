@@ -52,7 +52,7 @@ describe('RequireAdmin', () => {
   it('admin thấy lối vào Quản trị hệ thống trên thanh điều hướng', async () => {
     mockDb.session.start('u-admin');
     renderAt('/');
-    expect(await screen.findByRole('link', { name: /Quản trị hệ thống/ })).toHaveAttribute('href', '/admin/users');
+    expect(await screen.findByRole('link', { name: /Quản trị hệ thống/ })).toHaveAttribute('href', '/admin');
   });
 
   it('người dùng thường không thấy lối vào Quản trị hệ thống', async () => {

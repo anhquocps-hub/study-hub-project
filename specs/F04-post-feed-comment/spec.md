@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Trạng thái** | Đang làm (BE + FE phần chung xong, xem mục 11) |
+| **Trạng thái** | Đã triển khai (tuần 2, phần còn lại có chủ đích ở mục 11) |
 | **Ưu tiên** | P1 |
 | **Người viết** | Trưởng nhóm (bản nháp đầu từ PRD và FE hiện có) |
 | **Phụ trách** | BE: BE1 · FE: FE1 · Test: Tester |
@@ -190,8 +190,8 @@ Còn lại, có chủ đích:
 |---|---|
 | AC-F04-09 (xóa bài tuyển vẫn giữ Space) | Cần F05 + F07 |
 | Xóa file upload chưa gắn sau 24 giờ | Chưa có job dọn dẹp; file mồ côi chỉ tốn đĩa, không lộ ra ngoài |
-| Thông báo khi được gắn thẻ (BR-F04-16) | Thuộc F11; dữ liệu đã có ở bảng `post_mentions` |
-| BR-F04-15 (sự kiện cho F11) | F11 chưa làm; đã đánh dấu chỗ phát sự kiện trong `comment.service.ts` |
+| Thông báo khi được gắn thẻ (BR-F04-16) | F11 bản tối thiểu (tuần 7) chỉ gồm sự kiện của F07; dữ liệu đã có ở bảng `post_mentions` |
+| BR-F04-15 (sự kiện cho F11) | Ngoài phạm vi F11 bản tối thiểu; đã đánh dấu chỗ phát sự kiện trong `comment.service.ts` |
 | Thanh tiến độ upload | FE hiện "Đang tải…" cho từng file, chưa có phần trăm |
 
 ## Lịch sử
@@ -201,3 +201,4 @@ Còn lại, có chủ đích:
 | 21/12/2026 | Tạo bản nháp từ PRD v1.0 và FE `features/posts` hiện có | Trưởng nhóm |
 | 21/12/2026 | BR-F04-12: bình luận gốc mới nhất trước (giữ hành vi FE). Thêm mục 11 trạng thái triển khai | Trưởng nhóm |
 | 21/12/2026 | Thêm BR-F04-16 gắn thẻ bạn bè (@tên) và nút chèn emoji trong form bài viết | Trưởng nhóm |
+| 22/12/2026 | Đổi trạng thái thành Đã triển khai; cập nhật mục 11 sau khi có F11 bản tối thiểu | Trưởng nhóm |

@@ -30,23 +30,30 @@ function StatTile({ label, value, aside, tone, fill, live }: StatTileProps) {
   );
 }
 
-/** 5 ô thống kê (Figma "KPI Metagrid"). Toàn bộ là dữ liệu mở rộng: null thì mỗi ô hiện "—". */
+/** 5 ô thống kê (Figma "KPI Metagrid"), số liệu từ GET /admin/stats. null thì mỗi ô hiện "—". */
 export function DirectoryStatsGrid({ stats }: { stats: DirectoryStats | null }) {
   const show = (value: number | undefined) => (value === undefined ? EMPTY_CELL : formatCount(value));
+  const total = stats?.total.value ?? 0;
+  const fill = (value: number | undefined) => (stats && total && value !== undefined ? Math.min(1, value / total) : 0);
   return (
     <section className={styles.stats} aria-label="Thống kê người dùng">
-      <StatTile label="TỔNG NGƯỜI DÙNG" value={show(stats?.total.value)} aside={stats?.total.delta} tone="text" fill={stats ? 0.84 : 0} />
+      <StatTile label="TỔNG NGƯỜI DÙNG" value={show(stats?.total.value)} aside={stats?.total.delta} tone="text" fill={stats ? 1 : 0} />
       <StatTile
-        label="ĐANG TRỰC TUYẾN"
+        label="HOẠT ĐỘNG 7 NGÀY"
         value={show(stats?.online.value)}
         aside={stats?.online.ratio}
         tone="green"
-        fill={stats ? 0.42 : 0}
-        live
+        fill={fill(stats?.online.value)}
       />
-      <StatTile label="CẢNH BÁO (≥2 GẬY)" value={show(stats?.warned.value)} aside={stats ? 'Theo dõi' : undefined} tone="purple" fill={stats ? 0.15 : 0} />
-      <StatTile label="KHÓA / BANNED" value={show(stats?.banned.value)} aside={stats?.banned.ratio} tone="red" fill={stats ? 0.08 : 0} />
-      <StatTile label="GIẢNG VIÊN / TA" value={show(stats?.staff.value)} aside={stats ? 'Verified' : undefined} tone="accent" fill={stats ? 0.65 : 0} />
+      <StatTile
+        label="BỊ BÁO CÁO (≥2)"
+        value={show(stats?.warned.value)}
+        aside={stats ? 'Theo dõi' : undefined}
+        tone="purple"
+        fill={fill(stats?.warned.value)}
+      />
+      <StatTile label="KHÓA / BANNED" value={show(stats?.banned.value)} aside={stats?.banned.ratio} tone="red" fill={fill(stats?.banned.value)} />
+      <StatTile label="QUẢN TRỊ VIÊN" value={show(stats?.staff.value)} tone="accent" fill={fill(stats?.staff.value)} />
     </section>
   );
 }

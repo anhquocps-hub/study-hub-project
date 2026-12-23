@@ -83,6 +83,7 @@ describe('UserDrawer', () => {
       studentId: null,
       role: 'USER',
       status: 'ACTIVE',
+      bannedUntil: null,
       profileCompleted: false,
       createdAt: '2025-01-01T00:00:00.000Z',
       university: null,
@@ -98,18 +99,11 @@ describe('UserDrawer', () => {
     expect(within(drawer).getAllByText('Chưa có dữ liệu').length).toBeGreaterThanOrEqual(2);
   });
 
-  it('các tác vụ can thiệp chưa hỗ trợ không gọi API', async () => {
-    const updateStatus = vi.spyOn(mockApi, 'updateUserStatus');
-    const user = renderAt('/admin/users?user=u-minh-tuan');
+  it('không còn khối tác vụ can thiệp chưa hỗ trợ', async () => {
+    renderAt('/admin/users?user=u-minh-tuan');
     const drawer = await screen.findByRole('dialog', { name: 'Hồ sơ Quản trị Chi tiết' });
     await within(drawer).findByRole('heading', { name: 'Minh Tuấn' });
-
-    for (const name of ['Reset Mật khẩu', 'Gửi Inbox Admin', 'Tặng 1 Gậy Cảnh Cáo', 'Tạm Khóa 7 Ngày']) {
-      const button = within(drawer).getByRole('button', { name });
-      await user.click(button);
-      expect(button).toHaveAttribute('aria-disabled', 'true');
-    }
-    expect(updateStatus).not.toHaveBeenCalled();
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(within(drawer).queryByText('TÁC VỤ CAN THIỆP QUẢN TRỊ VIÊN')).not.toBeInTheDocument();
+    expect(within(drawer).queryByRole('button', { name: 'Reset Mật khẩu' })).not.toBeInTheDocument();
   });
 });

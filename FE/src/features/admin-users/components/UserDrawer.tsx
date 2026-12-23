@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { Avatar, IconX, INERT_PROPS, Skeleton } from '../../../shared/ui';
+import { Avatar, IconX, Skeleton } from '../../../shared/ui';
 import { useAuth } from '../../auth';
 import { useAdminUserDetail } from '../hooks/useAdminUserDetail';
 import type { AdminUserDetail } from '../model/admin-user-schemas';
@@ -25,7 +25,7 @@ function Empty() {
   return <p className={styles.empty}>{NO_DATA}</p>;
 }
 
-const TAG_TONE: Record<string, string> = { 'Đang tuyển': styles.tagGreen, Guild: styles.tagAccent };
+const TAG_TONE: Record<string, string> = { 'Đang tuyển': styles.tagGreen, 'Đang hoạt động': styles.tagGreen, Guild: styles.tagAccent };
 
 function DetailBody({ user }: { user: AdminUserDetail }) {
   const subline = [user.studentId ? `MSSV: ${user.studentId}` : user.title, user.cohort].filter(Boolean).join(' • ');
@@ -100,7 +100,7 @@ function DetailBody({ user }: { user: AdminUserDetail }) {
         )}
       </Section>
 
-      <Section title="BÀI ĐĂNG & HOẠT ĐỘNG GẦN NHẤT" aside={user.recentPosts ? 'LOG 7 NGÀY QUA' : undefined}>
+      <Section title="BÀI ĐĂNG & HOẠT ĐỘNG GẦN NHẤT" aside={user.recentPosts ? '5 BÀI MỚI NHẤT' : undefined}>
         {user.recentPosts ? (
           <ul className={styles.list}>
             {user.recentPosts.map((post) => (
@@ -113,7 +113,7 @@ function DetailBody({ user }: { user: AdminUserDetail }) {
                 <p className={styles.postFoot}>
                   <span>❤️ {post.likes} quan tâm</span>
                   <span>💬 {post.comments} bình luận</span>
-                  <span className={styles.success}>Trạng thái: {post.status}</span>
+                  <span className={post.status === 'Đã gỡ' ? styles.danger : styles.success}>Trạng thái: {post.status}</span>
                 </p>
               </li>
             ))}
@@ -121,24 +121,6 @@ function DetailBody({ user }: { user: AdminUserDetail }) {
         ) : (
           <Empty />
         )}
-      </Section>
-
-      <Section title="TÁC VỤ CAN THIỆP QUẢN TRỊ VIÊN">
-        {/* BE chưa có API cho 4 tác vụ này: hiển thị đúng thiết kế, bấm không có gì xảy ra. */}
-        <div className={styles.actions}>
-          <button type="button" className={styles.action} {...INERT_PROPS}>
-            Reset Mật khẩu
-          </button>
-          <button type="button" className={styles.action} {...INERT_PROPS}>
-            Gửi Inbox Admin
-          </button>
-          <button type="button" className={`${styles.action} ${styles.actionWarn}`} {...INERT_PROPS}>
-            Tặng 1 Gậy Cảnh Cáo
-          </button>
-          <button type="button" className={`${styles.action} ${styles.actionDanger}`} {...INERT_PROPS}>
-            Tạm Khóa 7 Ngày
-          </button>
-        </div>
       </Section>
     </>
   );

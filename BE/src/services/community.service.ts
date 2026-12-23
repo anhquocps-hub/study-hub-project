@@ -23,7 +23,7 @@ export interface Actor {
 const NOT_FOUND = 'Không tìm thấy cộng đồng.';
 
 /** Khóa chống trùng: cùng loại + cùng trường + cùng tên = cùng slug → database từ chối (409). */
-function slugFor(c: { type: string; universityId?: string | null; name: string }): string {
+export function slugFor(c: { type: string; universityId?: string | null; name: string }): string {
   return `${c.type}:${c.universityId ?? ''}:${nameKey(c.name)}`;
 }
 

@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import iconSend from '../../../assets/figma/chat-send.svg';
 import { getErrorMessage } from '../../../services/http-client';
 import { Avatar, ConfirmDialog, FOCUS_FALLBACK_ATTR } from '../../../shared/ui';
+import { ReportButton } from '../../reports';
 import { useCommentThread } from '../hooks/useCommentThread';
 import type { Comment } from '../model/comment-schemas';
 import { formatFullDate, timeAgo } from '../utils/time-ago';
@@ -129,6 +130,9 @@ export function CommentItem({ comment, currentUser, onUpdate, onDelete, onReplie
               <button ref={replyBtnRef} type="button" className={styles.metaBtn} onClick={startReply}>
                 Trả lời
               </button>
+            )}
+            {currentUser && !isMine && !comment.isDeleted && (
+              <ReportButton target={{ type: 'COMMENT', id: comment.id, name: `của ${author}` }} className={styles.metaBtn} />
             )}
             {isMine && !comment.isDeleted && (
               <>

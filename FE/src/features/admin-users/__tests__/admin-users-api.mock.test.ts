@@ -3,7 +3,7 @@ import { mockDb } from '../../../test/mock-db';
 import * as api from '../api/admin-users-api.mock';
 import type { UserListQuery } from '../model/admin-user-schemas';
 
-const BASE: UserListQuery = { page: 1, limit: 10, search: '', role: '', status: '' };
+const BASE: UserListQuery = { page: 1, limit: 10, search: '', role: '', status: '', universityId: '' };
 
 describe('mock admin users API', () => {
   beforeEach(() => {

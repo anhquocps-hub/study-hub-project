@@ -1,4 +1,4 @@
-import type { CommunityVisibility, MembershipStatus } from '@prisma/client';
+import type { CommunityStatus, CommunityVisibility, MembershipStatus } from '@prisma/client';
 
 export type JoinBlocker = 'BANNED' | 'OTHER_SCHOOL';
 
@@ -25,4 +25,18 @@ export function canReadChat(community: {
 }): boolean {
   if (community.membership === 'MEMBER') return true;
   return community.visibility !== 'PRIVATE' && community.canJoin;
+}
+export type CommunityAdminAction = 'approve' | 'reject' | 'archive' | 'restore';
+
+const ADMIN_STATUS_CHANGE: Record<CommunityAdminAction, { from: CommunityStatus; to: CommunityStatus }> = {
+  approve: { from: 'PENDING_APPROVAL', to: 'ACTIVE' },
+  reject: { from: 'PENDING_APPROVAL', to: 'REJECTED' },
+  archive: { from: 'ACTIVE', to: 'ARCHIVED' },
+  restore: { from: 'ARCHIVED', to: 'ACTIVE' },
+};
+
+/** BR-F12-11: trạng thái mới sau thao tác của admin; null nếu không được làm ở trạng thái hiện tại. */
+export function communityStatusAfter(action: CommunityAdminAction, current: CommunityStatus): CommunityStatus | null {
+  const change = ADMIN_STATUS_CHANGE[action];
+  return change.from === current ? change.to : null;
 }
