@@ -12,6 +12,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx src/db/seed.ts",
+    "db:seed:extra": "tsx src/db/seed-extra.ts",
     "db:reindex": "tsx src/db/reindex-search.ts",
     "db:reset": "prisma migrate reset --force --skip-generate",
     "db:cleanup-e2e": "tsx src/db/cleanup-e2e.ts"

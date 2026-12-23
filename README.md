@@ -66,7 +66,17 @@ Mật khẩu chung: `demo1234`.
 | `khoa@studyhub.vn` | Thành viên Expense Tracker |
 | `lan@studyhub.vn` | Đăng bài tìm nhóm ôn Cơ sở dữ liệu lớp DB01 |
 | `demo@studyhub.vn` | Sinh viên chưa vào nhóm nào |
-| `admin@studyhub.vn` | Quản trị viên (trang `/admin/users`) |
+| `admin@studyhub.vn` | Quản trị viên (khu `/admin`: tổng quan, báo cáo vi phạm, kiểm duyệt bài, cộng đồng, người dùng) |
+
+Sau `npm run db:seed:extra` có thêm 25 tài khoản `<tên>@studyhub.vn` ở 5 trường, cùng mật khẩu, ví dụ:
+
+| Email | Vai trò trong dữ liệu mẫu |
+|---|---|
+| `phong.huynh@studyhub.vn`, `an.nguyen@studyhub.vn` | Có bài tuyển, yêu cầu tham gia đang chờ duyệt và Space có tin nhắn |
+| `khanh.do@studyhub.vn` | Chủ cộng đồng "CTF & An toàn thông tin" đang chờ admin duyệt |
+| `uyen.lam@studyhub.vn` | Sinh viên UEH (ngành kinh tế) |
+| `yen.to@studyhub.vn`, `kiet.tang@studyhub.vn` | Chưa hoàn tất hồ sơ, đăng nhập sẽ vào onboarding |
+| `spam.shop@studyhub.vn`, `fake.recruiter@studyhub.vn` | Bị khóa, có bài spam và bị báo cáo |
 
 Kịch bản demo và cách chuẩn bị trước buổi demo: [specs/demo.md](specs/demo.md).
 
@@ -75,6 +85,7 @@ Kịch bản demo và cách chuẩn bị trước buổi demo: [specs/demo.md](s
 | Lệnh | Việc làm |
 |---|---|
 | `npm run db:seed` | Thêm dữ liệu mẫu; chạy lại nhiều lần không tạo trùng |
+| `npm run db:seed:extra` | Chạy sau `db:seed`: thêm khoảng 25 người dùng, 70 bài, 240 bình luận, 12 Space có chat, yêu cầu tham gia, lời mời, thông báo, báo cáo. Chạy lại không tạo trùng. `db:reset` không chạy lệnh này |
 | `npm run db:reset` | **Xóa sạch** database, chạy lại migration và seed — dùng trước buổi demo |
 | `npm run db:reindex` | Dựng lại chỉ mục tìm kiếm (F06) |
 | `npm run db:cleanup-e2e` | Xóa tài khoản và dữ liệu do E2E tạo (`e2e-*@example.com`) |
