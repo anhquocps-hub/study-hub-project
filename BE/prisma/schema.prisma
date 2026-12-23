@@ -101,6 +101,8 @@ model User {
   university       University? @relation(fields: [universityId], references: [id], onDelete: SetNull)
   role             Role        @default(USER)
   status           UserStatus  @default(ACTIVE)
+  /// F12 (BR-F12-15): hạn của khóa tạm thời; null khi không khóa hoặc khóa vĩnh viễn.
+  bannedUntil      DateTime?   @map("banned_until")
   profileCompleted Boolean     @default(false) @map("profile_completed")
   /// F06: tên, trường, ngành, kỹ năng, giới thiệu, đã bỏ dấu và viết thường (search-index.ts).
   searchText       String      @default("") @map("search_text")
@@ -122,6 +124,7 @@ model User {
   sentInvitations      Invitation[]      @relation("InvitationInviter")
   receivedInvitations  Invitation[]      @relation("InvitationInvitee")
   reports              Report[]          @relation("ReportReporter")
+  handledReports       Report[]          @relation("ReportHandler")
   subjects             UserSubject[]
   posts                Post[]            @relation("PostAuthor")
   postLikes            PostLike[]
@@ -285,6 +288,14 @@ enum ReportStatus {
   REVIEWED
   RESOLVED
   REJECTED
+}
+
+/// Hành động admin chọn khi xử lý báo cáo (BR-F12-06).
+enum ModerationAction {
+  NONE
+  REMOVE_CONTENT
+  BAN_USER
+  CLOSE_SPACE
 }
 
 model Community {
@@ -493,8 +504,10 @@ model Report {
   reason         ReportReason
   description    String           @default("")
   status         ReportStatus     @default(PENDING)
+  action         ModerationAction?
   resolutionNote String?          @map("resolution_note")
   handledById    String?          @map("handled_by_id")
+  handledBy      User?            @relation("ReportHandler", fields: [handledById], references: [id], onDelete: SetNull)
   handledAt      DateTime?        @map("handled_at")
   createdAt      DateTime         @default(now()) @map("created_at")
   updatedAt      DateTime         @updatedAt @map("updated_at")

@@ -3,6 +3,7 @@ import { Role, UserStatus } from '@prisma/client';
 import { prisma } from '../db/client.js';
 import { ForbiddenError, UnauthorizedError } from '../utils/errors.js';
 import { verifyAccessToken } from '../utils/jwt.js';
+import { liftIfExpired } from '../services/ban.service.js';
 
 export async function authenticate(req: Request, _res: Response, next: NextFunction): Promise<void> {
   try {
@@ -26,10 +27,11 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
     const payload = verifyAccessToken(token);
 
     // Kiểm tra trạng thái tài khoản trong DB (phòng trường hợp vừa bị khóa/banned)
-    const user = await prisma.user.findUnique({
+    const found = await prisma.user.findUnique({
       where: { id: payload.userId },
-      select: { id: true, email: true, role: true, status: true },
+      select: { id: true, email: true, role: true, status: true, bannedUntil: true },
     });
+    const user = found && (await liftIfExpired(found));
 
     if (!user) {
       throw new UnauthorizedError('Tài khoản không còn tồn tại.');
@@ -64,10 +66,11 @@ export async function optionalAuthenticate(req: Request, _res: Response, next: N
 
     if (token) {
       const payload = verifyAccessToken(token);
-      const user = await prisma.user.findUnique({
+      const found = await prisma.user.findUnique({
         where: { id: payload.userId },
-        select: { id: true, email: true, role: true, status: true },
+        select: { id: true, email: true, role: true, status: true, bannedUntil: true },
       });
+      const user = found && (await liftIfExpired(found));
       if (user && user.status !== UserStatus.BANNED) {
         req.user = {
           userId: user.id,

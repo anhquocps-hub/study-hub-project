@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { communityJoinBlocker,canReadChat } from '../policies/community.policy.js';
+import { communityJoinBlocker, canReadChat, communityStatusAfter } from '../policies/community.policy.js';
 
 test('SCHOOL_ONLY chỉ nhận sinh viên cùng trường', () => {
     const community = { visibility: 'SCHOOL_ONLY' as const, universityId: 'hcmute' };
@@ -23,4 +23,13 @@ test('cộng đồng PRIVATE: chỉ thành viên đọc được chat, người 
     assert.equal(canReadChat({ ...community, membership: 'MEMBER' }), true);
     assert.equal(canReadChat({ ...community, membership: 'PENDING' }), false);
     assert.equal(canReadChat({ ...community, membership: 'NONE' }), false);
+});
+test('BR-F12-11: admin đổi trạng thái cộng đồng đúng thứ tự', () => {
+  assert.equal(communityStatusAfter('approve', 'PENDING_APPROVAL'), 'ACTIVE');
+  assert.equal(communityStatusAfter('reject', 'PENDING_APPROVAL'), 'REJECTED');
+  assert.equal(communityStatusAfter('approve', 'ACTIVE'), null);
+  assert.equal(communityStatusAfter('archive', 'ACTIVE'), 'ARCHIVED');
+  assert.equal(communityStatusAfter('archive', 'PENDING_APPROVAL'), null);
+  assert.equal(communityStatusAfter('restore', 'ARCHIVED'), 'ACTIVE');
+  assert.equal(communityStatusAfter('restore', 'REJECTED'), null);
 });

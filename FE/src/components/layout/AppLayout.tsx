@@ -93,7 +93,7 @@ function Sidebar() {
           <span className={styles.label}>Lời mời &amp; yêu cầu</span>
         </NavLink>
         {user?.role === 'ADMIN' && (
-          <NavLink to="/admin/users" className={styles.link} title={titleWhenCollapsed('Quản trị hệ thống')}>
+          <NavLink to="/admin" className={styles.link} title={titleWhenCollapsed('Quản trị hệ thống')}>
             <IconShieldCheck size={16} />
             <span className={styles.label}>Quản trị hệ thống</span>
           </NavLink>

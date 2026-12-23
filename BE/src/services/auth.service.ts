@@ -12,7 +12,11 @@ import {
 import { comparePassword, hashPassword } from '../utils/hash.js';
 import { hashToken, signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/jwt.js';
 import { sendResetOtpEmail } from '../utils/mailer.js';
+import { liftIfExpired } from './ban.service.js';
 import { reindexUser } from './search-index.js';
+
+const formatVnDateTime = (date: Date) =>
+  date.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
 
 export interface RegisterDto {
   fullName: string;
@@ -151,9 +155,14 @@ export class AuthService {
       throw new UnauthorizedError('Email hoặc mật khẩu không chính xác.');
     }
 
-    // Chỉ kiểm tra status sau khi mật khẩu đã khớp đúng
-    if (user.status === UserStatus.BANNED) {
-      throw new ForbiddenError('Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.');
+    // Chỉ kiểm tra status sau khi mật khẩu đã khớp đúng. Khóa tạm thời đã hết hạn thì được mở ở đây (BR-F12-16).
+    const { status, bannedUntil } = await liftIfExpired(user);
+    if (status === UserStatus.BANNED) {
+      throw new ForbiddenError(
+        bannedUntil
+          ? `Tài khoản của bạn bị tạm khóa đến ${formatVnDateTime(bannedUntil)}.`
+          : 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.',
+      );
     }
 
     const payload: TokenPayload = {
@@ -230,7 +239,7 @@ export class AuthService {
       }
     }
 
-    const user = tokenRecord.user;
+    const user = await liftIfExpired(tokenRecord.user);
     if (user.status === UserStatus.BANNED) {
       throw new ForbiddenError('Tài khoản của bạn đã bị khóa.');
     }

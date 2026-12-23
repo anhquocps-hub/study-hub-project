@@ -1,5 +1,9 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 import { AdminLayout } from '../../components/layout/AdminLayout';
+import { AdminCommunitiesPage } from '../../pages/AdminCommunitiesPage';
+import { AdminDashboardPage } from '../../pages/AdminDashboardPage';
+import { AdminPostsPage } from '../../pages/AdminPostsPage';
+import { AdminReportsPage } from '../../pages/AdminReportsPage';
 import { AppLayout } from '../../components/layout/AppLayout';
 import { StandaloneLayout } from '../../components/layout/StandaloneLayout';
 import { GuestOnly, RequireAdmin, RequireAuth } from '../../features/auth';
@@ -59,7 +63,11 @@ export const router = createBrowserRouter([
           {
             element: <AdminLayout />,
             children: [
-              { path: '/admin', element: <Navigate to="/admin/users" replace /> },
+              { path: '/admin', element: <Navigate to="/admin/overview" replace /> },
+              { path: '/admin/overview', element: <AdminDashboardPage /> },
+              { path: '/admin/communities', element: <AdminCommunitiesPage /> },
+              { path: '/admin/posts', element: <AdminPostsPage /> },
+              { path: '/admin/reports', element: <AdminReportsPage /> },
               { path: '/admin/users', element: <UserManagementPage /> },
             ],
           },

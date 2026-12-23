@@ -44,6 +44,8 @@ export const beUserSchema = z.object({
   studentId: z.string().nullable(),
   role: z.enum(USER_ROLES),
   status: z.enum(USER_STATUSES),
+  /** F12 (BR-F12-15): hạn khóa tạm thời; null khi không khóa hoặc khóa vĩnh viễn. */
+  bannedUntil: z.string().nullable().default(null),
   profileCompleted: z.boolean(),
   createdAt: z.string(),
   university: z.object({ id: z.string(), name: z.string() }).nullable(),
@@ -72,6 +74,7 @@ export const userPatchResultSchema = z.object({
   id: z.string(),
   role: z.enum(USER_ROLES),
   status: z.enum(USER_STATUSES),
+  bannedUntil: z.string().nullable().default(null),
 });
 export type UserPatchResult = z.infer<typeof userPatchResultSchema>;
 
@@ -103,7 +106,12 @@ export interface UserListQuery {
   search: string;
   role: UserRole | '';
   status: UserStatus | '';
+  /** BR-F12-17: '' là mọi trường. */
+  universityId: string;
 }
+
+/** Giao diện chỉ dùng mức tạm khóa 7 ngày (BR-F12-15). */
+export const TEMP_BAN_DAYS = 7;
 
 export interface UserListResult {
   items: AdminUser[];

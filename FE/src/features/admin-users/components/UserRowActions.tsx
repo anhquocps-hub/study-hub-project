@@ -12,10 +12,12 @@ interface UserRowActionsProps {
   onView: () => void;
   onToggleStatus: () => void;
   onToggleRole: () => void;
+  /** Tạm khóa 7 ngày (BR-F12-15); chỉ hiện khi tài khoản đang hoạt động. */
+  onTempBan: () => void;
 }
 
-/** Cột "Thao tác": xem chi tiết, khóa/mở khóa, menu đổi quyền. */
-export function UserRowActions({ user, isSelf, onView, onToggleStatus, onToggleRole }: UserRowActionsProps) {
+/** Cột "Thao tác": xem chi tiết, khóa/mở khóa, menu đổi quyền và tạm khóa 7 ngày. */
+export function UserRowActions({ user, isSelf, onView, onToggleStatus, onToggleRole, onTempBan }: UserRowActionsProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const isBanned = user.status === 'BANNED';
@@ -75,6 +77,18 @@ export function UserRowActions({ user, isSelf, onView, onToggleStatus, onToggleR
           >
             {user.role === 'ADMIN' ? 'Bỏ quyền Quản trị viên' : 'Cấp quyền Quản trị viên'}
           </button>
+          {!isBanned && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenuOpen(false);
+                onTempBan();
+              }}
+            >
+              Tạm khóa 7 ngày
+            </button>
+          )}
         </div>
       )}
     </div>

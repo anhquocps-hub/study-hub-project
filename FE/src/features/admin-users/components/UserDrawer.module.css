@@ -359,12 +359,6 @@
   color: var(--ui-text-3);
 }
 
-.actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
 .action {
   height: 32px;
   padding: 6px 12px;
@@ -374,17 +368,7 @@
   font-size: 12px;
   font-weight: 500;
   color: var(--ui-text);
-  cursor: default;
-}
-
-.actionWarn {
-  color: var(--ui-amber);
-}
-
-.actionDanger {
-  border-color: transparent;
-  background: var(--ui-red-strong);
-  color: var(--ui-red-text);
+  cursor: pointer;
 }
 
 .footer {
