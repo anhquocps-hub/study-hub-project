@@ -82,3 +82,58 @@ describe('F09 — màn hình chat', () => {
     expect(within(screen.getByRole('article', { name: /Tin nhắn của Lê Nam/ })).queryByRole('button', { name: 'Trả lời' })).toBeNull();
   });
 });
+
+describe('màn hẹp và nút trên thanh tiêu đề', () => {
+  it('nút "Kênh" mở ngăn danh sách kênh; chọn kênh thì ngăn đóng và đổi kênh', async () => {
+    const user = await renderRoom();
+    await user.click(screen.getByRole('button', { name: 'Kênh' }));
+    const sheet = await screen.findByRole('dialog', { name: /Kênh của/ });
+    const channels = within(sheet).getAllByRole('button').filter((b) => !b.getAttribute('aria-current') && b.textContent);
+    const target = channels.find((b) => b.closest('nav'))!;
+    const name = target.querySelector('[class*="channelName"]')!.textContent!;
+    await user.click(target);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    const sidebar = screen.getByRole('complementary', { name: /Kênh của/ });
+    expect(within(sidebar).getByRole('button', { current: 'page' })).toHaveTextContent(name);
+  });
+
+  it('nút tìm kiếm bật/tắt ô tìm tin nhắn và xóa từ khóa khi tắt', async () => {
+    const user = await renderRoom();
+    const toggle = screen.getByRole('button', { name: 'Tìm kiếm tin nhắn' });
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await user.type(screen.getByRole('searchbox', { name: 'Tìm kiếm tin nhắn' }), 'zzzz-khong-co');
+    expect(screen.getByText('Không có tin nhắn nào khớp từ khóa.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Đóng tìm kiếm tin nhắn' }));
+    expect(screen.getByRole('searchbox', { name: 'Tìm kiếm tin nhắn' })).toHaveValue('');
+  });
+
+  it('Space không có nút Mời giả và không có nút Cài đặt khi không có menu', async () => {
+    await renderRoom();
+    expect(screen.queryByRole('button', { name: /^Mời/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cài đặt' })).not.toBeInTheDocument();
+  });
+
+  it('tạo kênh: thành viên thường không thấy nút "+"', async () => {
+    await renderRoom({ viewerRole: 'MEMBER' });
+    expect(screen.queryByRole('button', { name: 'Tạo kênh mới' })).toBeNull();
+  });
+
+  it('tạo kênh: tên chuẩn hóa khi gõ, tên sai bị chặn; tạo xong chuyển sang kênh mới', async () => {
+    const user = await renderRoom({ viewerRole: 'OWNER' });
+    await user.click(screen.getAllByRole('button', { name: 'Tạo kênh mới' })[0]);
+    const dialog = await screen.findByRole('dialog', { name: 'Tạo kênh mới' });
+    const input = within(dialog).getByLabelText(/Tên kênh/);
+    await user.type(input, 'x');
+    await user.click(within(dialog).getByRole('button', { name: 'Tạo kênh' }));
+    expect(within(dialog).getByText(/Tên kênh dài 2–32 ký tự/)).toBeInTheDocument();
+
+    await user.clear(input);
+    await user.type(input, 'Tai Lieu');
+    expect(input).toHaveValue('tai-lieu');
+    await user.click(within(dialog).getByRole('button', { name: 'Tạo kênh' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Tạo kênh mới' })).toBeNull());
+    expect(await screen.findByRole('heading', { level: 1, name: /tai-lieu/ })).toBeInTheDocument();
+  });
+});
+

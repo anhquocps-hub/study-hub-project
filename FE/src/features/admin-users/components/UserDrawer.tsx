@@ -1,6 +1,5 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { Avatar, IconX, Skeleton } from '../../../shared/ui';
-import { useAuth } from '../../auth';
+import type { ReactNode } from 'react';
+import { Avatar, DialogFrame, DialogFrameTitle, IconX, Skeleton } from '../../../shared/ui';
 import { useAdminUserDetail } from '../hooks/useAdminUserDetail';
 import type { AdminUserDetail } from '../model/admin-user-schemas';
 import { EMPTY_CELL } from '../model/format';
@@ -63,7 +62,7 @@ function DetailBody({ user }: { user: AdminUserDetail }) {
         )}
       </section>
 
-      <Section title="THÔNG TIN TRƯỜNG & THẺ SINH VIÊN" aside={user.verification ? 'ĐÃ ĐỐI SOÁT SSO' : undefined}>
+      <Section title="Thông tin trường & thẻ sinh viên">
         <dl className={styles.grid}>
           {(user.verification ?? [{ label: 'Trường đào tạo', value: user.university?.name ?? EMPTY_CELL }]).map((item) => (
             <div key={item.label}>
@@ -75,8 +74,8 @@ function DetailBody({ user }: { user: AdminUserDetail }) {
       </Section>
 
       <Section
-        title="KHÔNG GIAN (SPACES) ĐANG HOẠT ĐỘNG"
-        aside={user.stats ? `${user.stats.spaces} NHÓM` : undefined}
+        title="Không gian đang hoạt động"
+        aside={user.stats ? `${user.stats.spaces} nhóm` : undefined}
       >
         {user.spaces ? (
           <ul className={styles.list}>
@@ -100,7 +99,7 @@ function DetailBody({ user }: { user: AdminUserDetail }) {
         )}
       </Section>
 
-      <Section title="BÀI ĐĂNG & HOẠT ĐỘNG GẦN NHẤT" aside={user.recentPosts ? '5 BÀI MỚI NHẤT' : undefined}>
+      <Section title="Bài đăng & hoạt động gần nhất" aside={user.recentPosts ? `${user.recentPosts.length} bài gần nhất` : undefined}>
         {user.recentPosts ? (
           <ul className={styles.list}>
             {user.recentPosts.map((post) => (
@@ -133,53 +132,19 @@ interface UserDrawerProps {
 
 /**
  * Ngăn chi tiết trượt từ phải (Figma "Detailed User Drawer", rộng 576px).
- * Dùng <dialog> native mở bằng showModal() giống ConfirmDialog: nền phía sau bị khóa và focus giữ trong ngăn.
+ * Dùng DialogFrame (Radix): nền phía sau bị khóa và focus giữ trong ngăn.
  * Đóng bằng nút X, "Đóng ngăn", phím Esc hoặc bấm vùng nền mờ. Đóng thì trả focus về nút đã mở.
  */
 export function UserDrawer({ userId, onClose }: UserDrawerProps) {
-  const { user: me } = useAuth();
   const { state, retry } = useAdminUserDetail(userId);
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-
-  useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const dialog = dialogRef.current;
-    dialog?.showModal();
-    dialog?.focus();
-    return () => {
-      dialog?.close();
-      if (opener?.isConnected) opener.focus();
-    };
-  }, []);
 
   return (
-    <dialog
-      ref={dialogRef}
-      className={styles.panel}
-      aria-labelledby={titleId}
-      tabIndex={-1}
-      onCancel={(event) => {
-        event.preventDefault(); // để React quyết định việc đóng
-        onClose();
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          onClose();
-        }
-      }}
-      onClick={(event) => {
-        // Bấm vào vùng nền mờ (::backdrop) thì sự kiện rơi vào chính <dialog>.
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
+    <DialogFrame placement="right" className={styles.panel} onClose={onClose}>
       <div className={styles.inner}>
         <header className={styles.header}>
-          <p className={styles.headerTitle}>
-            <span id={titleId}>Hồ sơ Quản trị Chi tiết</span>
-            <span className={styles.live}>Live Audit</span>
-          </p>
+          <DialogFrameTitle asChild>
+            <h2 className={styles.headerTitle}>Chi tiết người dùng</h2>
+          </DialogFrameTitle>
           <button type="button" className={styles.close} aria-label="Đóng" onClick={onClose}>
             <IconX size={16} />
           </button>
@@ -207,12 +172,11 @@ export function UserDrawer({ userId, onClose }: UserDrawerProps) {
         </div>
 
         <footer className={styles.footer}>
-          <span>Admin Session: {me?.email ?? EMPTY_CELL}</span>
           <button type="button" className={styles.footerClose} onClick={onClose}>
             Đóng ngăn
           </button>
         </footer>
       </div>
-    </dialog>
+    </DialogFrame>
   );
 }

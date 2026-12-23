@@ -1,0 +1,267 @@
+/* Tin nhắn riêng: danh sách cuộc trò chuyện (trái) + khung chat (phải). Màn hẹp chỉ hiện một bên. */
+.page {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  background: var(--ui-bg);
+}
+
+.listPane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--ui-border-soft);
+  background: var(--ui-card-low);
+}
+
+.listHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 56px;
+  padding: 0 12px 0 16px;
+}
+
+.title {
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+}
+
+.newBtn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: none;
+  color: var(--ui-text-2);
+  cursor: pointer;
+}
+
+.newBtn:hover {
+  background: var(--ui-chip);
+  color: var(--ui-text);
+}
+
+.listLoading {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.listEmpty {
+  padding: 24px 16px;
+  font-size: var(--font-size-sm);
+  color: var(--ui-text-2);
+  text-align: center;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 4px 8px 16px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: var(--ui-radius-sm);
+  color: inherit;
+  text-decoration: none;
+}
+
+.item:hover {
+  background: var(--ui-chip);
+}
+
+.itemActive,
+.itemActive:hover {
+  background: var(--color-primary-dim);
+}
+
+.itemAvatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+
+.itemBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.itemTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.itemName {
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.itemTime {
+  flex: none;
+  font-size: var(--font-size-xs);
+  color: var(--ui-text-2);
+}
+
+.preview {
+  overflow: hidden;
+  font-size: var(--font-size-xs);
+  color: var(--ui-text-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.unreadName,
+.unreadPreview {
+  font-weight: 600;
+  color: var(--ui-text);
+}
+
+.unreadDot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--ui-accent);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.chatPane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.placeholder {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+}
+
+.emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pickerSearch {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-bg-lowest);
+  font-size: var(--font-size-sm);
+  color: var(--ui-text);
+}
+
+.pickerList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.pickerItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pickerItem:hover:not(:disabled) {
+  background: var(--ui-chip);
+}
+
+.dialogEmpty {
+  padding: 12px 0;
+  font-size: var(--font-size-sm);
+  color: var(--ui-text-2);
+  text-align: center;
+}
+
+.item:focus-visible,
+.newBtn:focus-visible,
+.pickerItem:focus-visible,
+.pickerSearch:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
+@media (max-width: 640px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .listPane {
+    border-right: 0;
+  }
+
+  /* Đang mở một cuộc trò chuyện: ẩn danh sách; chưa mở: ẩn khung chat */
+  .hasActive .listPane,
+  .page:not(.hasActive) .chatPane {
+    display: none;
+  }
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .newBtn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .item,
+  .pickerItem {
+    min-height: 56px;
+  }
+}

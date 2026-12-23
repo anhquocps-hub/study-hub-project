@@ -105,7 +105,8 @@ describe('F05 — thẻ bài tuyển', () => {
     expect(screen.getByText('1/4 thành viên')).toBeInTheDocument(); // BR-F05-12
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Ngừng tuyển' }));
+    await user.click(screen.getByRole('button', { name: 'Tùy chọn bài viết' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Ngừng tuyển' }));
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Ngừng tuyển' }));
     expect(onRecruitmentAction).toHaveBeenCalledWith(post, 'close');
   });
@@ -125,7 +126,9 @@ describe('F05 — thẻ bài tuyển', () => {
       </MemoryRouter>,
     );
     expect(screen.getByText('Đã đóng')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /tuyển/ })).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Tùy chọn bài viết' }));
+    expect(screen.getByRole('menuitem', { name: 'Báo cáo bài viết' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /tuyển|Sửa|Xóa/ })).not.toBeInTheDocument();
   });
 });
 

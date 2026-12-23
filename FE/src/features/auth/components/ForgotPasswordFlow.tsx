@@ -6,15 +6,22 @@ import { getErrorMessage } from '../../../services/http-client';
 import {
   Alert,
   Button,
+  ButtonLink,
   IconArrowLeft,
   IconArrowRight,
+  IconLock,
   IconMail,
   IconShieldCheck,
-  INERT_PROPS,
+  PasswordField,
   TextField,
 } from '../../../shared/ui';
 import { authApi } from '../api';
-import { forgotPasswordSchema, type ForgotPasswordInput } from '../model/auth-schemas';
+import {
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  type ForgotPasswordInput,
+  type ResetPasswordInput,
+} from '../model/auth-schemas';
 import { OtpInput } from './OtpInput';
 import styles from './ForgotPasswordFlow.module.css';
 
@@ -76,29 +83,13 @@ function EmailStep({ defaultEmail, onSent }: { defaultEmail: string; onSent: (em
             Quên mật khẩu?
           </h1>
           <p className={styles.description}>
-            Đừng lo lắng! Hãy nhập địa chỉ email trường hoặc email đã đăng ký của bạn. UniSpace sẽ gửi mã xác thực OTP
-            6 số để bạn thiết lập lại mật khẩu mới.
+            Nhập email bạn đã dùng để đăng ký. UniSpace sẽ gửi mã OTP 6 số để bạn đặt mật khẩu mới.
           </p>
         </div>
         <span className={styles.emblem} aria-hidden="true">
           <IconShieldCheck size={24} />
         </span>
       </header>
-
-      <div className={styles.methods}>
-        <p className={styles.methodsLabel}>
-          <span>PHƯƠNG THỨC KHÔI PHỤC</span>
-          <span className={styles.methodsHint}>chọn kênh nhận otp</span>
-        </p>
-        <div className={styles.methodSwitch}>
-          <button type="button" className={`${styles.method} ${styles.methodActive}`} aria-pressed="true">
-            Email trường / Cá nhân
-          </button>
-          <button type="button" className={styles.method} aria-pressed="false" {...INERT_PROPS}>
-            SĐT / Zalo Edu
-          </button>
-        </div>
-      </div>
 
       <form className={styles.form} onSubmit={submit} noValidate>
         {errors.root?.server && <Alert>{errors.root.server.message}</Alert>}
@@ -109,7 +100,6 @@ function EmailStep({ defaultEmail, onSent }: { defaultEmail: string; onSent: (em
           autoComplete="email"
           placeholder="vd: 21110034@student.hcmute.edu.vn"
           required
-          labelAside={<span className={styles.recommended}>Khuyên dùng</span>}
           leadingIcon={<IconMail />}
           error={errors.email?.message}
           {...register('email')}
@@ -134,16 +124,23 @@ function EmailStep({ defaultEmail, onSent }: { defaultEmail: string; onSent: (em
           <IconArrowLeft size={16} />
           Quay lại đăng nhập
         </Link>
-        <span className={styles.helpLink} role="link" {...INERT_PROPS}>
-          Cần trợ giúp từ Ban quản trị / IT Trường?
-        </span>
       </nav>
     </section>
   );
 }
 
-function OtpStep({ email, onChangeEmail }: { email: string; onChangeEmail: () => void }) {
+function OtpStep({
+  email,
+  onChangeEmail,
+  onVerified,
+}: {
+  email: string;
+  onChangeEmail: () => void;
+  onVerified: (resetToken: string) => void;
+}) {
   const [otp, setOtp] = useState('');
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [isVerifying, setIsVerifying] = useState(false);
   const [sendCount, setSendCount] = useState(0);
   const [resendError, setResendError] = useState<string | null>(null);
   const [isResending, setIsResending] = useState(false);
@@ -157,11 +154,27 @@ function OtpStep({ email, onChangeEmail }: { email: string; onChangeEmail: () =>
     try {
       await authApi.requestPasswordReset(email);
       setOtp('');
+      setVerifyError(null);
       setSendCount((count) => count + 1);
     } catch (error) {
       setResendError(getErrorMessage(error));
     } finally {
       setIsResending(false);
+    }
+  };
+
+  const verify = async () => {
+    if (otp.length < 6) {
+      setVerifyError('Nhập đủ 6 chữ số của mã OTP.');
+      return;
+    }
+    setIsVerifying(true);
+    setVerifyError(null);
+    try {
+      onVerified(await authApi.verifyResetOtp(email, otp));
+    } catch (error) {
+      setVerifyError(getErrorMessage(error));
+      setIsVerifying(false);
     }
   };
 
@@ -174,7 +187,7 @@ function OtpStep({ email, onChangeEmail }: { email: string; onChangeEmail: () =>
             Xác thực mã bảo mật OTP
           </h1>
           <p className={styles.description}>
-            Chúng tôi đã gửi mã xác thực gồm 6 chữ số đến địa chỉ email học thuật:{' '}
+            Mã 6 số đã được gửi tới{' '}
             <span className={styles.email}>{email}</span>{' '}
             <button type="button" className={styles.changeEmail} onClick={onChangeEmail}>
               (thay đổi email)
@@ -188,9 +201,10 @@ function OtpStep({ email, onChangeEmail }: { email: string; onChangeEmail: () =>
 
       <div className={styles.otpArea}>
         <OtpInput value={otp} onChange={setOtp} error={isExpired ? 'expired' : undefined} />
-        <p className={styles.micro}>Mã OTP tự động nhận diện từ clipboard hệ thống</p>
+        <p className={styles.micro}>Có thể dán cả 6 số cùng lúc.</p>
 
         {isExpired && <Alert>Mã đã hết hạn, vui lòng gửi lại mã.</Alert>}
+        {!isExpired && verifyError && <Alert>{verifyError}</Alert>}
         {resendError && <Alert>{resendError}</Alert>}
 
         <div className={styles.timer}>
@@ -206,17 +220,18 @@ function OtpStep({ email, onChangeEmail }: { email: string; onChangeEmail: () =>
             >
               {cooldown > 0 ? `Gửi lại OTP (${cooldown}s)` : 'Gửi lại OTP'}
             </button>
-            <span aria-hidden="true" className={styles.sep}>
-              |
-            </span>
-            <button type="button" className={styles.smsLink} {...INERT_PROPS}>
-              Kênh SMS
-            </button>
           </p>
         </div>
 
-        {/* BE chưa có API xác thực OTP: nút hiển thị đúng thiết kế nhưng bấm không có gì xảy ra. */}
-        <Button size="lg" fullWidth trailingIcon={<IconArrowRight />} {...INERT_PROPS}>
+        <Button
+          size="lg"
+          fullWidth
+          trailingIcon={<IconArrowRight />}
+          disabled={isExpired}
+          isLoading={isVerifying}
+          loadingText="Đang kiểm tra mã…"
+          onClick={() => void verify()}
+        >
           Xác nhận &amp; Tiếp tục
         </Button>
       </div>
@@ -231,27 +246,126 @@ function OtpStep({ email, onChangeEmail }: { email: string; onChangeEmail: () =>
   );
 }
 
+function ResetStep({ resetToken, onDone, onRestart }: { resetToken: string; onDone: () => void; onRestart: () => void }) {
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<ResetPasswordInput>({ resolver: zodResolver(resetPasswordSchema), mode: 'onTouched' });
+
+  const submit = handleSubmit(async ({ password }) => {
+    try {
+      await authApi.resetPassword(resetToken, password);
+      onDone();
+    } catch (error) {
+      setError('root.server', { message: getErrorMessage(error) });
+    }
+  });
+
+  return (
+    <section className={`${styles.card} ${styles.cardNarrow}`} aria-labelledby="reset-title">
+      <header className={styles.header}>
+        <div>
+          <h1 id="reset-title" className={styles.title}>
+            Đặt mật khẩu mới
+          </h1>
+          <p className={styles.description}>Ít nhất 8 ký tự, có cả chữ và số.</p>
+        </div>
+        <span className={styles.emblem} aria-hidden="true">
+          <IconLock size={24} />
+        </span>
+      </header>
+
+      <form className={styles.form} onSubmit={submit} noValidate>
+        {errors.root?.server && (
+          <Alert>
+            {errors.root.server.message}{' '}
+            <button type="button" className={styles.changeEmail} onClick={onRestart}>
+              Gửi lại mã
+            </button>
+          </Alert>
+        )}
+        <PasswordField
+          label="Mật khẩu mới"
+          autoComplete="new-password"
+          required
+          leadingIcon={<IconLock />}
+          error={errors.password?.message}
+          {...register('password')}
+        />
+        <PasswordField
+          label="Nhập lại mật khẩu mới"
+          autoComplete="new-password"
+          required
+          leadingIcon={<IconShieldCheck />}
+          error={errors.confirmPassword?.message}
+          {...register('confirmPassword')}
+        />
+        <Button type="submit" size="lg" fullWidth isLoading={isSubmitting} loadingText="Đang lưu…">
+          Lưu mật khẩu mới
+        </Button>
+      </form>
+    </section>
+  );
+}
+
+function DoneStep() {
+  return (
+    <section className={`${styles.card} ${styles.cardNarrow}`} aria-labelledby="done-title">
+      <header className={styles.header}>
+        <div>
+          <h1 id="done-title" className={styles.title}>
+            Đã đặt lại mật khẩu
+          </h1>
+          <p className={styles.description} role="status">
+            Mật khẩu mới đã có hiệu lực. Hãy đăng nhập lại bằng mật khẩu này.
+          </p>
+        </div>
+        <span className={`${styles.emblem} ${styles.emblemRound}`} aria-hidden="true">
+          <IconShieldCheck size={24} />
+        </span>
+      </header>
+      <ButtonLink to="/login" size="lg">
+        Đăng nhập
+      </ButtonLink>
+    </section>
+  );
+}
+
+type Step = { name: 'email' } | { name: 'otp' } | { name: 'reset'; resetToken: string } | { name: 'done' };
+
 /**
- * Luồng Quên mật khẩu theo Figma: bước 1 nhập email (38:1935) → bước 2 nhập OTP (38:2080).
+ * Quên mật khẩu: nhập email → nhập OTP → đặt mật khẩu mới → xong.
  * Bước giữ trong state của trang; F5 thì quay lại bước 1.
  */
 export function ForgotPasswordFlow() {
   const [email, setEmail] = useState('');
-  const [step, setStep] = useState<'email' | 'otp'>('email');
+  const [step, setStep] = useState<Step>({ name: 'email' });
+  const restart = () => setStep({ name: 'email' });
 
   return (
     <main className={styles.page}>
-      {step === 'email' ? (
+      {step.name === 'email' && (
         <EmailStep
           defaultEmail={email}
           onSent={(sentTo) => {
             setEmail(sentTo);
-            setStep('otp');
+            setStep({ name: 'otp' });
           }}
         />
-      ) : (
-        <OtpStep email={email} onChangeEmail={() => setStep('email')} />
       )}
+      {step.name === 'otp' && (
+        <OtpStep
+          email={email}
+          onChangeEmail={restart}
+          onVerified={(resetToken) => setStep({ name: 'reset', resetToken })}
+        />
+      )}
+      {step.name === 'reset' && (
+        <ResetStep resetToken={step.resetToken} onDone={() => setStep({ name: 'done' })} onRestart={restart} />
+      )}
+      {step.name === 'done' && <DoneStep />}
     </main>
   );
 }

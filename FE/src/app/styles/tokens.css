@@ -23,7 +23,7 @@
   --color-success-dim: rgba(16, 185, 129, 0.12);
   --color-warning: #f59e0b;
   --color-warning-dim: rgba(245, 158, 11, 0.12);
-  --color-danger: #ef4444;
+  --color-danger: #dc2626; /* nền nút nguy hiểm: chữ trắng đạt 4.8:1 */
   --color-danger-dim: rgba(239, 68, 68, 0.12);
   --color-danger-text: #f87171; /* chữ báo lỗi: sáng hơn để đạt tương phản 4.5:1 trên nền tối */
   --color-info: #8b5cf6;
@@ -33,7 +33,7 @@
   /* Chữ */
   --text-primary: #f8fafc;
   --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-muted: #8391a7; /* ≥ 4.7:1 từ surface-lowest đến container-high; trên surface-bright chỉ 3.9:1 → dùng text-secondary */
   --text-accent: #38bdf8;
 
   /* Khoảng cách */
@@ -54,34 +54,53 @@
   --radius-full: 9999px;
 
   /* Viền và đổ bóng */
-  --border-default: 1px solid rgba(255, 255, 255, 0.08);
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.16);
+  --border-default: 1px solid var(--color-border);
   --border-active: 1px solid rgba(6, 182, 212, 0.5);
+  --color-field: var(--color-surface-lowest); /* nền ô nhập */
+  --color-overlay: rgba(1, 15, 31, 0.75);      /* nền tối phía sau hộp thoại */
   --shadow-card: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
   --shadow-modal: 0 20px 40px -10px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.1);
+
+  /*
+   * Thang cỡ chữ (design.md §4). Không viết cỡ chữ bằng px trong component; nhỏ nhất 12px.
+   * Breakpoint không đặt được bằng biến CSS: chỉ dùng 640 / 768 / 1024 / 1280 (design.md §6).
+   */
+  --font-size-xs: 12px;  /* caption, badge, nhãn phụ */
+  --font-size-sm: 13px;  /* metadata, code */
+  --font-size-md: 14px;  /* nội dung chính */
+  --font-size-lg: 16px;  /* tiêu đề thẻ, ô nhập */
+  --font-size-xl: 18px;  /* tiêu đề mục, tiêu đề hộp thoại */
+  --font-size-2xl: 20px;
+  --font-size-3xl: 24px; /* tiêu đề trang */
+  --font-size-4xl: 28px; /* số liệu lớn */
 
   /* Font */
   --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', Consolas, monospace;
 
   /*
-   * Bảng màu khung ứng dụng (Header, Aside, Feed, Chat) lấy đúng từ Figma.
-   * Tách riêng để không làm đổi màu các trang Auth/Profile đang dùng token ở trên.
+   * Bộ --ui-* (khung ứng dụng: Header, Aside, Feed, Chat) giữ tên cũ cho CSS đang dùng, nhưng nền, chữ,
+   * viền và màu nhấn đều trỏ về token --color-* / --text-* ở trên: một màu primary cho cả sản phẩm,
+   * theme sáng tự đổi theo. Code mới dùng thẳng --color-* / --text-*.
+   * Riêng các màu ngữ nghĩa (green, purple, red, amber) vẫn khai báo ở đây.
    */
-  --ui-bg: #051424;
-  --ui-bg-lowest: #010f1f;
-  --ui-card: #122131;
-  --ui-card-low: #0d1c2d;
-  --ui-chip: #1c2b3c;
-  --ui-chip-high: #273647;
-  --ui-border: rgba(61, 73, 76, 0.4);
-  --ui-border-soft: rgba(61, 73, 76, 0.3);
-  --ui-accent: #4cd7f6;
-  --ui-accent-strong: #06b6d4;
-  --ui-accent-dim: rgba(6, 182, 212, 0.2);
-  --ui-on-accent: #003640;
-  --ui-text: #d4e4fa;
-  --ui-text-2: #bcc9cd;
-  --ui-text-3: #869397;
+  --ui-bg: var(--color-surface);
+  --ui-bg-lowest: var(--color-surface-lowest);
+  --ui-card: var(--color-surface-container);
+  --ui-card-low: var(--color-surface-low);
+  --ui-chip: var(--color-surface-container-high);
+  --ui-chip-high: var(--color-surface-bright);
+  --ui-border: var(--color-border-strong);
+  --ui-border-soft: var(--color-border);
+  --ui-accent: var(--color-primary);
+  --ui-accent-strong: var(--color-primary);
+  --ui-accent-dim: var(--color-primary-dim);
+  --ui-on-accent: var(--color-on-primary);
+  --ui-text: var(--text-primary);
+  --ui-text-2: var(--text-secondary);
+  --ui-text-3: var(--text-muted);
   --ui-green: #4edea3;
   --ui-green-dim: rgba(27, 189, 133, 0.3);
   --ui-purple: #c0c1ff;
@@ -113,15 +132,16 @@
   --color-surface-container-high: #e7edf4;
   --color-surface-bright: #d9e2ec;
 
-  --color-primary: #0891b2;
-  --color-primary-hover: #0e7490;
-  --color-primary-dim: rgba(8, 145, 178, 0.12);
-  --color-primary-glow: 0 0 12px rgba(8, 145, 178, 0.25);
+  /* ≥ 4.7:1 cả trên nền chip tô màu (#d9e2ec); chữ trắng trên nút 6.2:1. Kiểm tra bằng e2e/tests/ui-audit.spec.ts */
+  --color-primary: #0c6a84;
+  --color-primary-hover: #0a5669;
+  --color-primary-dim: rgba(12, 106, 132, 0.12);
+  --color-primary-glow: 0 0 12px rgba(12, 106, 132, 0.25);
   --color-on-primary: #ffffff;
 
-  --color-success: #059669;
+  --color-success: #036b4e; /* ≥ 4.9:1 trên nền badge xanh */
   --color-success-dim: rgba(5, 150, 105, 0.12);
-  --color-warning: #d97706;
+  --color-warning: #92400e;
   --color-warning-dim: rgba(217, 119, 6, 0.12);
   --color-danger: #dc2626;
   --color-danger-dim: rgba(220, 38, 38, 0.1);
@@ -132,30 +152,18 @@
 
   --text-primary: #0f172a;
   --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-muted: #5b6b80;
   --text-accent: #0369a1;
 
-  --border-default: 1px solid rgba(15, 23, 42, 0.12);
-  --border-active: 1px solid rgba(8, 145, 178, 0.6);
+  --color-border: rgba(15, 23, 42, 0.12);
+  --color-border-strong: rgba(15, 23, 42, 0.22);
+  --border-default: 1px solid var(--color-border);
+  --border-active: 1px solid rgba(12, 106, 132, 0.6);
+  --color-overlay: rgba(15, 23, 42, 0.45);
   --shadow-card: 0 4px 20px -4px rgba(15, 23, 42, 0.1);
   --shadow-modal: 0 20px 40px -10px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.08);
 
-  --ui-bg: #f3f6fa;
-  --ui-bg-lowest: #ffffff;
-  --ui-card: #ffffff;
-  --ui-card-low: #f8fafc;
-  --ui-chip: #e8eef5;
-  --ui-chip-high: #dbe4ee;
-  --ui-border: rgba(15, 23, 42, 0.14);
-  --ui-border-soft: rgba(15, 23, 42, 0.09);
-  --ui-accent: #0e7490;
-  --ui-accent-strong: #0891b2;
-  --ui-accent-dim: rgba(8, 145, 178, 0.14);
-  --ui-on-accent: #ffffff;
-  --ui-text: #0f172a;
-  --ui-text-2: #334155;
-  --ui-text-3: #64748b;
-  --ui-green: #047857;
+  --ui-green: #036b4e;
   --ui-green-dim: rgba(16, 185, 129, 0.18);
   --ui-purple: #4338ca;
   --ui-purple-strong: #e0e7ff;
@@ -165,6 +173,6 @@
   --ui-red-text: #991b1b;
   --ui-on-red: #ffffff;
   --ui-purple-text: #4338ca;
-  --ui-amber: #b45309;
+  --ui-amber: #92400e; /* #b45309 chỉ 3.9:1 trên nền cam nhạt */
   --ui-icon-filter: brightness(0.55) saturate(1.3);
 }

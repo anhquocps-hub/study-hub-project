@@ -58,36 +58,34 @@
 
 .roomName {
   overflow: hidden;
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
   line-height: 24px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .community .roomName {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--font-size-md);
+  font-weight: 500;
   line-height: 22px;
 }
 
 .roomBadge {
   padding: 2px 6px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 22px;
 }
 
 .community .roomBadge {
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 
 .roomSubtitle {
   overflow: hidden;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 12px;
+  line-height: 16px;
   letter-spacing: 0.5px;
   color: var(--ui-text-3);
   white-space: nowrap;
@@ -96,7 +94,7 @@
 
 .community .roomSubtitle {
   padding-bottom: 6px;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 400;
   line-height: 22px;
   letter-spacing: 0;
@@ -126,8 +124,8 @@
   border: 0;
   border-radius: var(--ui-radius-sm);
   background: var(--ui-chip);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
   line-height: 22px;
   color: var(--ui-accent);
   cursor: pointer;
@@ -157,18 +155,60 @@
   align-items: center;
   gap: 4px;
   padding: 4px 8px;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 12px;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  line-height: 16px;
   color: var(--ui-text-3);
 }
 
 .community .groupName {
   justify-content: space-between;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 22px;
+}
+
+.groupHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.groupHead > .groupName {
+  flex: 1;
+  min-width: 0;
+}
+
+.groupAction {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-right: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-xs);
+  background: none;
+  color: var(--ui-text-3);
+  cursor: pointer;
+}
+
+.groupAction:hover {
+  background: var(--ui-chip);
+  color: var(--ui-text);
+}
+
+.groupAction:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .groupAction {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 .chevron {
@@ -197,7 +237,7 @@
   border: 0;
   border-radius: var(--ui-radius-xs);
   background: none;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 20px;
   color: var(--ui-text-2);
   text-align: left;
@@ -243,17 +283,17 @@
 }
 
 .channelEmoji {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 16px;
 }
 
 .channelHash {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ui-text-3);
 }
 
 .channelActive .channelHash {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ui-accent);
 }
 
@@ -281,14 +321,14 @@
   flex: none;
   padding: 0 6px;
   border-radius: var(--ui-radius-xs);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   line-height: 20px;
   white-space: nowrap;
 }
 
 .community .badge {
-  font-weight: 700;
+  font-weight: 600;
   line-height: 22px;
 }
 
@@ -374,22 +414,22 @@
   align-items: center;
   gap: 8px;
   overflow: hidden;
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
   line-height: 24px;
   white-space: nowrap;
 }
 
 .community .channelTitle {
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--font-size-md);
   font-weight: 600;
   line-height: 22px;
 }
 
 .titleHash {
-  font-size: 18px;
-  font-weight: 700;
+  font-size: var(--font-size-xl);
+  font-weight: 600;
   line-height: 28px;
   color: var(--ui-accent);
 }
@@ -406,7 +446,7 @@
   align-items: center;
   gap: 6px;
   padding: 4px 12px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   line-height: 22px;
   color: var(--ui-text-2);
@@ -417,12 +457,12 @@
   padding: 0 6px;
   border-radius: 12px;
   background: var(--ui-chip);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
 }
 
 .tabGreen {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ui-green);
 }
 
@@ -444,9 +484,9 @@
   padding: 4px 10px;
   border-radius: var(--ui-radius-sm);
   background: var(--ui-card);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 12px;
+  line-height: 16px;
   letter-spacing: 0.5px;
   color: var(--ui-text-2);
 }
@@ -475,7 +515,7 @@
   border: 1px solid var(--ui-border-soft);
   border-radius: var(--ui-radius-sm);
   background: var(--ui-bg-lowest);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--ui-text);
 }
 
@@ -483,14 +523,18 @@
   padding: 5px 13px 6px 33px;
   border-color: var(--ui-text-3);
   background: var(--ui-card-low);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .search input::placeholder {
   color: var(--ui-text-3);
 }
 
-.search input:focus-visible,
+.search input:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
 /* Viền focus bao cả khung nhập (ô chữ + thanh công cụ), không vẽ riêng cho ô chữ */
 .textarea:focus-visible {
   outline: none;
@@ -526,7 +570,7 @@
   margin-right: -8px;
   border-radius: 12px;
   box-shadow: 0 0 0 2px var(--ui-card-low);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .community .stack .stackAvatar {
@@ -548,8 +592,8 @@
   border-radius: 12px;
   background: var(--ui-chip);
   box-shadow: 0 0 0 2px var(--ui-bg);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
   color: var(--ui-accent);
   white-space: nowrap;
 }
@@ -563,7 +607,7 @@
   border: 0;
   border-radius: var(--ui-radius-xs);
   background: var(--ui-card);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 16px;
   color: var(--ui-accent);
   cursor: pointer;
@@ -575,8 +619,8 @@
   padding: 4px 10px;
   border-radius: var(--ui-radius-sm);
   background: var(--ui-accent);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
   line-height: 22px;
   color: var(--ui-on-accent);
 }
@@ -600,7 +644,7 @@
   flex: 1;
   gap: 8px;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 16px;
   color: var(--ui-text-2);
   white-space: nowrap;
@@ -610,7 +654,7 @@
   flex: none;
   max-width: 40%;
   overflow: hidden;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ui-text);
   text-overflow: ellipsis;
 }
@@ -620,20 +664,6 @@
   text-overflow: ellipsis;
 }
 
-.pinnedCta {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 2px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 22px;
-  color: var(--ui-accent);
-  cursor: pointer;
-}
 
 .stream {
   display: flex;
@@ -663,7 +693,7 @@
 
 .empty {
   margin: auto;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--ui-text-3);
 }
 
@@ -699,15 +729,15 @@
 }
 
 .systemHead strong {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
   line-height: 16px;
   letter-spacing: 0.24px;
   color: var(--ui-accent);
 }
 
 .systemText {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 20px;
   color: var(--ui-text-2);
 }
@@ -722,11 +752,9 @@
   padding: 2px 12px;
   border-radius: 12px;
   background: var(--ui-card);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 12px;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  line-height: 16px;
   color: var(--ui-text-3);
 }
 
@@ -746,7 +774,7 @@
   padding: 2px 8px;
   border-radius: var(--ui-radius-xs);
   background: var(--ui-card-low);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 400;
   line-height: 22px;
   letter-spacing: 0.55px;
@@ -766,7 +794,7 @@
   height: 40px;
   border-radius: 12px;
   box-shadow: 0 0 0 2px var(--ui-card);
-  font-size: 14px;
+  font-size: var(--font-size-md);
 }
 
 .community .message .msgAvatar {
@@ -791,29 +819,27 @@
 }
 
 .msgName {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
   line-height: 16px;
   letter-spacing: 0.24px;
 }
 
 .community .msgName {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
   line-height: 20px;
   letter-spacing: 0;
 }
 
 .role {
-  font-weight: 600;
+  font-weight: 500;
   line-height: 22px;
 }
 
 .community .role {
   padding: 0 8px;
-  font-weight: 700;
-  letter-spacing: 0.25px;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 
 .community .role.muted {
@@ -828,29 +854,29 @@
 }
 
 .time {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 12px;
+  line-height: 16px;
   letter-spacing: 0.5px;
   color: var(--ui-text-3);
 }
 
 .community .time {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 400;
   line-height: 22px;
   letter-spacing: 0;
 }
 
 .msgText {
-  font-size: 14px;
+  font-size: var(--font-size-md);
   line-height: 22.75px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
 .community .msgText {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 21.13px;
 }
 
@@ -897,9 +923,9 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 12px;
+  line-height: 16px;
   letter-spacing: 0.5px;
   color: var(--ui-text-3);
 }
@@ -907,7 +933,7 @@
 .community .codeFile {
   gap: 8px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   line-height: 16px;
   letter-spacing: 0;
   color: var(--ui-text-2);
@@ -949,9 +975,9 @@
   padding: 0;
   border: 0;
   background: none;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 12px;
+  line-height: 16px;
   letter-spacing: 0.5px;
   color: var(--ui-text-3);
   cursor: pointer;
@@ -966,7 +992,7 @@
   border-radius: var(--ui-radius-xs);
   background: var(--ui-card);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   line-height: 16px;
   letter-spacing: 0;
   color: var(--ui-text-2);
@@ -981,7 +1007,7 @@
   padding: 8px;
   overflow-x: auto;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 20px;
   color: var(--ui-text-2);
 }
@@ -1022,7 +1048,7 @@
 }
 
 .linkTitle {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   line-height: 16px;
   letter-spacing: 0.24px;
@@ -1031,9 +1057,9 @@
 
 .linkUrl,
 .linkCta {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 12px;
+  line-height: 16px;
   letter-spacing: 0.5px;
   color: var(--ui-text-3);
 }
@@ -1066,8 +1092,8 @@
   height: 40px;
   border-radius: var(--ui-radius-xs);
   background: color-mix(in srgb, var(--ui-red-strong) 30%, transparent);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
   color: var(--ui-red);
 }
 
@@ -1080,15 +1106,15 @@
 
 .fileName {
   overflow: hidden;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
   line-height: 16px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .fileMeta {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   line-height: 22px;
   color: var(--ui-text-3);
 }
@@ -1118,8 +1144,8 @@
   padding: 2px 8px;
   border-radius: 12px;
   background: var(--ui-card-low);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
   line-height: 16px;
 }
 
@@ -1128,15 +1154,15 @@
   align-items: center;
   gap: 8px;
   padding-top: 8px;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 12px;
+  line-height: 16px;
   letter-spacing: 0.5px;
   color: var(--ui-text-3);
 }
 
 .typing strong {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ui-text);
 }
 
@@ -1191,6 +1217,7 @@
   flex-direction: column;
   gap: 6px;
   padding: 8px;
+  border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-md);
   background: var(--ui-bg-lowest);
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
@@ -1213,7 +1240,7 @@
   border: 0;
   border-radius: var(--ui-radius-sm);
   background: none;
-  font-size: 14px;
+  font-size: var(--font-size-md);
   line-height: 22px;
   color: var(--ui-text);
   resize: none;
@@ -1221,7 +1248,7 @@
 
 .community .textarea {
   padding: 12px 16px;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 20px;
 }
 
@@ -1238,7 +1265,8 @@
 
 .community .toolbar {
   padding: 8px 12px;
-  border-radius: 0 0 var(--ui-radius-md) var(--ui-radius-md);
+  border-top: 1px solid var(--ui-border-soft);
+  border-radius: 0 0 calc(var(--ui-radius-md) - 1px) calc(var(--ui-radius-md) - 1px);
   background: var(--ui-card);
 }
 
@@ -1273,16 +1301,16 @@
 }
 
 .hint {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 12px;
+  line-height: 16px;
   letter-spacing: 0.5px;
   color: var(--ui-text-3);
   white-space: nowrap;
 }
 
 .community .hint {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 400;
   line-height: 22px;
   letter-spacing: 0;
@@ -1303,8 +1331,8 @@
   border-radius: var(--ui-radius-sm);
   background: var(--ui-accent);
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
   line-height: 16px;
   letter-spacing: 0.24px;
   color: var(--ui-on-accent);
@@ -1313,7 +1341,7 @@
 
 .community .send {
   padding: 6px 14px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0;
 }
 
@@ -1324,7 +1352,7 @@
 
 .error {
   margin-top: 6px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--ui-red);
 }
 
@@ -1350,8 +1378,8 @@
 
 .welcomeTitle {
   padding-top: 8px;
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
   line-height: 24px;
 }
 
@@ -1360,7 +1388,7 @@
 }
 
 .welcomeText {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 20px;
   color: var(--ui-text-2);
 }
@@ -1379,12 +1407,12 @@
   padding: 4px 10px;
   border-radius: var(--ui-radius-xs);
   background: var(--ui-card);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 16px;
   color: var(--ui-text-3);
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1279px) {
   .tabs,
   .pinCount,
   .stack {
@@ -1392,7 +1420,7 @@
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1023px) {
   .sidebar,
   .community .sidebar {
     width: 220px;
@@ -1404,12 +1432,96 @@
   }
 }
 
+/* Nút chỉ dùng trên màn hẹp: mở ngăn kênh, bật ô tìm tin nhắn. */
+.mobileOnly {
+  display: none;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.channelSheet {
+  width: min(320px, 85vw);
+  padding: 8px 0 0;
+  gap: 0;
+  background: var(--ui-card-low);
+  color: var(--ui-text);
+}
+
+.sidebar.sidebarInSheet {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  background: none;
+}
+
+/* Chừa chỗ cho nút đóng (X) của ngăn trượt ở góc trên phải. */
+.sidebarInSheet .roomHead {
+  padding-right: 48px;
+}
+
 @media (max-width: 640px) {
   .sidebar,
   .community .sidebar,
   .search,
-  .hint {
+  .hint,
+  .stack {
     display: none;
+  }
+
+  .mobileOnly {
+    display: grid;
+  }
+
+  .sidebar.sidebarInSheet {
+    display: flex;
+  }
+
+  .topBar {
+    gap: 8px;
+    padding: 0 8px;
+  }
+
+  .topLeft {
+    gap: 4px;
+  }
+
+  /* Vùng chạm tối thiểu 44px cho nút biểu tượng trên điện thoại. */
+  .iconBtn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .channel {
+    min-height: 44px;
+  }
+
+  .topBarSearching {
+    flex-wrap: wrap;
+    height: auto;
+    padding-bottom: 8px;
+  }
+
+  .topBarSearching .search,
+  .community .topBarSearching .search {
+    display: block;
+    order: 1;
+    width: 100%;
+  }
+
+  .topBarSearching .topRight {
+    display: contents;
+  }
+
+  .people {
+    padding-left: 0;
+    border: 0;
   }
 }
 
@@ -1454,8 +1566,33 @@
   opacity: 0.7;
 }
 
+/* Tin nối tiếp: sát tin trước, giờ gửi nằm ở cột avatar (40px) và chỉ hiện khi rê chuột / focus. */
+.stream > .msgContinued {
+  margin-top: -14px;
+}
+
+.community .stream > .msgContinued {
+  margin-top: -22px;
+}
+
+.gutterTime {
+  flex: none;
+  width: 40px;
+  padding-top: 3px;
+  font-size: var(--font-size-xs);
+  line-height: 16px;
+  color: var(--ui-text-3);
+  text-align: center;
+  visibility: hidden;
+}
+
+.message:hover .gutterTime,
+.message:focus-within .gutterTime {
+  visibility: visible;
+}
+
 .edited {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   color: var(--text-muted);
 }
 
@@ -1465,7 +1602,7 @@
   border-left: 3px solid var(--ui-accent);
   border-radius: 0 var(--ui-radius-xs) var(--ui-radius-xs) 0;
   background: var(--ui-chip);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
@@ -1525,7 +1662,7 @@
 
 .sendState {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--text-muted);
 }
 
@@ -1539,7 +1676,7 @@
   background: none;
   color: var(--ui-accent);
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -1573,7 +1710,7 @@
   background: none;
   color: var(--ui-text);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   cursor: pointer;
 }
 
@@ -1600,7 +1737,7 @@
   background: var(--ui-card-low);
   color: var(--ui-text);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--font-size-md);
   resize: vertical;
 }
 
@@ -1608,7 +1745,7 @@
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .saveBtn {
@@ -1618,7 +1755,7 @@
   background: var(--ui-accent);
   color: var(--ui-on-accent);
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -1632,7 +1769,7 @@
   border-left: 3px solid var(--ui-accent);
   border-radius: var(--ui-radius-xs);
   background: var(--ui-chip);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--text-secondary);
 }
 
@@ -1660,7 +1797,7 @@
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-xs);
   background: var(--ui-card);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .uploadChip img {
@@ -1674,7 +1811,7 @@
   border: 0;
   background: none;
   color: var(--text-muted);
-  font-size: 16px;
+  font-size: var(--font-size-lg);
   line-height: 1;
   cursor: pointer;
 }
@@ -1698,8 +1835,8 @@
   padding: 6px 16px;
   background: var(--color-warning-dim);
   color: var(--ui-amber);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
   text-align: center;
 }
 
@@ -1708,7 +1845,7 @@
   padding: 16px;
   background: var(--ui-card-low);
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: var(--font-size-md);
   text-align: center;
 }
 
@@ -1720,7 +1857,7 @@
   background: var(--ui-card);
   color: var(--text-secondary);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   cursor: pointer;
 }
 
@@ -1735,8 +1872,86 @@
   background: var(--ui-accent);
   color: var(--ui-on-accent);
   font: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
   box-shadow: var(--shadow-card);
   cursor: pointer;
+}
+
+/* Nhắn tin riêng (DirectChat): phần đầu là người nhận, không có thanh kênh. */
+.direct {
+  height: 100%;
+}
+
+.directPartner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  border-radius: var(--ui-radius-sm);
+  color: inherit;
+  text-decoration: none;
+}
+
+.directPartner:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+.directAvatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+
+.directText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.directName {
+  overflow: hidden;
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.directPartner:hover .directName {
+  text-decoration: underline;
+}
+
+.directSub {
+  overflow: hidden;
+  font-size: var(--font-size-xs);
+  color: var(--ui-text-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.directIntro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 24px 0 8px;
+  text-align: center;
+}
+
+.directIntroAvatar {
+  width: 64px;
+  height: 64px;
+  font-size: var(--font-size-xl);
+}
+
+.directIntroName {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.directIntroText {
+  font-size: var(--font-size-sm);
+  color: var(--ui-text-2);
 }

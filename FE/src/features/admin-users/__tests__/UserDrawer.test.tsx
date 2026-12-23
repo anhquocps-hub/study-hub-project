@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -37,41 +37,45 @@ describe('UserDrawer', () => {
     const user = renderAt('/admin/users?search=21110782');
     await user.click(await screen.findByRole('button', { name: 'Xem chi tiết Minh Tuấn' }));
 
-    const drawer = await screen.findByRole('dialog', { name: 'Hồ sơ Quản trị Chi tiết' });
+    const drawer = await screen.findByRole('dialog', { name: 'Chi tiết người dùng' });
     expect(await within(drawer).findByRole('heading', { name: 'Minh Tuấn' })).toBeInTheDocument();
     expect(within(drawer).getByText('ĐH Sư Phạm Kỹ Thuật (HCMUTE)')).toBeInTheDocument();
     expect(within(drawer).getByText('Đồ Án Tốt Nghiệp CNTT 2024')).toBeInTheDocument();
-    expect(within(drawer).getByText('Admin Session: admin@unispace.vn')).toBeInTheDocument();
     expect(screen.getByTestId('location')).toHaveTextContent('user=u-minh-tuan');
   });
 
   it('nhấn Esc đóng ngăn và bỏ user khỏi URL', async () => {
     const user = renderAt('/admin/users?search=21110782&user=u-minh-tuan');
-    await screen.findByRole('dialog', { name: 'Hồ sơ Quản trị Chi tiết' });
+    await screen.findByRole('dialog', { name: 'Chi tiết người dùng' });
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByTestId('location')).not.toHaveTextContent('user=');
     expect(screen.getByTestId('location')).toHaveTextContent('search=21110782');
   });
 
-  it('ngăn chi tiết mở dạng hộp thoại modal (khóa nền, giữ focus bên trong)', async () => {
-    const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal');
-    renderAt('/admin/users?user=u-minh-tuan');
-    const drawer = await screen.findByRole('dialog', { name: 'Hồ sơ Quản trị Chi tiết' });
-    expect(drawer.tagName).toBe('DIALOG');
-    expect(showModal).toHaveBeenCalled();
+  it('ngăn chi tiết là hộp thoại modal: focus nằm trong ngăn, đóng thì trả focus về nút đã mở', async () => {
+    const user = renderAt('/admin/users?search=21110782');
+    const opener = await screen.findByRole('button', { name: 'Xem chi tiết Minh Tuấn' });
+    await user.click(opener);
+    const drawer = await screen.findByRole('dialog', { name: 'Chi tiết người dùng' });
+    // Modal: phần trang phía sau bị ẩn khỏi trình đọc màn hình.
+    expect(screen.getByRole('table', { hidden: true }).closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(drawer.contains(document.activeElement)).toBe(true);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(opener).toHaveFocus()); // Radix trả focus sau một nhịp (setTimeout 0)
   });
 
   it('nút Đóng ngăn đóng ngăn', async () => {
     const user = renderAt('/admin/users?user=u-minh-tuan');
-    const drawer = await screen.findByRole('dialog', { name: 'Hồ sơ Quản trị Chi tiết' });
+    const drawer = await screen.findByRole('dialog', { name: 'Chi tiết người dùng' });
     await user.click(within(drawer).getByRole('button', { name: 'Đóng ngăn' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('người dùng không tồn tại thì báo không tìm thấy', async () => {
     renderAt('/admin/users?user=khong-ton-tai');
-    const drawer = await screen.findByRole('dialog', { name: 'Hồ sơ Quản trị Chi tiết' });
+    const drawer = await screen.findByRole('dialog', { name: 'Chi tiết người dùng' });
     expect(await within(drawer).findByText('Không tìm thấy người dùng này.')).toBeInTheDocument();
   });
 
@@ -94,14 +98,14 @@ describe('UserDrawer', () => {
       recentPosts: null,
     });
     renderAt('/admin/users?user=u-x');
-    const drawer = await screen.findByRole('dialog', { name: 'Hồ sơ Quản trị Chi tiết' });
+    const drawer = await screen.findByRole('dialog', { name: 'Chi tiết người dùng' });
     await within(drawer).findByRole('heading', { name: 'Người Không Dữ Liệu' });
     expect(within(drawer).getAllByText('Chưa có dữ liệu').length).toBeGreaterThanOrEqual(2);
   });
 
   it('không còn khối tác vụ can thiệp chưa hỗ trợ', async () => {
     renderAt('/admin/users?user=u-minh-tuan');
-    const drawer = await screen.findByRole('dialog', { name: 'Hồ sơ Quản trị Chi tiết' });
+    const drawer = await screen.findByRole('dialog', { name: 'Chi tiết người dùng' });
     await within(drawer).findByRole('heading', { name: 'Minh Tuấn' });
     expect(within(drawer).queryByText('TÁC VỤ CAN THIỆP QUẢN TRỊ VIÊN')).not.toBeInTheDocument();
     expect(within(drawer).queryByRole('button', { name: 'Reset Mật khẩu' })).not.toBeInTheDocument();

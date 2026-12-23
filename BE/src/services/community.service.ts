@@ -6,6 +6,7 @@ import { ROOM_INCLUDE, toChatRoom } from '../utils/chat-room.js';
 import { decodeCursor, parseLimit, toPage } from '../utils/cursor.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { normalizeSearch, nameKey } from '../utils/slug.js';
+import { CHANNEL_FIELDS } from './channel.service.js';
 import { reindexCommunity } from './search-index.js';
 import type {
   CreateCommunityDto,
@@ -174,6 +175,17 @@ export class CommunityService {
       members: community.members,
       viewerRole,
       canPost: viewerRole !== null && view.status === 'ACTIVE',
+    });
+  }
+
+  /** Chủ và điều hành viên thêm kênh chat; tên trùng trong cùng cộng đồng → 409 (unique communityId + name). */
+  static async createChannel(id: string, actor: Actor, name: string) {
+    const community = await findOpen(id);
+    if (community.status !== 'ACTIVE') throw new BadRequestError('Cộng đồng này chưa hoạt động.');
+    if (!can(await roleIn(id, actor.userId), 'channel.create')) throw new ForbiddenError('Chỉ chủ hoặc điều hành viên được tạo kênh.');
+    return prisma.channel.create({
+      data: { communityId: id, name, createdById: actor.userId },
+      select: CHANNEL_FIELDS,
     });
   }
 

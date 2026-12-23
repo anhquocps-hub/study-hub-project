@@ -39,12 +39,12 @@ function AdminSidebar() {
     <aside id={NAV_ID} className={shell.aside} aria-label="Điều hướng quản trị">
       <nav className={shell.nav}>
         <div className={shell.section}>
-          <span className={shell.label}>ĐIỀU HƯỚNG CHUNG</span>
+          <span className={shell.label}>Điều hướng chung</span>
           <NavToggle />
         </div>
-        <NavLink to="/" end className={shell.link} title={titleWhenCollapsed('Bảng tin & Khám phá')}>
+        <NavLink to="/" end className={shell.link} title={titleWhenCollapsed('Bảng tin')}>
           <img src={iconFeed} alt="" />
-          <span className={shell.label}>Bảng tin &amp; Khám phá</span>
+          <span className={shell.label}>Bảng tin</span>
         </NavLink>
         <Link to="/" className={shell.link} title={titleWhenCollapsed('Về giao diện sinh viên')}>
           <IconArrowLeft size={16} />
@@ -52,8 +52,7 @@ function AdminSidebar() {
         </Link>
 
         <p className={`${shell.section} ${styles.adminSection}`}>
-          <span className={shell.label}>QUẢN TRỊ HỆ THỐNG</span>
-          <span className={`${styles.coreTag} ${shell.hideWhenCollapsed}`}>ADMIN CORE</span>
+          <span className={shell.label}>Quản trị hệ thống</span>
         </p>
         {ADMIN_SECTIONS.map((section) => {
           const info = stats && section.badge ? section.badge(stats) : null;

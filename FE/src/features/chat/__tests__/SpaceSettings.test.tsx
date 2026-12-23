@@ -45,7 +45,10 @@ describe('F08 — quản lý Space', () => {
     const tuan = within(list).getByText('Trần Minh Tuấn').closest('li')!;
     await user.click(within(tuan).getByRole('button', { name: 'Mời ra' }));
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Mời ra' }));
-    await waitFor(() => expect(within(list).queryByText('Trần Minh Tuấn')).toBeNull());
+    // Tải lại thì danh sách được dựng lại: tìm lại thẻ <ul> thay vì giữ tham chiếu cũ.
+    await waitFor(() =>
+      expect(within(screen.getByRole('list', { name: 'Danh sách thành viên' })).queryByText('Trần Minh Tuấn')).toBeNull(),
+    );
   });
 
   it('thành viên thường: không có nút quản lý, có Rời nhóm', async () => {

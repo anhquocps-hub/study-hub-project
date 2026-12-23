@@ -35,6 +35,8 @@ tags:
     description: Thông báo (bản tối thiểu, sự kiện F07; socket `NOTIFICATION_CREATED`) — specs/F11-notifications/spec.md
   - name: F09
     description: Realtime chat (REST; sự kiện socket mô tả trong spec mục 8.2) — specs/F09-realtime-chat/spec.md
+  - name: SOCIAL
+    description: Kết bạn và nhắn tin riêng 1-1 (chỉ giữa bạn bè). Tin nhắn đọc / gửi qua Chat API F09 bằng `channelId` của cuộc trò chuyện. Socket `user:<id>` nhận `FRIENDSHIP_CHANGED { userId }` và `DIRECT_UPDATED { conversationId }`.
   - name: F12
     description: Báo cáo vi phạm và khu quản trị (thống kê, báo cáo, kiểm duyệt bài, cộng đồng). `/admin/*` chỉ cho ADMIN — specs/F12-report-admin/spec.md
 
@@ -1713,6 +1715,238 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /communities/{id}/channels:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [F08]
+      operationId: createCommunityChannel
+      summary: Chủ / điều hành viên cộng đồng tạo kênh chat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChannelNameRequest'
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceChannel'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /users/{userId}/friendship:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [SOCIAL]
+      operationId: getFriendship
+      summary: Quan hệ của tôi với người này
+      responses:
+        '200':
+          description: Trạng thái nhìn từ phía tôi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Friendship'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags: [SOCIAL]
+      operationId: unfriend
+      summary: Hủy kết bạn (cuộc trò chuyện còn, nhưng chỉ đọc)
+      responses:
+        '204':
+          description: Đã hủy
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /users/{userId}/friend-request:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    post:
+      tags: [SOCIAL]
+      operationId: sendFriendRequest
+      summary: Gửi lời mời kết bạn; nếu người kia đã mời tôi thì thành bạn bè luôn
+      responses:
+        '201':
+          description: Trạng thái mới (OUTGOING hoặc FRIENDS)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Friendship'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /friend-requests/{requestId}/accept:
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [SOCIAL]
+      operationId: acceptFriendRequest
+      summary: Người nhận chấp nhận lời mời
+      responses:
+        '200':
+          description: Đã là bạn bè
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Friendship'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /friend-requests/{requestId}:
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      tags: [SOCIAL]
+      operationId: removeFriendRequest
+      summary: Người nhận từ chối, hoặc người gửi hủy lời mời (xóa hẳn, gửi lại được)
+      responses:
+        '204':
+          description: Đã xóa
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /me/friends:
+    get:
+      tags: [SOCIAL]
+      operationId: listFriends
+      summary: Bạn bè của tôi, mới kết bạn trước
+      responses:
+        '200':
+          description: Danh sách bạn bè
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [user, since]
+                  properties:
+                    user: { $ref: '#/components/schemas/UserSummary' }
+                    since: { type: string, format: date-time }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /me/friend-requests:
+    get:
+      tags: [SOCIAL]
+      operationId: listFriendRequests
+      summary: Lời mời kết bạn đang chờ (nhận được và đã gửi)
+      responses:
+        '200':
+          description: Hai danh sách
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [incoming, outgoing]
+                properties:
+                  incoming:
+                    type: array
+                    items: { $ref: '#/components/schemas/FriendRequest' }
+                  outgoing:
+                    type: array
+                    items: { $ref: '#/components/schemas/FriendRequest' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /me/conversations:
+    get:
+      tags: [SOCIAL]
+      operationId: listConversations
+      summary: Cuộc trò chuyện 1-1 của tôi, mới nhắn gần nhất trước
+      responses:
+        '200':
+          description: Danh sách
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Conversation' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /me/conversations/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [SOCIAL]
+      operationId: getConversation
+      summary: Một cuộc trò chuyện của tôi
+      responses:
+        '200':
+          description: Cuộc trò chuyện
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /me/conversations/{id}/read:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [SOCIAL]
+      operationId: markConversationRead
+      summary: Đánh dấu đã đọc tới thời điểm hiện tại
+      responses:
+        '204':
+          description: Đã đánh dấu
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /users/{userId}/conversation:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    post:
+      tags: [SOCIAL]
+      operationId: openConversation
+      summary: Mở (hoặc tạo lần đầu) cuộc trò chuyện với một người bạn
+      responses:
+        '200':
+          description: Cuộc trò chuyện
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
 components:
   securitySchemes:
     cookieAuth:
@@ -2534,7 +2768,7 @@ components:
         id: { type: string, format: uuid }
         type:
           type: string
-          enum: [JOIN_REQUEST_CREATED, JOIN_REQUEST_ACCEPTED, JOIN_REQUEST_REJECTED, INVITATION_CREATED, INVITATION_ACCEPTED]
+          enum: [JOIN_REQUEST_CREATED, JOIN_REQUEST_ACCEPTED, JOIN_REQUEST_REJECTED, INVITATION_CREATED, INVITATION_ACCEPTED, FRIEND_REQUEST_CREATED, FRIEND_REQUEST_ACCEPTED]
         actor:
           description: Người gây ra sự kiện; null nếu tài khoản đã bị xóa
           type: [object, 'null']
@@ -2761,6 +2995,45 @@ components:
           type: boolean
           description: Kênh general tạo cùng Space, không xóa được
 
+    Friendship:
+      type: object
+      required: [status, requestId]
+      properties:
+        status:
+          type: string
+          enum: [NONE, OUTGOING, INCOMING, FRIENDS]
+          description: OUTGOING = tôi đã mời; INCOMING = người kia mời tôi
+        requestId:
+          type: [string, 'null']
+          description: Id lời mời đang chờ (để chấp nhận / từ chối / hủy)
+    FriendRequest:
+      type: object
+      required: [id, user, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        user: { $ref: '#/components/schemas/UserSummary' }
+        createdAt: { type: string, format: date-time }
+    Conversation:
+      type: object
+      required: [id, channelId, user, lastMessage, unread, canMessage]
+      properties:
+        id: { type: string, format: uuid }
+        channelId:
+          type: string
+          format: uuid
+          description: Dùng với /channels/{channelId}/messages và socket channel:join
+        user: { $ref: '#/components/schemas/UserSummary' }
+        lastMessage:
+          type: [object, 'null']
+          required: [content, fromMe, createdAt]
+          properties:
+            content: { type: string }
+            fromMe: { type: boolean }
+            createdAt: { type: string, format: date-time }
+        unread: { type: boolean }
+        canMessage:
+          type: boolean
+          description: false khi hai người không còn là bạn bè (chỉ đọc lại tin cũ)
     ChannelNameRequest:
       type: object
       required: [name]

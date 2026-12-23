@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { getErrorMessage } from '../../../services/http-client';
-import { ConfirmDialog } from '../../../shared/ui';
+import { ConfirmDialog, useStackedTable } from '../../../shared/ui';
 import { adminApi } from '../api';
 import { notifyAdminChanged } from '../hooks/admin-refresh';
 import { useCursorList } from '../hooks/useCursorList';
@@ -45,6 +45,7 @@ function SearchBox({ value, onCommit }: { value: string; onCommit: (value: strin
 
 /** Trang "Quản lý bài & Kiểm duyệt" (US-F12-04, BR-F12-10). Bộ lọc trên URL: ?q=&type=&status=&reported=. */
 export function PostModeration() {
+  const tableRef = useStackedTable();
   const [params, setParams] = useSearchParams();
   const query = readQuery(params);
   const list = useCursorList<AdminPost>(JSON.stringify(query), (cursor, signal) => adminApi.listPosts({ ...query, cursor }, signal));
@@ -79,7 +80,6 @@ export function PostModeration() {
   return (
     <div className={styles.page}>
       <AdminHeader
-        eyebrow="PRD SEC. 31 • POST MANAGEMENT"
         title="Quản lý bài & Kiểm duyệt"
         description="Tìm bài vi phạm và gỡ khỏi hệ thống. Bài đã gỡ không còn trên bảng tin hay tìm kiếm, và có thể khôi phục."
       />
@@ -118,7 +118,7 @@ export function PostModeration() {
           ) : (
             <>
               <div className={styles.tableScroll}>
-                <table className={styles.table} aria-label="Danh sách bài viết">
+                <table ref={tableRef} className={styles.table} aria-label="Danh sách bài viết">
                   <thead>
                     <tr>
                       <th scope="col">Bài viết</th>
@@ -134,7 +134,7 @@ export function PostModeration() {
                         Báo cáo
                       </th>
                       <th scope="col">Đăng lúc</th>
-                      <th scope="col">
+                      <th scope="col" data-label="">
                         <span className={styles.srOnly}>Thao tác</span>
                       </th>
                     </tr>

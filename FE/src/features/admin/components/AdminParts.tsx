@@ -2,11 +2,10 @@ import type { ReactNode } from 'react';
 import { Button, ErrorState, Skeleton } from '../../../shared/ui';
 import styles from './Admin.module.css';
 
-export function AdminHeader({ eyebrow, title, description, actions }: { eyebrow: string; title: string; description: string; actions?: ReactNode }) {
+export function AdminHeader({ title, description, actions }: { title: string; description: string; actions?: ReactNode }) {
   return (
     <header className={styles.header}>
       <div className={styles.titleBlock}>
-        <span className={styles.eyebrow}>{eyebrow}</span>
         <h1 className={styles.title}>{title}</h1>
         <p className={styles.description}>{description}</p>
       </div>

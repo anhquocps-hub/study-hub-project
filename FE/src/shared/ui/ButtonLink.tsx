@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, type LinkProps } from 'react-router';
-import styles from './Button.module.css';
+import { cn } from '@/shared/lib/utils';
+import { buttonVariants } from './button-variants';
 
 interface ButtonLinkProps extends LinkProps {
   variant?: 'primary' | 'secondary' | 'ghost';
@@ -10,9 +11,8 @@ interface ButtonLinkProps extends LinkProps {
 
 /** Liên kết chuyển trang trông như nút (ví dụ "Chỉnh sửa hồ sơ"); dùng <a> thật để mở được tab mới. */
 export function ButtonLink({ variant = 'primary', size = 'md', leadingIcon, className, children, ...props }: ButtonLinkProps) {
-  const classNames = [styles.button, styles[variant], styles[size], className].filter(Boolean).join(' ');
   return (
-    <Link className={classNames} {...props}>
+    <Link className={cn(buttonVariants({ variant, size }), className as string | undefined)} {...props}>
       {leadingIcon}
       {children}
     </Link>

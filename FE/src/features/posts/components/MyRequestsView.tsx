@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { getErrorMessage } from '../../../services/http-client';
 import { notifyRoomsChanged } from '../../../shared/lib/rooms-events';
@@ -14,11 +14,17 @@ import {
 import { timeAgo } from '../utils/time-ago';
 import styles from './Membership.module.css';
 
-type Tab = 'invitations' | 'requests';
+type Tab = 'invitations' | 'requests' | 'extra';
+
+interface MyRequestsViewProps {
+  /** Tab thêm do trang ghép vào (vd. "Kết bạn" của feature friends), để posts không phụ thuộc feature khác. */
+  extraTab?: { label: ReactNode; content: ReactNode };
+  initialTab?: Tab;
+}
 
 /** Trang "Lời mời & yêu cầu": lời mời nhận được và yêu cầu tham gia đã gửi (US-F07-05, US-F07-06). */
-export function MyRequestsView() {
-  const [tab, setTab] = useState<Tab>('invitations');
+export function MyRequestsView({ extraTab, initialTab = 'invitations' }: MyRequestsViewProps = {}) {
+  const [tab, setTab] = useState<Tab>(initialTab);
   return (
     <section className={styles.panel} aria-labelledby="my-requests-title">
       <h1 id="my-requests-title" className={styles.pageTitle}>
@@ -43,8 +49,19 @@ export function MyRequestsView() {
         >
           Yêu cầu đã gửi
         </button>
+        {extraTab && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'extra'}
+            className={tab === 'extra' ? `${styles.tab} ${styles.tabActive}` : styles.tab}
+            onClick={() => setTab('extra')}
+          >
+            {extraTab.label}
+          </button>
+        )}
       </div>
-      {tab === 'invitations' ? <InvitationList /> : <RequestList />}
+      {tab === 'invitations' ? <InvitationList /> : tab === 'requests' ? <RequestList /> : extraTab?.content}
     </section>
   );
 }

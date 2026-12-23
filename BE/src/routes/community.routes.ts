@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { CommunityController } from '../controllers/community.controller.js';
 import { authenticate, optionalAuthenticate } from '../middlewares/auth.middleware.js';
 import { validateBody } from '../middlewares/validate.middleware.js';
+import { createChannelSchema } from '../validations/space.validation.js';
 import {
   createCommunitySchema,
   updateCommunitySchema,
@@ -14,6 +15,12 @@ communityRouter.get('/communities', authenticate, CommunityController.list);
 communityRouter.post('/communities', authenticate, validateBody(createCommunitySchema), CommunityController.create);
 communityRouter.get('/communities/:id', optionalAuthenticate, CommunityController.getDetail);
 communityRouter.get('/communities/:id/chat', authenticate, CommunityController.getChatRoom);
+communityRouter.post(
+  '/communities/:id/channels',
+  authenticate,
+  validateBody(createChannelSchema),
+  CommunityController.createChannel,
+);
 communityRouter.patch('/communities/:id', authenticate, validateBody(updateCommunitySchema), CommunityController.update);
 communityRouter.delete('/communities/:id', authenticate, CommunityController.archive);
 

@@ -1,0 +1,64 @@
+/*
+ * Bảng xếp chồng cho màn hẹp, dùng với useStackedTable().
+ * Không đặt trong @layer và selector đủ mạnh để thắng CSS Module của từng bảng.
+ */
+@media (max-width: 767px) {
+  table[data-stacked] {
+    min-width: 0 !important;
+  }
+
+  table[data-stacked] > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  table[data-stacked] > tbody,
+  table[data-stacked] > tbody > tr {
+    display: block;
+  }
+
+  table[data-stacked] > tbody > tr {
+    padding: 8px 16px;
+    border-top: 1px solid var(--ui-border-soft);
+  }
+
+  table[data-stacked] > tbody > tr:first-child {
+    border-top: 0;
+  }
+
+  /* Nhãn là float nằm trong vùng padding trái; flow-root để ô cao theo nhãn khi nhãn xuống dòng. */
+  table[data-stacked] > tbody > tr > td {
+    display: flow-root;
+    width: auto !important;
+    min-height: 28px;
+    padding: 6px 0 6px 112px !important;
+    border: 0 !important;
+    text-align: left !important;
+    white-space: normal !important;
+  }
+
+  table[data-stacked] > tbody > tr > td[data-label=''] {
+    padding-left: 0 !important;
+  }
+
+  table[data-stacked] > tbody > tr > td:not([data-label=''])::before {
+    content: attr(data-label);
+    float: left;
+    width: 100px;
+    margin-left: -112px;
+    font-family: var(--font-sans);
+    font-size: var(--font-size-xs);
+    font-weight: 400;
+    line-height: 20px;
+    letter-spacing: 0;
+    color: var(--ui-text-3);
+  }
+
+  table[data-stacked] > tbody > tr > td > * {
+    min-width: 0 !important;
+    max-width: 100%;
+  }
+}

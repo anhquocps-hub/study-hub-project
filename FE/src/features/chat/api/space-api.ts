@@ -38,6 +38,12 @@ export async function createChannel(spaceId: string, name: string): Promise<Spac
   return spaceChannelSchema.parse(data);
 }
 
+/** Cộng đồng: chủ / điều hành viên thêm kênh. */
+export async function createCommunityChannel(communityId: string, name: string): Promise<SpaceChannel> {
+  const data = await request(`/communities/${id(communityId)}/channels`, { method: 'POST', body: JSON.stringify({ name }) });
+  return spaceChannelSchema.parse(data);
+}
+
 export async function renameChannel(channelId: string, name: string): Promise<SpaceChannel> {
   const data = await request(`/channels/${id(channelId)}`, { method: 'PATCH', body: JSON.stringify({ name }) });
   return spaceChannelSchema.parse(data);

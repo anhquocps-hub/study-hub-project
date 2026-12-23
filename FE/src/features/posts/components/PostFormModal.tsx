@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { Controller, FormProvider, useForm } from 'react-hook-form';
 import iconAttach from '../../../assets/figma/modal-attach.svg';
 import iconCaretPurple from '../../../assets/figma/modal-caret-purple.svg';
@@ -11,7 +11,7 @@ import iconImage from '../../../assets/figma/modal-image.svg';
 import iconTagPlus from '../../../assets/figma/modal-tag-plus.svg';
 import iconType from '../../../assets/figma/modal-type.svg';
 import { ApiError, fileUrl, GENERIC_ERROR } from '../../../services/http-client';
-import { Avatar, EmojiPicker } from '../../../shared/ui';
+import { Avatar, DialogFrame, DialogFrameTitle, EmojiPicker } from '../../../shared/ui';
 import { SUPPORTED_POST_TYPES } from '../api';
 import { useAttachmentUploads } from '../hooks/useAttachmentUploads';
 import {
@@ -105,7 +105,6 @@ const PLACEHOLDERS: Record<PostFormInput['type'], string> = {
 
 /** Popup "Tạo bài viết", dùng chung cho tạo và sửa. */
 export function PostFormModal({ post, author, onSubmit, onClose }: PostFormModalProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const [tagDraft, setTagDraft] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const uploads = useAttachmentUploads(post?.attachments ?? []);
@@ -156,12 +155,6 @@ export function PostFormModal({ post, author, onSubmit, onClose }: PostFormModal
     },
   });
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    dialog?.showModal(); // modal thật: khóa nền, Esc để đóng, focus nằm trong popup
-    return () => dialog?.close();
-  }, []);
-
   const type = watch('type');
   const currentSubject = post?.recruitment?.studyGroup
     ? { subjectId: post.recruitment.studyGroup.subjectId, subjectName: post.recruitment.studyGroup.subjectName }
@@ -187,24 +180,15 @@ export function PostFormModal({ post, author, onSubmit, onClose }: PostFormModal
   });
 
   return (
-    <dialog
-      ref={dialogRef}
-      className={styles.dialog}
-      aria-labelledby="post-form-title"
-      onCancel={(event) => {
-        event.preventDefault();
-        if (!isSubmitting) onClose();
-      }}
-      onClick={(event) => {
-        if (event.target === dialogRef.current && !isSubmitting) onClose(); // bấm ra nền tối để đóng
-      }}
-    >
+    <DialogFrame className={styles.dialog} onClose={onClose} isBusy={isSubmitting}>
       <FormProvider {...form}>
       <form className={styles.panel} onSubmit={submit} noValidate>
         <header className={styles.header}>
-          <h2 id="post-form-title" className={styles.title}>
-            {post ? 'Sửa bài viết' : 'Tạo bài viết'}
-          </h2>
+          <DialogFrameTitle asChild>
+            <h2 id="post-form-title" className={styles.title}>
+              {post ? 'Sửa bài viết' : 'Tạo bài viết'}
+            </h2>
+          </DialogFrameTitle>
           <button type="button" className={styles.close} onClick={onClose} aria-label="Đóng popup" disabled={isSubmitting}>
             <img src={iconClose} alt="" />
           </button>
@@ -325,6 +309,7 @@ export function PostFormModal({ post, author, onSubmit, onClose }: PostFormModal
                       ) : (
                         <input
                           className={styles.tagInput}
+                          data-escape-local=""
                           autoFocus
                           value={tagDraft}
                           onChange={(event) => setTagDraft(event.target.value)}
@@ -450,6 +435,6 @@ export function PostFormModal({ post, author, onSubmit, onClose }: PostFormModal
         </div>
       </form>
       </FormProvider>
-    </dialog>
+    </DialogFrame>
   );
 }

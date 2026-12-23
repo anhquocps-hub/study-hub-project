@@ -1,20 +1,10 @@
 /* Thanh điều hướng quản trị (Figma 33:819) — dùng chung khung với AppLayout.module.css */
 .adminSection {
+  flex-wrap: wrap;
   justify-content: flex-start;
   gap: 6px;
   padding-top: 16px;
   color: var(--ui-red);
-}
-
-.coreTag {
-  padding: 2px 6px;
-  border-radius: 2px;
-  background: var(--ui-red-strong);
-  font-size: 9px;
-  font-weight: 600;
-  line-height: 12px;
-  letter-spacing: 0.5px;
-  color: var(--ui-red-text);
 }
 
 .item {
@@ -45,8 +35,8 @@
   flex: none;
   padding: 0 6px;
   border-radius: 2px;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
   line-height: 20px;
 }
 
@@ -62,7 +52,7 @@
 }
 
 /* Thanh trái thu gọn (máy tính): chỉ còn số thứ tự trong ô tròn */
-@media (min-width: 901px) {
+@media (min-width: 1024px) {
   [data-nav-collapsed='true'] .item {
     justify-content: center;
   }
@@ -74,8 +64,8 @@
     height: 26px;
     border-radius: var(--radius-full);
     background: var(--ui-chip);
-    font-size: 12px;
-    font-weight: 600;
+    font-size: var(--font-size-xs);
+    font-weight: 500;
   }
 
   [data-nav-collapsed='true'] .itemNo::after {

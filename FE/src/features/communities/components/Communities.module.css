@@ -8,15 +8,15 @@
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
 }
 
 .avatarLg {
   width: 72px;
   height: 72px;
   border-radius: 16px;
-  font-size: 24px;
+  font-size: var(--font-size-3xl);
 }
 
 .typeUniversity {
@@ -67,8 +67,8 @@
 
 .cardTitle {
   overflow: hidden;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
   line-height: 22px;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -94,9 +94,9 @@
 }
 
 .meta {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 12px;
+  line-height: 16px;
   letter-spacing: 0.5px;
   color: var(--ui-text-3);
 }
@@ -105,7 +105,7 @@
   display: -webkit-box;
   min-height: 42px;
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 21px;
   color: var(--ui-text-2);
   -webkit-box-orient: vertical;
@@ -122,8 +122,8 @@
 .badge {
   padding: 0 8px;
   border-radius: var(--ui-radius-xs);
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
   line-height: 22px;
   white-space: nowrap;
 }
@@ -144,9 +144,9 @@
 }
 
 .members {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 14px;
+  line-height: 16px;
   letter-spacing: 0.44px;
   color: var(--ui-text-2);
 }
@@ -196,8 +196,8 @@
   padding: 0 16px;
   border: 0;
   border-radius: var(--ui-radius-sm);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
   line-height: 16px;
   letter-spacing: 0.24px;
   text-decoration: none;
@@ -263,8 +263,8 @@
   min-height: 36px;
   padding: 0 12px;
   border-radius: var(--ui-radius-sm);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
   line-height: 16px;
 }
 
@@ -284,8 +284,8 @@
   gap: 4px;
   min-height: 36px;
   padding: 0 4px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
   color: var(--ui-accent);
   text-decoration: none;
 }
@@ -295,7 +295,7 @@
 }
 
 .error {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 16px;
   color: var(--ui-red);
 }
@@ -324,8 +324,8 @@
 
 .gateTitle {
   margin-top: 4px;
-  font-size: 22px;
-  font-weight: 700;
+  font-size: var(--font-size-2xl);
+  font-weight: 600;
   line-height: 30px;
 }
 
@@ -334,7 +334,7 @@
 }
 
 .gateDescription {
-  font-size: 14px;
+  font-size: var(--font-size-md);
   line-height: 22px;
   color: var(--ui-text-2);
 }
@@ -348,7 +348,7 @@
   padding: 12px 14px;
   border-radius: var(--ui-radius-sm);
   background: var(--ui-card-low);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 20px;
   color: var(--ui-text-2);
   text-align: left;
@@ -376,7 +376,7 @@
 .joinText {
   flex: 1;
   min-width: 240px;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 20px;
   color: var(--ui-text-2);
 }
@@ -388,5 +388,12 @@
 @media (prefers-reduced-motion: reduce) {
   .card {
     transition: none;
+  }
+}
+
+/* Vùng chạm tối thiểu 44px trên màn hẹp / thiết bị cảm ứng. */
+@media (max-width: 640px), (pointer: coarse) {
+  .btnSecondary {
+    min-height: 44px;
   }
 }

@@ -71,7 +71,7 @@ export function AdminDashboard() {
   const { state, retry } = useAdminStats();
   return (
     <div className={styles.page}>
-      <AdminHeader eyebrow="PRD SEC. 31 • STATISTICS" title="Tổng quan & Thống kê" description="Số liệu toàn hệ thống và các việc đang chờ quản trị viên xử lý." />
+      <AdminHeader title="Tổng quan & Thống kê" description="Số liệu toàn hệ thống và các việc đang chờ quản trị viên xử lý." />
       {state.status === 'loading' && (
         <div className={styles.statGrid} role="status" aria-label="Đang tải thống kê">
           {Array.from({ length: 8 }, (_, i) => (

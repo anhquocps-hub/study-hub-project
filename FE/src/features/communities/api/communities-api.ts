@@ -5,6 +5,7 @@ import {
   communitySchema,
   type Community,
   type CommunityType,
+  type CreateCommunityInput,
 } from '../model/community-schemas';
 
 export interface CommunityQuery {
@@ -24,6 +25,22 @@ export async function listCommunities(query: CommunityQuery, signal?: AbortSigna
 
 export async function getCommunity(communityId: string, signal?: AbortSignal): Promise<Community> {
   return communitySchema.parse(await request(`/communities/${encodeURIComponent(communityId)}`, { signal }));
+}
+
+/** Người tạo thành chủ cộng đồng. Cộng đồng trường (UNIVERSITY) cần Admin duyệt: status PENDING_APPROVAL. */
+export async function createCommunity(input: CreateCommunityInput): Promise<Community> {
+  const data = await request('/communities', {
+    method: 'POST',
+    body: JSON.stringify({
+      name: input.name.trim(),
+      description: input.description.trim(),
+      type: input.type,
+      visibility: input.visibility,
+      ...(input.universityId && { universityId: input.universityId }),
+      ...(input.type === 'SUBJECT' && input.subjectCode.trim() && { subjectCode: input.subjectCode.trim().toUpperCase() }),
+    }),
+  });
+  return communitySchema.parse(data);
 }
 
 /** Public / School-only: vào ngay (MEMBER). Private: tạo yêu cầu (PENDING). BE trả cộng đồng sau khi cập nhật. */

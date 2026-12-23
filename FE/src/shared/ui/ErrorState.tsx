@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button } from './Button';
-import styles from './ErrorState.module.css';
 import { IconAlertCircle } from './Icon';
+import { StatePanel } from './StatePanel';
 
 interface ErrorStateProps {
   title: string;
@@ -16,20 +16,24 @@ interface ErrorStateProps {
 /** Trạng thái lỗi: nói rõ chuyện gì xảy ra và cho người dùng cách đi tiếp. */
 export function ErrorState({ title, message, onRetry, action, icon }: ErrorStateProps) {
   return (
-    <div className={styles.state} role="alert">
-      <span className={styles.icon}>{icon ?? <IconAlertCircle size={24} />}</span>
-      <h2 className={styles.title}>{title}</h2>
-      <p className={styles.message}>{message}</p>
-      {(onRetry || action) && (
-        <div className={styles.actions}>
-          {onRetry && (
-            <Button variant="secondary" onClick={onRetry}>
-              Thử lại
-            </Button>
-          )}
-          {action}
-        </div>
-      )}
-    </div>
+    <StatePanel
+      role="alert"
+      tone="danger"
+      icon={icon ?? <IconAlertCircle size={24} />}
+      title={title}
+      message={message}
+      actions={
+        (onRetry || action) && (
+          <>
+            {onRetry && (
+              <Button variant="secondary" onClick={onRetry}>
+                Thử lại
+              </Button>
+            )}
+            {action}
+          </>
+        )
+      }
+    />
   );
 }

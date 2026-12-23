@@ -14,6 +14,7 @@ import { EditProfilePage } from '../../pages/EditProfilePage';
 import { FeedPage } from '../../pages/FeedPage';
 import { ForgotPasswordPage } from '../../pages/ForgotPasswordPage';
 import { LoginPage } from '../../pages/LoginPage';
+import { MessagesPage } from '../../pages/MessagesPage';
 import { MyProfilePage } from '../../pages/MyProfilePage';
 import { MyRequestsPage } from '../../pages/MyRequestsPage';
 import { NotFoundPage } from '../../pages/NotFoundPage';
@@ -52,6 +53,8 @@ export const router = createBrowserRouter([
           { path: '/spaces/:roomId', element: <ChatRoomPage kind="SPACE" /> },
           { path: '/search', element: <SearchPage /> },
           { path: '/me/requests', element: <MyRequestsPage /> },
+          { path: '/messages', element: <MessagesPage /> },
+          { path: '/messages/:conversationId', element: <MessagesPage /> },
           { path: '/communities', element: <CommunitiesPage /> },
           { path: '/communities/:roomId', element: <CommunityPage /> },
         ],

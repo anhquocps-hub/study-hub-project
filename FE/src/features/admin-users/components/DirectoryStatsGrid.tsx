@@ -37,23 +37,23 @@ export function DirectoryStatsGrid({ stats }: { stats: DirectoryStats | null }) 
   const fill = (value: number | undefined) => (stats && total && value !== undefined ? Math.min(1, value / total) : 0);
   return (
     <section className={styles.stats} aria-label="Thống kê người dùng">
-      <StatTile label="TỔNG NGƯỜI DÙNG" value={show(stats?.total.value)} aside={stats?.total.delta} tone="text" fill={stats ? 1 : 0} />
+      <StatTile label="Tổng người dùng" value={show(stats?.total.value)} aside={stats?.total.delta} tone="text" fill={stats ? 1 : 0} />
       <StatTile
-        label="HOẠT ĐỘNG 7 NGÀY"
+        label="Hoạt động 7 ngày"
         value={show(stats?.online.value)}
         aside={stats?.online.ratio}
         tone="green"
         fill={fill(stats?.online.value)}
       />
       <StatTile
-        label="BỊ BÁO CÁO (≥2)"
+        label="Bị báo cáo (≥2)"
         value={show(stats?.warned.value)}
         aside={stats ? 'Theo dõi' : undefined}
         tone="purple"
         fill={fill(stats?.warned.value)}
       />
-      <StatTile label="KHÓA / BANNED" value={show(stats?.banned.value)} aside={stats?.banned.ratio} tone="red" fill={fill(stats?.banned.value)} />
-      <StatTile label="QUẢN TRỊ VIÊN" value={show(stats?.staff.value)} tone="accent" fill={fill(stats?.staff.value)} />
+      <StatTile label="Đã khóa" value={show(stats?.banned.value)} aside={stats?.banned.ratio} tone="red" fill={fill(stats?.banned.value)} />
+      <StatTile label="Quản trị viên" value={show(stats?.staff.value)} tone="accent" fill={fill(stats?.staff.value)} />
     </section>
   );
 }

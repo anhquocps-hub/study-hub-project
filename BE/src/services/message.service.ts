@@ -6,6 +6,8 @@ import type { TokenPayload } from '../types/auth.types.js';
 import { BadRequestError, ForbiddenError, NotFoundError, TooManyRequestsError } from '../utils/errors.js';
 import type { ListMessagesQuery, SendMessageDto } from '../validations/message.validation.js';
 import { CommunityService } from './community.service.js';
+import { DirectService } from './direct.service.js';
+import { areFriends } from './friend.service.js';
 import { toAttachment, userSummary } from './post.service.js';
 import { emitMessageEvent, emitToChannel, setReadCheck } from './realtime.js';
 
@@ -23,6 +25,8 @@ interface ChannelAccess {
   role: GroupRole | null;
   /** Vai trò của từng người trong Space / community chứa kênh: để hiện nhãn `authorRole`. */
   rolesOf: (userIds: string[]) => Promise<Map<string, GroupRole>>;
+  /** Kênh của cuộc trò chuyện 1-1 (nhắn tin riêng). */
+  isDirect?: boolean;
 }
 
 /** BR-F09-01, BR-F09-02: ai đọc, ai gửi được kênh này. */
@@ -35,9 +39,24 @@ export async function channelAccess(channelId: string, actor: Actor): Promise<Ch
       communityId: true,
       space: { select: { status: true, members: { where: { userId: actor.userId }, select: { role: true, status: true } } } },
       community: { select: { status: true, members: { where: { userId: actor.userId }, select: { role: true, status: true } } } },
+      direct: { select: { userAId: true, userBId: true } },
     },
   });
   if (!channel) throw new NotFoundError(NOT_FOUND);
+
+  // Nhắn tin riêng: chỉ hai người trong cuộc đọc được; gửi được khi vẫn còn là bạn bè.
+  if (channel.direct) {
+    const { userAId, userBId } = channel.direct;
+    const participant = actor.userId === userAId || actor.userId === userBId;
+    return {
+      channelId,
+      canRead: participant,
+      canWrite: participant && (await areFriends(userAId, userBId)),
+      role: null,
+      rolesOf: async () => new Map(),
+      isDirect: true,
+    };
+  }
 
   if (channel.space && channel.spaceId) {
     const spaceId = channel.spaceId;
@@ -262,6 +281,11 @@ export class MessageService {
     }
 
     await broadcast('MESSAGE_CREATED', row, access);
+    if (access.isDirect) {
+      await DirectService.touch(channelId, row.createdAt).catch((error: unknown) =>
+        console.error('[direct] không cập nhật được cuộc trò chuyện', error),
+      );
+    }
     return { created: true, message: (await viewsOf([row], actor.userId, access))[0] };
   }
 

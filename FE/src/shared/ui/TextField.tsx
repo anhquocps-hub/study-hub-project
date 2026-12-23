@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
-import styles from './Field.module.css';
+import { cn } from '@/shared/lib/utils';
+import { fieldControl, fieldLeadingIcon, fieldTrailing, fieldWithLeading, fieldWithTrailing } from './field-styles';
 import { FieldShell } from './FieldShell';
 import { useFieldIds } from './use-field-ids';
 
@@ -32,14 +33,6 @@ export function TextField({
   ...inputProps
 }: TextFieldProps) {
   const { inputId, hintId, errorId, describedBy } = useFieldIds(id, Boolean(hint), Boolean(error));
-  const inputClassName = [
-    styles.input,
-    leadingIcon && styles.hasLeading,
-    trailing && styles.hasTrailing,
-    className,
-  ]
-    .filter(Boolean)
-    .join(' ');
 
   return (
     <FieldShell
@@ -52,17 +45,18 @@ export function TextField({
       hint={hint}
       error={error}
     >
-      <div className={styles.control}>
-        {leadingIcon && <span className={styles.leading}>{leadingIcon}</span>}
+      <div className="tw:group tw:relative tw:flex tw:items-center">
+        {leadingIcon && <span className={fieldLeadingIcon}>{leadingIcon}</span>}
         <input
           id={inputId}
-          className={inputClassName}
+          data-slot="input"
+          className={cn(fieldControl, leadingIcon && fieldWithLeading, trailing && fieldWithTrailing, className)}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           aria-required={required || undefined}
           {...inputProps}
         />
-        {trailing && <span className={styles.trailing}>{trailing}</span>}
+        {trailing && <span className={fieldTrailing}>{trailing}</span>}
       </div>
     </FieldShell>
   );

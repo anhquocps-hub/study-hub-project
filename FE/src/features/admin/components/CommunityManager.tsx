@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { ApiError, getErrorMessage } from '../../../services/http-client';
-import { Button, ConfirmDialog, Modal } from '../../../shared/ui';
+import { Button, ConfirmDialog, Modal, useStackedTable } from '../../../shared/ui';
 import { useUniversities } from '../../academic';
 import { adminApi } from '../api';
 import { notifyAdminChanged } from '../hooks/admin-refresh';
@@ -60,6 +60,7 @@ function readQuery(params: URLSearchParams): CommunityQuery {
 
 /** Trang "Quản lý nhóm & Cộng đồng" (US-F12-05). Bộ lọc trên URL: ?status=&type=&q=. */
 export function CommunityManager() {
+  const tableRef = useStackedTable();
   const [params, setParams] = useSearchParams();
   const query = readQuery(params);
   const [version, setVersion] = useState(0);
@@ -102,7 +103,6 @@ export function CommunityManager() {
   return (
     <div className={styles.page}>
       <AdminHeader
-        eyebrow="PRD SEC. 31 • COMMUNITY MANAGEMENT"
         title="Quản lý nhóm & Cộng đồng"
         description="Duyệt cộng đồng trường do sinh viên đề xuất, tạo và sửa cộng đồng, lưu trữ cộng đồng không còn dùng."
         actions={<Button onClick={() => setForm({ mode: 'create' })}>Tạo cộng đồng</Button>}
@@ -150,7 +150,7 @@ export function CommunityManager() {
           ) : (
             <>
               <div className={styles.tableScroll}>
-                <table className={styles.table} aria-label="Danh sách cộng đồng">
+                <table ref={tableRef} className={styles.table} aria-label="Danh sách cộng đồng">
                   <thead>
                     <tr>
                       <th scope="col">Cộng đồng</th>
@@ -163,7 +163,7 @@ export function CommunityManager() {
                         Bài
                       </th>
                       <th scope="col">Trạng thái</th>
-                      <th scope="col">
+                      <th scope="col" data-label="">
                         <span className={styles.srOnly}>Thao tác</span>
                       </th>
                     </tr>

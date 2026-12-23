@@ -14,18 +14,12 @@ export function DirectoryHeader({ total, onExport, isExporting, exportError }: D
   return (
     <header className={styles.pageHeader}>
       <div className={styles.titleBlock}>
-        <p className={styles.metaRow}>
-          <span className={styles.sectionTag}>PRD SEC. 31 • USER IAM CORE</span>
-          <span aria-hidden="true">•</span>
-          <span>Sync: vừa xong</span>
-        </p>
         <h1 className={styles.pageTitle}>
-          Quản lý Người dùng &amp; Sinh viên <span className={styles.pageTitleSub}>(User Directory)</span>
+          Quản lý người dùng
         </h1>
         <p className={styles.pageDescription}>
-          Quản trị danh tính, vai trò, lịch sử vi phạm và trạng thái hoạt động của{' '}
-          <strong className={styles.totalCount}>{total === null ? '…' : formatCount(total)}</strong> sinh viên trên toàn
-          hệ thống mạng lưới UniSpace.
+          <strong className={styles.totalCount}>{total === null ? '…' : formatCount(total)}</strong> tài khoản trên
+          UniSpace: vai trò, lịch sử vi phạm và trạng thái hoạt động.
         </p>
       </div>
       <div className={styles.globalActions}>

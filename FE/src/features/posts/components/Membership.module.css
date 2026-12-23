@@ -30,7 +30,7 @@
   background: var(--color-warning-dim);
   color: var(--ui-amber);
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .error {
@@ -52,7 +52,7 @@
 
 .link {
   color: var(--ui-accent);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .field {
@@ -63,7 +63,7 @@
 
 .label {
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .muted {
@@ -118,7 +118,7 @@
   background: none;
   color: var(--text-muted);
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -164,7 +164,7 @@
 
 .name {
   color: var(--ui-text);
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
 }
 
@@ -208,7 +208,7 @@
   padding: 4px 10px;
   border-radius: 999px;
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .badgeOk {
@@ -225,7 +225,7 @@
   align-self: flex-start;
 }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .item {
     flex-wrap: wrap;
   }
@@ -249,4 +249,12 @@
 .pageTitle {
   margin: 0;
   font-size: 1.375rem;
+}
+
+/* Vùng chạm tối thiểu 44px trên màn hẹp / thiết bị cảm ứng. */
+@media (max-width: 640px), (pointer: coarse) {
+  .action,
+  .tab {
+    min-height: 44px;
+  }
 }
