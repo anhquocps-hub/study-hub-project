@@ -52,7 +52,7 @@ export function Modal({ title, onClose, children, isBusy = false, size = 'md' }:
           )}
         >
           <header className="tw:flex tw:items-center tw:justify-between tw:gap-3 tw:border-b tw:border-border tw:px-6 tw:py-4">
-            <DialogPrimitive.Title className="tw:text-lg tw:leading-[26px] tw:font-bold">{title}</DialogPrimitive.Title>
+            <DialogPrimitive.Title className="tw:text-lg tw:leading-[26px] tw:font-semibold">{title}</DialogPrimitive.Title>
             <button
               type="button"
               onClick={onClose}

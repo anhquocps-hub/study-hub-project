@@ -54,7 +54,7 @@
   align-items: center;
   gap: 8px;
   font-size: var(--font-size-lg);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 24px;
 }
 
@@ -147,7 +147,7 @@
 
 .name {
   font-size: var(--font-size-lg);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 24px;
 }
 
@@ -188,7 +188,7 @@
 .stats dd {
   font-family: var(--font-mono);
   font-size: var(--font-size-md);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 20px;
 }
 
@@ -213,14 +213,14 @@
 
 .sectionTitle {
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 16px;
   letter-spacing: 0.6px;
 }
 
 .sectionAside {
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 16px;
   letter-spacing: 0.6px;
   color: var(--ui-text-3);
@@ -271,7 +271,7 @@
   background: color-mix(in srgb, var(--ui-accent) 20%, transparent);
   font-family: var(--font-mono);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ui-accent);
 }
 
@@ -283,7 +283,7 @@
 
 .spaceName {
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 16px;
 }
 

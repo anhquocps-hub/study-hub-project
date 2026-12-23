@@ -40,7 +40,7 @@
 .name {
   font-size: var(--font-size-3xl);
   line-height: 32px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
@@ -106,7 +106,7 @@
 .notice a,
 .bio a,
 .empty a {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-accent);
 }
 
@@ -119,7 +119,7 @@
 }
 
 .bioLabel {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-accent);
 }
 
@@ -241,7 +241,7 @@
 }
 
 .skillName {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
@@ -288,7 +288,7 @@
 }
 
 .projectName {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-primary);
 }
 

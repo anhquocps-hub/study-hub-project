@@ -59,7 +59,7 @@
 .roomName {
   overflow: hidden;
   font-size: var(--font-size-lg);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 24px;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -67,20 +67,18 @@
 
 .community .roomName {
   font-size: var(--font-size-md);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 22px;
 }
 
 .roomBadge {
   padding: 2px 6px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 22px;
 }
 
 .community .roomBadge {
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 
 .roomSubtitle {
@@ -127,7 +125,7 @@
   border-radius: var(--ui-radius-sm);
   background: var(--ui-chip);
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 22px;
   color: var(--ui-accent);
   cursor: pointer;
@@ -160,14 +158,12 @@
   font-size: var(--font-size-xs);
   font-weight: 500;
   line-height: 16px;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
   color: var(--ui-text-3);
 }
 
 .community .groupName {
   justify-content: space-between;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 22px;
 }
 
@@ -248,12 +244,12 @@
 }
 
 .channelHash {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ui-text-3);
 }
 
 .channelActive .channelHash {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ui-accent);
 }
 
@@ -288,7 +284,7 @@
 }
 
 .community .badge {
-  font-weight: 700;
+  font-weight: 600;
   line-height: 22px;
 }
 
@@ -375,7 +371,7 @@
   gap: 8px;
   overflow: hidden;
   font-size: var(--font-size-lg);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 24px;
   white-space: nowrap;
 }
@@ -389,7 +385,7 @@
 
 .titleHash {
   font-size: var(--font-size-xl);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 28px;
   color: var(--ui-accent);
 }
@@ -418,11 +414,11 @@
   border-radius: 12px;
   background: var(--ui-chip);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .tabGreen {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ui-green);
 }
 
@@ -490,7 +486,11 @@
   color: var(--ui-text-3);
 }
 
-.search input:focus-visible,
+.search input:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
 /* Viền focus bao cả khung nhập (ô chữ + thanh công cụ), không vẽ riêng cho ô chữ */
 .textarea:focus-visible {
   outline: none;
@@ -549,7 +549,7 @@
   background: var(--ui-chip);
   box-shadow: 0 0 0 2px var(--ui-bg);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ui-accent);
   white-space: nowrap;
 }
@@ -576,7 +576,7 @@
   border-radius: var(--ui-radius-sm);
   background: var(--ui-accent);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 22px;
   color: var(--ui-on-accent);
 }
@@ -610,7 +610,7 @@
   flex: none;
   max-width: 40%;
   overflow: hidden;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ui-text);
   text-overflow: ellipsis;
 }
@@ -629,7 +629,7 @@
   border: 0;
   background: none;
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 22px;
   color: var(--ui-accent);
   cursor: pointer;
@@ -700,7 +700,7 @@
 
 .systemHead strong {
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 16px;
   letter-spacing: 0.24px;
   color: var(--ui-accent);
@@ -725,8 +725,6 @@
   font-size: var(--font-size-xs);
   font-weight: 500;
   line-height: 16px;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
   color: var(--ui-text-3);
 }
 
@@ -792,28 +790,26 @@
 
 .msgName {
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 16px;
   letter-spacing: 0.24px;
 }
 
 .community .msgName {
   font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 20px;
   letter-spacing: 0;
 }
 
 .role {
-  font-weight: 600;
+  font-weight: 500;
   line-height: 22px;
 }
 
 .community .role {
   padding: 0 8px;
-  font-weight: 700;
-  letter-spacing: 0.25px;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 
 .community .role.muted {
@@ -1067,7 +1063,7 @@
   border-radius: var(--ui-radius-xs);
   background: color-mix(in srgb, var(--ui-red-strong) 30%, transparent);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ui-red);
 }
 
@@ -1081,7 +1077,7 @@
 .fileName {
   overflow: hidden;
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 16px;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -1119,7 +1115,7 @@
   border-radius: 12px;
   background: var(--ui-card-low);
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 16px;
 }
 
@@ -1136,7 +1132,7 @@
 }
 
 .typing strong {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ui-text);
 }
 
@@ -1304,7 +1300,7 @@
   background: var(--ui-accent);
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 16px;
   letter-spacing: 0.24px;
   color: var(--ui-on-accent);
@@ -1313,7 +1309,7 @@
 
 .community .send {
   padding: 6px 14px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0;
 }
 
@@ -1351,7 +1347,7 @@
 .welcomeTitle {
   padding-top: 8px;
   font-size: var(--font-size-lg);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 24px;
 }
 
@@ -1539,7 +1535,7 @@
   background: none;
   color: var(--ui-accent);
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -1618,7 +1614,7 @@
   background: var(--ui-accent);
   color: var(--ui-on-accent);
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -1699,7 +1695,7 @@
   background: var(--color-warning-dim);
   color: var(--ui-amber);
   font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-weight: 500;
   text-align: center;
 }
 
@@ -1736,7 +1732,7 @@
   color: var(--ui-on-accent);
   font: inherit;
   font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-weight: 500;
   box-shadow: var(--shadow-card);
   cursor: pointer;
 }

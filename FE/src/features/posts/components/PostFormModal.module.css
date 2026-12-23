@@ -35,7 +35,7 @@
 .title {
   flex: 1;
   font-size: var(--font-size-xl);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 28px;
   text-align: center;
 }
@@ -103,7 +103,7 @@
   align-items: baseline;
   gap: 6px;
   font-size: var(--font-size-md);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 20px;
 }
 
@@ -567,7 +567,7 @@
   background: var(--ui-accent);
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
   font-size: var(--font-size-md);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 20px;
   color: var(--ui-on-accent);
   cursor: pointer;
@@ -640,7 +640,7 @@
   background: var(--ui-chip);
   color: var(--ui-accent);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .uploadName {

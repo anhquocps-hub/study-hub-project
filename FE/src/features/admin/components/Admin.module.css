@@ -27,7 +27,7 @@
   border-radius: var(--ui-radius-xs);
   background: var(--ui-chip);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 20px;
   letter-spacing: 0.5px;
   color: var(--ui-accent);
@@ -36,7 +36,7 @@
 .title {
   font-size: var(--font-size-4xl);
   line-height: 36px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.6px;
 }
 
@@ -70,17 +70,15 @@
 
 .statLabel {
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 16px;
-  letter-spacing: 0.55px;
-  text-transform: uppercase;
   color: var(--ui-text-3);
 }
 
 .statValue {
   font-family: var(--font-mono);
   font-size: var(--font-size-4xl);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 32px;
 }
 
@@ -109,7 +107,7 @@
 
 .cardTitle {
   font-size: var(--font-size-md);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 20px;
 }
 
@@ -201,7 +199,7 @@
   background: var(--ui-chip);
   font-family: var(--font-mono);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 22px;
   text-align: center;
   color: var(--ui-accent);
@@ -251,7 +249,7 @@
 .tabActive,
 .tabActive:hover {
   background: var(--ui-chip);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ui-accent);
 }
 
@@ -310,10 +308,8 @@
   padding: 10px 12px;
   background: var(--ui-card-low);
   font-size: var(--font-size-xs);
-  font-weight: 600;
-  letter-spacing: 0.5px;
+  font-weight: 500;
   text-align: left;
-  text-transform: uppercase;
   white-space: nowrap;
   color: var(--ui-text-3);
 }
@@ -381,7 +377,7 @@
   background: var(--ui-card);
   font: inherit;
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ui-text);
   cursor: pointer;
 }
@@ -406,7 +402,7 @@
 }
 
 .link {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ui-accent);
 }
 
@@ -416,7 +412,7 @@
   padding: 0 8px;
   border-radius: 10px;
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 20px;
   white-space: nowrap;
   background: var(--ui-chip);
@@ -438,7 +434,7 @@
 
 .emptyTitle {
   font-size: var(--font-size-lg);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .loadMore {
@@ -520,7 +516,7 @@
 }
 
 .fieldLabel {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .textarea {

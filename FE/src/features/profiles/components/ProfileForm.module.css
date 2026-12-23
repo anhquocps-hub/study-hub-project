@@ -21,7 +21,7 @@
 .title {
   font-size: var(--font-size-3xl);
   line-height: 32px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 
@@ -137,7 +137,7 @@
   background: none;
   font-size: var(--font-size-xs);
   line-height: 16px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-accent);
   cursor: pointer;
 }

@@ -63,7 +63,7 @@ function DetailBody({ user }: { user: AdminUserDetail }) {
         )}
       </section>
 
-      <Section title="THÔNG TIN TRƯỜNG & THẺ SINH VIÊN" aside={user.verification ? 'ĐÃ ĐỐI SOÁT SSO' : undefined}>
+      <Section title="Thông tin trường & thẻ sinh viên" aside={user.verification ? 'ĐÃ ĐỐI SOÁT SSO' : undefined}>
         <dl className={styles.grid}>
           {(user.verification ?? [{ label: 'Trường đào tạo', value: user.university?.name ?? EMPTY_CELL }]).map((item) => (
             <div key={item.label}>
@@ -75,7 +75,7 @@ function DetailBody({ user }: { user: AdminUserDetail }) {
       </Section>
 
       <Section
-        title="KHÔNG GIAN (SPACES) ĐANG HOẠT ĐỘNG"
+        title="Không gian đang hoạt động"
         aside={user.stats ? `${user.stats.spaces} NHÓM` : undefined}
       >
         {user.spaces ? (
@@ -100,7 +100,7 @@ function DetailBody({ user }: { user: AdminUserDetail }) {
         )}
       </Section>
 
-      <Section title="BÀI ĐĂNG & HOẠT ĐỘNG GẦN NHẤT" aside={user.recentPosts ? '5 BÀI MỚI NHẤT' : undefined}>
+      <Section title="Bài đăng & hoạt động gần nhất" aside={user.recentPosts ? '5 BÀI MỚI NHẤT' : undefined}>
         {user.recentPosts ? (
           <ul className={styles.list}>
             {user.recentPosts.map((post) => (

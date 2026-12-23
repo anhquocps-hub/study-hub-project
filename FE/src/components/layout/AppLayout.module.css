@@ -25,13 +25,19 @@
   border-bottom: 1px solid var(--ui-border-soft);
   background: color-mix(in srgb, var(--ui-bg) 90%, transparent);
   backdrop-filter: blur(6px);
+  /*
+   * backdrop-filter tạo stacking context riêng: z-index của menu/bảng thông báo bên trong chỉ có hiệu lực
+   * trong header. Đưa cả header lên trên vùng nội dung (dưới nền tối 30 và drawer 40 trên màn hẹp).
+   */
+  position: relative;
+  z-index: 20;
 }
 
 .logo {
   flex: none;
   padding: 0 28px;
   font-size: var(--font-size-lg);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 24px;
   letter-spacing: -0.4px;
   color: var(--ui-accent);
@@ -124,7 +130,7 @@
 
 .userName {
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 15px;
   letter-spacing: 0.24px;
 }
@@ -271,7 +277,7 @@
   border-radius: 12px;
   background: var(--ui-chip);
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 20px;
   color: var(--ui-accent);
 }
@@ -394,7 +400,7 @@
   background: var(--ui-accent);
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 16px;
   letter-spacing: 0.24px;
   color: var(--ui-on-accent);

@@ -2,7 +2,7 @@ import { cva } from 'class-variance-authority';
 import type { ReactNode } from 'react';
 
 const badgeVariants = cva(
-  'tw:inline-flex tw:items-center tw:gap-1 tw:rounded-sm tw:px-2 tw:py-0.5 tw:text-xs tw:leading-4 tw:font-semibold tw:whitespace-nowrap',
+  'tw:inline-flex tw:items-center tw:gap-1 tw:rounded-sm tw:px-2 tw:py-0.5 tw:text-xs tw:leading-4 tw:font-medium tw:whitespace-nowrap',
   {
     variants: {
       variant: {

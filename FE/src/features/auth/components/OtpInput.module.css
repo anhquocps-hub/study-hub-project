@@ -16,7 +16,7 @@
   color: var(--text-primary);
   font-family: var(--font-mono);
   font-size: var(--font-size-3xl);
-  font-weight: 700;
+  font-weight: 600;
   text-align: center;
   caret-color: var(--ui-accent);
 }

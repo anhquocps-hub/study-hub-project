@@ -65,7 +65,7 @@
 
 .commentAuthor {
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 16px;
   color: var(--ui-text);
   text-decoration: none;
@@ -101,7 +101,7 @@
   border: 0;
   background: none;
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ui-text-2);
   cursor: pointer;
 }

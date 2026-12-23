@@ -13,8 +13,8 @@ import styles from './FeedPage.module.css';
 function currentTerm(now = new Date()) {
   const year = now.getFullYear();
   const month = now.getMonth() + 1;
-  if (month >= 8) return `HỌC KỲ 1 • ${year}-${year + 1}`;
-  return `HỌC KỲ ${month >= 6 ? 'HÈ' : 2} • ${year - 1}-${year}`;
+  if (month >= 8) return `Học kỳ 1 • ${year}-${year + 1}`;
+  return `Học kỳ ${month >= 6 ? 'hè' : 2} • ${year - 1}-${year}`;
 }
 
 /** Bảng tin: danh sách bài viết (phân trang) + tạo/sửa/xóa bài + bình luận. */
@@ -68,7 +68,7 @@ export function FeedPage() {
           <p className={styles.launcherTitle}>{fullName} ơi, bạn đang tìm teammate hay cần lập nhóm học?</p>
           <p className={styles.launcherSub}>
             {currentTerm()}
-            {universityShort && ` • KHÔNG GIAN SINH VIÊN ${universityShort}`}
+            {universityShort && ` • Không gian sinh viên ${universityShort}`}
           </p>
         </div>
         <button type="button" className={styles.primaryBtn} onClick={() => setEditing('new')}>
@@ -107,7 +107,7 @@ export function FeedPage() {
         )}
         <button type="button" className={styles.filterBtn} onClick={() => setFilterOpen(true)}>
           <img src={iconFilter} alt="" />
-          BỘ LỌC NÂNG CAO
+          Bộ lọc nâng cao
         </button>
       </div>
 

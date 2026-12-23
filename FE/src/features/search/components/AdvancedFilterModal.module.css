@@ -112,8 +112,6 @@
   font-size: var(--font-size-xs);
   font-weight: 600;
   line-height: 16px;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
   color: var(--ui-text-3);
 }
 
@@ -201,11 +199,9 @@
 
 .code {
   font-family: var(--font-mono);
-  text-transform: uppercase;
 }
 
 .code::placeholder {
-  text-transform: uppercase;
 }
 
 .leadIcon,
@@ -253,7 +249,7 @@
   border-radius: var(--ui-radius-xs);
   background: none;
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 16px;
   letter-spacing: 0.5px;
   color: var(--ui-text-2);
@@ -293,7 +289,7 @@
   border: 0;
   background: none;
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 16px;
   letter-spacing: 0.24px;
   color: var(--ui-text-2);
@@ -319,7 +315,7 @@
   border: 0;
   border-radius: var(--ui-radius-sm);
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 16px;
   letter-spacing: 0.24px;
   cursor: pointer;
@@ -334,7 +330,7 @@
   padding: 8px 20px;
   background: var(--ui-accent);
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ui-on-accent);
 }
 

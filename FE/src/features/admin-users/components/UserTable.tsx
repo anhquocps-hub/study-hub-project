@@ -117,13 +117,13 @@ export function UserTable({ users, selectedIds, onToggle, onToggleAll, onOpen, r
           <th className={styles.checkCell}>
             <input type="checkbox" aria-label="Chọn tất cả trên trang" checked={allSelected} onChange={onToggleAll} />
           </th>
-          <th>SINH VIÊN / TÀI KHOẢN</th>
-          <th>TRƯỜNG &amp; KHOA NGÀNH</th>
-          <th>KỸ NĂNG / VAI TRÒ</th>
-          <th>NGÀY TẠO</th>
-          <th>ĐỘ TIN CẬY (TRUST)</th>
-          <th>TRẠNG THÁI</th>
-          <th>THAO TÁC</th>
+          <th>Sinh viên / tài khoản</th>
+          <th>Trường &amp; khoa ngành</th>
+          <th>Kỹ năng / vai trò</th>
+          <th>Ngày tạo</th>
+          <th>Độ tin cậy</th>
+          <th>Trạng thái</th>
+          <th>Thao tác</th>
         </tr>
       </thead>
       <tbody>

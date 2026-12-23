@@ -10,7 +10,7 @@ interface AvatarProps {
 }
 
 const avatarVariants = cva(
-  'tw:grid tw:flex-none tw:place-items-center tw:overflow-hidden tw:rounded-lg tw:bg-accent tw:object-cover tw:font-bold tw:text-accent-text tw:select-none',
+  'tw:grid tw:flex-none tw:place-items-center tw:overflow-hidden tw:rounded-lg tw:bg-accent tw:object-cover tw:font-semibold tw:text-accent-text tw:select-none',
   {
     variants: {
       size: {

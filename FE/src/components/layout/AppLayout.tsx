@@ -77,7 +77,7 @@ function Sidebar() {
     <aside id={NAV_ID} className={styles.aside} aria-label="Điều hướng chính">
       <nav className={styles.nav}>
         <div className={styles.section}>
-          <span className={styles.label}>ĐIỀU HƯỚNG</span>
+          <span className={styles.label}>Điều hướng</span>
           <NavToggle />
         </div>
         <NavLink to="/" end className={navLinkClass} title={titleWhenCollapsed('Bảng tin')}>
@@ -131,7 +131,7 @@ function Sidebar() {
         )}
 
         <p className={`${styles.section} ${styles.sectionSpaced}`}>
-          <span className={styles.label}>KHÔNG GIAN NHÓM</span>
+          <span className={styles.label}>Không gian nhóm</span>
           <img src={iconPlus} alt="" className={styles.sectionAction} />
         </p>
         {spaces.map((room) => (

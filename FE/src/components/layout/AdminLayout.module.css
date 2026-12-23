@@ -16,7 +16,7 @@
   border-radius: 2px;
   background: var(--ui-red-strong);
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 16px;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -52,7 +52,7 @@
   padding: 0 6px;
   border-radius: 2px;
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 20px;
 }
 
@@ -81,7 +81,7 @@
     border-radius: var(--radius-full);
     background: var(--ui-chip);
     font-size: var(--font-size-xs);
-    font-weight: 600;
+    font-weight: 500;
   }
 
   [data-nav-collapsed='true'] .itemNo::after {

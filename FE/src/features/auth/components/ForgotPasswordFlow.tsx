@@ -87,7 +87,7 @@ function EmailStep({ defaultEmail, onSent }: { defaultEmail: string; onSent: (em
 
       <div className={styles.methods}>
         <p className={styles.methodsLabel}>
-          <span>PHƯƠNG THỨC KHÔI PHỤC</span>
+          <span>Phương thức khôi phục</span>
           <span className={styles.methodsHint}>chọn kênh nhận otp</span>
         </p>
         <div className={styles.methodSwitch}>

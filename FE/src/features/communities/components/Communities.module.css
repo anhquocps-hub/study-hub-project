@@ -9,7 +9,7 @@
   height: 44px;
   border-radius: 12px;
   font-size: var(--font-size-lg);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .avatarLg {
@@ -68,7 +68,7 @@
 .cardTitle {
   overflow: hidden;
   font-size: var(--font-size-lg);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 22px;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -123,7 +123,7 @@
   padding: 0 8px;
   border-radius: var(--ui-radius-xs);
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 22px;
   white-space: nowrap;
 }
@@ -197,7 +197,7 @@
   border: 0;
   border-radius: var(--ui-radius-sm);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 16px;
   letter-spacing: 0.24px;
   text-decoration: none;
@@ -264,7 +264,7 @@
   padding: 0 12px;
   border-radius: var(--ui-radius-sm);
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 16px;
 }
 
@@ -285,7 +285,7 @@
   min-height: 36px;
   padding: 0 4px;
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ui-accent);
   text-decoration: none;
 }
@@ -325,7 +325,7 @@
 .gateTitle {
   margin-top: 4px;
   font-size: var(--font-size-2xl);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 30px;
 }
 

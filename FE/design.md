@@ -1,6 +1,6 @@
 # UniSpace — Quy chuẩn thiết kế và cấu trúc Frontend
 
-> Phiên bản: 1.1  
+> Phiên bản: 1.2  
 > Phạm vi: thư mục `FE/`  
 > Công nghệ hiện tại: React 19, TypeScript, Vite, CSS Modules, shadcn/ui (Tailwind v4 tiền tố `tw:`)  
 > Trạng thái: tài liệu chuẩn áp dụng cho mọi màn hình và thay đổi Frontend mới
@@ -42,20 +42,25 @@ Không hard-code màu, khoảng cách, radius hoặc shadow trong component. Tok
 
 ### 3.2. Màu thương hiệu và hành động
 
+Giá trị ghi theo dạng `tối / sáng`. Mọi cặp chữ–nền dưới đây đã tính đạt WCAG AA.
+
 | Token | Giá trị | Mục đích |
 |---|---:|---|
-| `--color-primary` | `#06b6d4` | CTA chính, link active, focus ring |
-| `--color-primary-hover` | `#0891b2` | Hover/active của CTA chính |
-| `--color-primary-dim` | `rgba(6, 182, 212, 0.12)` | Nền badge và tab active |
+| `--color-primary` | `#06b6d4` / `#0e7490` | CTA chính, link active, focus ring — **màu nhấn duy nhất** của sản phẩm |
+| `--color-primary-hover` | `#0891b2` / `#155e75` | Hover/active của CTA chính |
+| `--color-on-primary` | `#010f1f` / `#ffffff` | Chữ trên nền primary (7.9:1 / 5.4:1) |
+| `--color-primary-dim` | `rgba(6, 182, 212, 0.12)` / `rgba(14, 116, 144, 0.12)` | Nền badge và tab active |
 | `--color-primary-glow` | `0 0 16px rgba(6, 182, 212, 0.35)` | Glow có chọn lọc |
+
+Bộ biến `--ui-*` (khung ứng dụng cũ lấy từ Figma) giữ tên cho CSS đang có, nhưng nền, chữ, viền và màu nhấn đều trỏ về `--color-*` / `--text-*`. Code mới dùng thẳng `--color-*` / `--text-*`; không thêm màu nhấn thứ hai.
 
 ### 3.3. Màu ngữ nghĩa
 
 | Token | Giá trị | Ý nghĩa |
 |---|---:|---|
-| `--color-success` | `#10b981` | Thành công, online, đang tuyển |
-| `--color-warning` | `#f59e0b` | Chờ xử lý, sắp đến hạn |
-| `--color-danger` | `#ef4444` | Lỗi, xóa, khóa, từ chối |
+| `--color-success` | `#10b981` / `#047857` | Thành công, online, đang tuyển |
+| `--color-warning` | `#f59e0b` / `#92400e` | Chờ xử lý, sắp đến hạn |
+| `--color-danger` | `#dc2626` | Lỗi, xóa, khóa, từ chối (nền nút: chữ trắng 4.8:1) |
 | `--color-info` | `#8b5cf6` | Thông tin chuyên ngành, tài nguyên |
 
 Không truyền đạt trạng thái chỉ bằng màu sắc. Luôn kết hợp màu với icon, nhãn hoặc thông báo văn bản.
@@ -66,7 +71,7 @@ Không truyền đạt trạng thái chỉ bằng màu sắc. Luôn kết hợp 
 |---|---:|---|
 | `--text-primary` | `#f8fafc` | Tiêu đề và nội dung chính |
 | `--text-secondary` | `#94a3b8` | Mô tả và metadata |
-| `--text-muted` | `#64748b` | Placeholder, timestamp |
+| `--text-muted` | `#8391a7` / `#5b6b80` | Placeholder, timestamp (≥ 4.6:1 trên mọi bề mặt) |
 | `--text-accent` | `#38bdf8` | Mã môn học, hashtag, link nổi bật |
 
 Tỷ lệ tương phản tối thiểu theo WCAG AA: `4.5:1` cho chữ thường và `3:1` cho chữ lớn hoặc thành phần UI.
@@ -83,14 +88,18 @@ Cỡ chữ là token trong `tokens.css`, viết `font-size: var(--font-size-md)`
 
 | Token | Cỡ | Dùng cho | Line-height | Weight |
 |---|---:|---|---:|---:|
-| `--font-size-4xl` | `28px` | Số liệu lớn (thống kê) | `36px` | `700` |
-| `--font-size-3xl` | `24px` | Page title (`h1`) | `32px` | `700` |
-| `--font-size-2xl` | `20px` | Tiêu đề khối lớn | `28px` | `700` |
+| `--font-size-4xl` | `28px` | Số liệu lớn (thống kê) | `36px` | `600` |
+| `--font-size-3xl` | `24px` | Page title (`h1`) | `32px` | `600` |
+| `--font-size-2xl` | `20px` | Tiêu đề khối lớn | `28px` | `600` |
 | `--font-size-xl` | `18px` | Section heading, tiêu đề hộp thoại | `26px` | `600` |
-| `--font-size-lg` | `16px` | Card title, ô nhập (tránh iOS tự phóng to) | `24px` | `600` |
-| `--font-size-md` | `14px` | Body | `21px` | `400–600` |
-| `--font-size-sm` | `13px` | Metadata, code | `18px` | `400–500` |
-| `--font-size-xs` | `12px` | Caption, badge, nhãn phụ | `16px` | `500–600` |
+| `--font-size-lg` | `16px` | Card title, ô nhập (tránh iOS tự phóng to) | `24px` | `500–600` |
+| `--font-size-md` | `14px` | Body | `21px` | `400` |
+| `--font-size-sm` | `13px` | Metadata, code | `18px` | `400` |
+| `--font-size-xs` | `12px` | Caption, badge, nhãn phụ | `16px` | `400–500` |
+
+**Độ đậm chỉ có 3 mức:** `400` nội dung và metadata, `500` nhãn, tên người, nút, badge, `600` tiêu đề và mục đang chọn. Không dùng `700`. Mỗi khối (thẻ, dòng bảng, mục danh sách) chỉ một thứ in đậm; phân cấp phần còn lại bằng cỡ chữ và màu (`--text-secondary`, `--text-muted`).
+
+**Không viết nhãn bằng chữ in hoa** (cả chuỗi lẫn `text-transform: uppercase`): viết hoa đầu câu, ví dụ "Vị trí cần tuyển", "Không gian nhóm". Chữ in hoa tiếng Việt có dấu khó đọc và làm giao diện nặng.
 
 Trong component shadcn, `tw:text-xs/sm/base/lg` đã trỏ về 4 token `xs/md/lg/xl` ở trên.
 

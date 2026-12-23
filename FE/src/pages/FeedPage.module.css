@@ -88,8 +88,6 @@
   font-size: var(--font-size-xs);
   font-weight: 500;
   line-height: 16px;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
   color: var(--ui-text-3);
 }
 
@@ -105,7 +103,7 @@
   background: var(--ui-accent);
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 16px;
   letter-spacing: 0.24px;
   color: var(--ui-on-accent);
@@ -156,7 +154,7 @@
 
 .searchBtn {
   padding: 8px 16px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .filterBar {

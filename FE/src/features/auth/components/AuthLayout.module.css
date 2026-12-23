@@ -47,8 +47,6 @@
   color: var(--text-accent);
   font-size: var(--font-size-xs);
   line-height: 16px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .eyebrow::before {
@@ -62,7 +60,7 @@
 .title {
   font-size: var(--font-size-3xl);
   line-height: 32px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 
@@ -89,7 +87,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-accent);
   text-decoration: none;
 }

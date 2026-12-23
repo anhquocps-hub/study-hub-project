@@ -69,7 +69,7 @@ export function ConfirmDialog({ title, message, confirmLabel, isBusy = false, er
             else if (fallback?.isConnected) fallback.focus();
           }}
         >
-          <AlertDialogPrimitive.Title className="tw:mb-2 tw:text-lg tw:leading-7 tw:font-bold">{title}</AlertDialogPrimitive.Title>
+          <AlertDialogPrimitive.Title className="tw:mb-2 tw:text-lg tw:leading-7 tw:font-semibold">{title}</AlertDialogPrimitive.Title>
           <AlertDialogPrimitive.Description className="tw:text-sm tw:text-muted-foreground">
             {message}
           </AlertDialogPrimitive.Description>

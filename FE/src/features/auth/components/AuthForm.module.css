@@ -46,7 +46,7 @@
   background: none;
   font-size: var(--font-size-xs);
   line-height: 16px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-accent);
   cursor: pointer;
 }

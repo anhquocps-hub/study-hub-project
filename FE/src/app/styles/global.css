@@ -45,6 +45,18 @@
     margin: 0;
   }
 
+  /* Thang độ đậm (design.md §4): nội dung 400, nhãn/tên 500, tiêu đề 600 — trình duyệt mặc định 700 là quá đậm */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  strong,
+  b {
+    font-weight: 600;
+  }
+
   a {
     color: var(--color-primary);
   }

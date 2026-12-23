@@ -39,7 +39,7 @@ function AdminSidebar() {
     <aside id={NAV_ID} className={shell.aside} aria-label="Điều hướng quản trị">
       <nav className={shell.nav}>
         <div className={shell.section}>
-          <span className={shell.label}>ĐIỀU HƯỚNG CHUNG</span>
+          <span className={shell.label}>Điều hướng chung</span>
           <NavToggle />
         </div>
         <NavLink to="/" end className={shell.link} title={titleWhenCollapsed('Bảng tin & Khám phá')}>
@@ -52,7 +52,7 @@ function AdminSidebar() {
         </Link>
 
         <p className={`${shell.section} ${styles.adminSection}`}>
-          <span className={shell.label}>QUẢN TRỊ HỆ THỐNG</span>
+          <span className={shell.label}>Quản trị hệ thống</span>
           <span className={`${styles.coreTag} ${shell.hideWhenCollapsed}`}>ADMIN CORE</span>
         </p>
         {ADMIN_SECTIONS.map((section) => {

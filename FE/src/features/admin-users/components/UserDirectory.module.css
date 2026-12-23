@@ -43,7 +43,7 @@
   border-radius: var(--ui-radius-xs);
   background: var(--ui-chip);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 20px;
   letter-spacing: 0.5px;
   color: var(--ui-accent);
@@ -52,7 +52,7 @@
 .pageTitle {
   font-size: var(--font-size-3xl);
   line-height: 32px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.75px;
   color: var(--ui-text);
 }
@@ -71,7 +71,7 @@
 
 .totalCount {
   font-family: var(--font-mono);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ui-accent);
 }
 
@@ -119,7 +119,7 @@
   border-radius: var(--ui-radius-xs);
   background: var(--ui-accent);
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ui-on-accent);
   box-shadow: 0 0 6px color-mix(in srgb, var(--ui-accent) 20%, transparent);
   cursor: default;
@@ -169,7 +169,7 @@
 .statValue {
   font-family: var(--font-mono);
   font-size: var(--font-size-3xl);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 32px;
 }
 
@@ -198,7 +198,7 @@
 
 .statAside_text {
   font-family: var(--font-mono);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ui-green);
 }
 
@@ -301,8 +301,14 @@
 
 .searchBox input:focus,
 .select:focus {
-  outline: none;
   border-color: var(--ui-accent-strong);
+}
+
+/* Viền đổi màu 1px là quá mờ cho người dùng bàn phím: thêm vòng focus rõ */
+.searchBox input:focus-visible,
+.select:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
 }
 
 .filterCluster {
@@ -399,7 +405,7 @@
 
 .bulkDanger {
   background: var(--ui-red-strong);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ui-red-text);
 }
 
@@ -426,7 +432,7 @@
   padding: 20px 12px;
   background: var(--ui-chip);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 16px;
   letter-spacing: 0.55px;
   text-align: left;
@@ -510,7 +516,7 @@
 
 .name {
   font-size: var(--font-size-md);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 20px;
   color: var(--ui-text);
 }
@@ -600,7 +606,7 @@
 .trustScore {
   font-family: var(--font-mono);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 16px;
   background: none !important;
 }
@@ -647,7 +653,7 @@
   padding: 4px 10px;
   border-radius: var(--ui-radius-xs);
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 16px;
   white-space: nowrap;
 }
@@ -815,7 +821,7 @@
 .pageCurrent {
   background: var(--ui-accent);
   font-family: var(--font-mono);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ui-on-accent);
 }
 

@@ -50,7 +50,7 @@ describe('UserManagementPage', { timeout: 30_000 }, () => {
   it('thống kê đầu trang lấy từ dữ liệu mock', async () => {
     renderAt();
     expect(await screen.findByText('3,482')).toBeInTheDocument();
-    expect(screen.getByText('TỔNG NGƯỜI DÙNG')).toBeInTheDocument();
+    expect(screen.getByText('Tổng người dùng')).toBeInTheDocument();
   });
 
   it('tìm theo MSSV lọc bảng và về trang 1', async () => {

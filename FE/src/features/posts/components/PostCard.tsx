@@ -96,14 +96,14 @@ function ProjectBox({ recruitment }: { recruitment: Recruitment }) {
   const project = recruitment.project;
   if (!project) return null;
   const items = [
-    { label: 'TECH STACK', icon: iconStack, value: project.techStack.join(', ') },
-    { label: 'VỊ TRÍ CẦN TUYỂN', icon: iconRoles, value: project.roles.map((r) => `${r.role} × ${r.count}`).join(', ') },
+    { label: 'Tech stack', icon: iconStack, value: project.techStack.join(', ') },
+    { label: 'Vị trí cần tuyển', icon: iconRoles, value: project.roles.map((r) => `${r.role} × ${r.count}`).join(', ') },
     {
-      label: 'YÊU CẦU TRÌNH ĐỘ',
+      label: 'Yêu cầu trình độ',
       icon: iconLevel,
       value: project.levels.length ? project.levels.map((l) => SKILL_LEVEL_LABELS[l]).join(', ') : 'Không yêu cầu',
     },
-    { label: 'THỜI LƯỢNG', icon: iconTimeline, value: project.duration ?? '—' },
+    { label: 'Thời lượng', icon: iconTimeline, value: project.duration ?? '—' },
   ];
   return (
     <div className={styles.specBox}>
@@ -127,12 +127,12 @@ function StudyGroupBox({ recruitment }: { recruitment: Recruitment }) {
   const g = recruitment.studyGroup;
   if (!g) return null;
   const items = [
-    { label: 'MÔN HỌC & MÃ LỚP', value: g.classBased ? `${g.subjectName} • Lớp ${g.classCode}` : `${g.subjectName} • Không theo lớp` },
-    { label: 'GIẢNG VIÊN', value: g.teacher ?? '—' },
-    { label: 'NĂM HỌC / HỌC KỲ', value: `${g.academicYear} • ${SEMESTER_LABELS[g.semester]}` },
-    { label: 'LỊCH HỌC / REVIEW', value: g.schedule ?? '—', purple: true },
-    { label: 'HÌNH THỨC', value: LEARNING_MODE_LABELS[g.learningMode] },
-    { label: 'TRƯỜNG', value: g.majorName ? `${shortUniversityName(g.universityName)} • ${g.majorName}` : g.universityName },
+    { label: 'Môn học & mã lớp', value: g.classBased ? `${g.subjectName} • Lớp ${g.classCode}` : `${g.subjectName} • Không theo lớp` },
+    { label: 'Giảng viên', value: g.teacher ?? '—' },
+    { label: 'Năm học / học kỳ', value: `${g.academicYear} • ${SEMESTER_LABELS[g.semester]}` },
+    { label: 'Lịch học / review', value: g.schedule ?? '—', purple: true },
+    { label: 'Hình thức', value: LEARNING_MODE_LABELS[g.learningMode] },
+    { label: 'Trường', value: g.majorName ? `${shortUniversityName(g.universityName)} • ${g.majorName}` : g.universityName },
   ];
   return (
     <div className={`${styles.specBox} ${styles.studyBox}`}>
