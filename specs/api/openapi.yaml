@@ -975,10 +975,84 @@ paths:
       tags: [F09]
       operationId: deleteMessage
       summary: Người gửi, Owner hoặc Moderator xóa tin nhắn
-      description: Xóa mềm, phát `MESSAGE_DELETED` sau khi lưu (BR-F09-04).
+      description: Xóa mềm, phát `MESSAGE_DELETED` sau khi lưu (BR-F09-04). Tin đang ghim thì bỏ ghim.
       responses:
         '204':
           description: Đã xóa
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /channels/{channelId}/pins:
+    parameters:
+      - $ref: '#/components/parameters/ChannelId'
+    get:
+      tags: [F09]
+      operationId: listPinnedMessages
+      summary: Tin đã ghim của kênh (tối đa 3), ghim trước đứng trước
+      description: Ai đọc được kênh thì đọc được danh sách ghim.
+      responses:
+        '200':
+          description: Danh sách tin ghim
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Message'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /messages/{messageId}/pin:
+    parameters:
+      - $ref: '#/components/parameters/MessageId'
+    put:
+      tags: [F09]
+      operationId: pinMessage
+      summary: Owner / Moderator ghim tin lên đầu kênh
+      description: |
+        Kênh Space hoặc cộng đồng, không có ở tin nhắn riêng. Tối đa 3 tin ghim mỗi kênh; ghim lại tin đang ghim
+        không đổi gì. Phát `MESSAGE_UPDATED` (tin có `pinnedAt`) để mọi người cập nhật thanh tin ghim.
+      responses:
+        '200':
+          description: Đã ghim (hoặc đã ghim từ trước)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [F09]
+      operationId: unpinMessage
+      summary: Owner / Moderator bỏ ghim tin
+      description: Phát `MESSAGE_UPDATED` (tin có `pinnedAt = null`).
+      responses:
+        '200':
+          description: Đã bỏ ghim
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -3187,7 +3261,7 @@ components:
 
     Message:
       type: object
-      required: [id, channelId, clientId, author, authorRole, content, attachments, replyTo, isEdited, isDeleted, createdAt, updatedAt]
+      required: [id, channelId, clientId, author, authorRole, content, attachments, replyTo, isEdited, isDeleted, pinnedAt, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -3222,6 +3296,10 @@ components:
           type: boolean
         isDeleted:
           type: boolean
+        pinnedAt:
+          type: [string, 'null']
+          format: date-time
+          description: Thời điểm Owner / Moderator ghim; null = không ghim
         createdAt:
           type: string
           format: date-time

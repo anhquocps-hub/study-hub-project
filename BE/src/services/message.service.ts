@@ -3,7 +3,7 @@ import { prisma } from '../db/client.js';
 import { can } from '../policies/group.policy.js';
 import { canReadChat } from '../policies/community.policy.js';
 import type { TokenPayload } from '../types/auth.types.js';
-import { BadRequestError, ForbiddenError, NotFoundError, TooManyRequestsError } from '../utils/errors.js';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, TooManyRequestsError } from '../utils/errors.js';
 import type { ListMessagesQuery, SendMessageDto } from '../validations/message.validation.js';
 import { CommunityService } from './community.service.js';
 import { DirectService } from './direct.service.js';
@@ -16,6 +16,8 @@ type Actor = Pick<TokenPayload, 'userId' | 'role'>;
 const NOT_FOUND = 'Không tìm thấy kênh.';
 const MESSAGE_NOT_FOUND = 'Không tìm thấy tin nhắn.';
 const EXCERPT_LENGTH = 100;
+/** Mỗi kênh ghim tối đa 3 tin. */
+export const MAX_PINNED_MESSAGES = 3;
 
 interface ChannelAccess {
   channelId: string;
@@ -144,6 +146,7 @@ function toMessage(row: MessageRow, viewerId: string | null, roles: Map<string, 
     },
     isEdited: row.editedAt !== null,
     isDeleted,
+    pinnedAt: row.pinnedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -210,6 +213,49 @@ export class MessageService {
     const page = rows.slice(0, query.limit);
     if (!forward) page.reverse();
     return { items: await viewsOf(page, actor.userId, access), hasMore };
+  }
+
+  /** Tin đã ghim của kênh (tối đa 3), ghim trước đứng trước. */
+  static async listPins(channelId: string, actor: Actor) {
+    const access = await readableChannel(channelId, actor);
+    const rows = await prisma.message.findMany({
+      where: { channelId, deletedAt: null, pinnedAt: { not: null } },
+      orderBy: [{ pinnedAt: 'asc' }, { seq: 'asc' }],
+      include: messageInclude,
+    });
+    return { items: await viewsOf(rows, actor.userId, access) };
+  }
+
+  /**
+   * Owner / Moderator ghim / bỏ ghim một tin trong kênh Space hoặc cộng đồng (không có ở tin nhắn riêng).
+   * Tối đa MAX_PINNED_MESSAGES mỗi kênh: khóa dòng kênh để hai lần ghim cùng lúc không vượt giới hạn.
+   * Phát MESSAGE_UPDATED để mọi người trong kênh cập nhật thanh tin ghim.
+   */
+  static async setPinned(messageId: string, actor: Actor, pinned: boolean) {
+    const row = await findMessage(messageId);
+    const access = await channelAccess(row.channelId, actor);
+    if (!access.canRead || row.deletedAt) throw new NotFoundError(MESSAGE_NOT_FOUND);
+    if (access.isDirect) throw new BadRequestError('Tin nhắn riêng không có tính năng ghim.');
+    if (!can(access.role, 'message.pin')) throw new ForbiddenError('Chỉ trưởng nhóm hoặc điều hành viên mới ghim được tin.');
+    if (!access.canWrite) throw new ForbiddenError('Kênh này chỉ đọc, không ghim tin được.');
+    if (pinned === (row.pinnedAt !== null)) return (await viewsOf([row], actor.userId, access))[0];
+
+    const updated = await prisma.$transaction(async (tx) => {
+      if (pinned) {
+        await tx.$queryRaw`SELECT id FROM channels WHERE id = ${row.channelId} FOR UPDATE`;
+        const count = await tx.message.count({ where: { channelId: row.channelId, deletedAt: null, pinnedAt: { not: null } } });
+        if (count >= MAX_PINNED_MESSAGES) {
+          throw new ConflictError(`Mỗi kênh chỉ ghim tối đa ${MAX_PINNED_MESSAGES} tin. Bỏ ghim một tin trước.`);
+        }
+      }
+      return tx.message.update({
+        where: { id: messageId },
+        data: { pinnedAt: pinned ? new Date() : null },
+        include: messageInclude,
+      });
+    });
+    await broadcast('MESSAGE_UPDATED', updated, access);
+    return (await viewsOf([updated], actor.userId, access))[0];
   }
 
   /** BR-F09-09 → 11. Trả `created = false` khi `clientId` đã có (gửi lại). */
@@ -318,8 +364,8 @@ export class MessageService {
       throw new ForbiddenError('Bạn không thể xóa tin của người khác.');
     }
     if (!access.canWrite) throw new ForbiddenError('Kênh này chỉ đọc, không xóa tin được.');
-    // Đính kèm vẫn gắn với tin (không dùng lại được) nhưng bị ẩn khỏi API.
-    await prisma.message.update({ where: { id: messageId }, data: { deletedAt: new Date() } });
+    // Đính kèm vẫn gắn với tin (không dùng lại được) nhưng bị ẩn khỏi API. Xóa thì bỏ ghim luôn.
+    await prisma.message.update({ where: { id: messageId }, data: { deletedAt: new Date(), pinnedAt: null } });
     emitToChannel(row.channelId, 'MESSAGE_DELETED', { channelId: row.channelId, messageId });
   }
 }

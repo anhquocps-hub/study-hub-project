@@ -212,6 +212,56 @@ test('AC-F09-12/13/14: sửa phát MESSAGE_UPDATED; Member không sửa / xóa t
   assert.equal((await lan.call('PATCH', `/messages/${original.json.id}`, { content: 'sửa lại' })).status, 404);
 });
 
+test('Ghim tin: Owner / Moderator, tối đa 3 mỗi kênh, phát MESSAGE_UPDATED; xóa thì bỏ ghim', async () => {
+  const { channelId } = await newSpace(cuong, [{ user: an }, { user: lan, role: 'MODERATOR' }]);
+  const b = await openSocket(an);
+  await b.socket.emitWithAck('channel:join', { channelId });
+  const m: { id: string }[] = [];
+  for (let i = 0; i < 4; i++) m.push((await sendMsg(i % 2 ? an : cuong, channelId, { content: `Thông báo ${i}` })).json);
+
+  assert.equal((await an.call('PUT', `/messages/${m[0].id}/pin`)).status, 403, 'Member không ghim được');
+  for (const [user, msg] of [[cuong, m[2]], [lan, m[0]], [cuong, m[1]]] as const) {
+    const res = await user.call('PUT', `/messages/${msg.id}/pin`);
+    assert.equal(res.status, 200, res.text);
+    assert.ok(res.json.pinnedAt);
+  }
+  assert.ok(await waitFor(() => b.events.filter((e) => e.type === 'MESSAGE_UPDATED').length >= 3));
+  const event = b.events.find((e) => e.type === 'MESSAGE_UPDATED')!.payload.message as Record<string, unknown>;
+  assert.equal(event.id, m[2].id);
+  assert.ok(event.pinnedAt);
+
+  assert.equal((await cuong.call('PUT', `/messages/${m[2].id}/pin`)).status, 200, 'ghim lại tin đã ghim: không đổi');
+  const full = await cuong.call('PUT', `/messages/${m[3].id}/pin`);
+  assert.equal(full.status, 409);
+  assert.match(full.json.message, /tối đa 3/);
+
+  // Mọi thành viên đọc được danh sách ghim, theo thứ tự ghim; lịch sử tin có pinnedAt
+  const pins = await an.call('GET', `/channels/${channelId}/pins`);
+  assert.deepEqual(pins.json.items.map((x: { id: string }) => x.id), [m[2].id, m[0].id, m[1].id]);
+  const history = (await an.call('GET', `/channels/${channelId}/messages`)).json.items as { id: string; pinnedAt: string | null }[];
+  assert.equal(history.find((x) => x.id === m[3].id)!.pinnedAt, null);
+
+  // Bỏ ghim và xóa tin đang ghim đều trả chỗ
+  assert.equal((await an.call('DELETE', `/messages/${m[0].id}/pin`)).status, 403);
+  assert.equal((await lan.call('DELETE', `/messages/${m[0].id}/pin`)).json.pinnedAt, null);
+  assert.equal((await an.call('DELETE', `/messages/${m[1].id}`)).status, 204);
+  assert.equal((await cuong.call('PUT', `/messages/${m[3].id}/pin`)).status, 200);
+  const after = await an.call('GET', `/channels/${channelId}/pins`);
+  assert.deepEqual(after.json.items.map((x: { id: string }) => x.id), [m[2].id, m[3].id]);
+});
+
+test('Ghim tin trong kênh cộng đồng: chủ cộng đồng ghim, người chưa tham gia vẫn xem danh sách ghim của kênh công khai', async () => {
+  const communityId = await newCommunity('Ghim tin');
+  const room = (await lan.call('GET', `/communities/${communityId}/chat`)).json;
+  const channelId = room.channelGroups[0].channels[0].id as string;
+  const msg = (await sendMsg(lan, channelId, { content: 'Nội quy cộng đồng' })).json;
+  assert.equal((await lan.call('PUT', `/messages/${msg.id}/pin`)).status, 200);
+  const pins = await binh.call('GET', `/channels/${channelId}/pins`);
+  assert.equal(pins.status, 200, pins.text);
+  assert.deepEqual(pins.json.items.map((x: { id: string }) => x.id), [msg.id]);
+  assert.equal((await binh.call('PUT', `/messages/${msg.id}/pin`)).status, 403);
+});
+
 test('AC-F09-16: tin thứ 11 trong 10 giây nhận 429', async () => {
   const { channelId } = await newSpace(binh);
   for (let i = 1; i <= 10; i++) {

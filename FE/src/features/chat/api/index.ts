@@ -15,6 +15,8 @@ export const chatApi = {
   sendMessage: messages.sendMessage,
   updateMessage: messages.updateMessage,
   deleteMessage: messages.deleteMessage,
+  getPins: messages.getPins,
+  setMessagePinned: messages.setMessagePinned,
   subscribe: messages.subscribe,
 };
 

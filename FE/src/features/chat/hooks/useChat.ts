@@ -57,6 +57,13 @@ export function markDeleted(list: ChatMessage[], messageId: string): ChatMessage
   });
 }
 
+/** Danh sách tin ghim theo thứ tự ghim; tin bỏ ghim hoặc đã xóa thì rời danh sách. */
+function syncPin(list: Message[], message: Message): Message[] {
+  const rest = list.filter((item) => item.id !== message.id);
+  if (!message.pinnedAt || message.isDeleted) return rest;
+  return [...rest, message].sort((a, b) => a.pinnedAt!.localeCompare(b.pinnedAt!));
+}
+
 function prependOlder(list: ChatMessage[], older: Message[]): ChatMessage[] {
   const known = new Set(list.map((m) => m.id));
   return [...older.filter((m) => !known.has(m.id)).map(asSent), ...list];
@@ -70,6 +77,8 @@ type LoadState = { status: 'loading' } | { status: 'error'; message: string; htt
  */
 export function useChannelMessages(channelId: string, viewer: Viewer | null) {
   const [items, setItems] = useState<ChatMessage[]>([]);
+  /** Tin đã ghim của kênh (tối đa 3): có thể cũ hơn mọi tin đang tải nên lấy riêng. */
+  const [pins, setPins] = useState<Message[]>([]);
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
   const [hasOlder, setHasOlder] = useState(false);
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
@@ -84,8 +93,10 @@ export function useChannelMessages(channelId: string, viewer: Viewer | null) {
   const apply = useCallback((event: ChatEvent) => {
     if (event.type === 'MESSAGE_CREATED' || event.type === 'MESSAGE_UPDATED') {
       setItems((list) => upsertMessage(list, event.message));
+      setPins((list) => (event.message.pinnedAt || list.some((item) => item.id === event.message.id) ? syncPin(list, event.message) : list));
     } else if (event.type === 'MESSAGE_DELETED') {
       setItems((list) => markDeleted(list, event.messageId));
+      setPins((list) => list.filter((item) => item.id !== event.messageId));
     } else if (event.type === 'CHANNEL_ACCESS_REVOKED') {
       setRevoked(event.reason);
     }
@@ -94,6 +105,8 @@ export function useChannelMessages(channelId: string, viewer: Viewer | null) {
   /** BR-F09-12: sau khi kết nối lại, lấy các tin mới hơn tin cuối đang có rồi gộp theo id. */
   const catchUp = useCallback(
     async (signal: AbortSignal) => {
+      // Ghim / bỏ ghim lúc mất kết nối: lấy lại cả danh sách (tối đa 3 tin)
+      void chatApi.getPins(channelId, signal).then(setPins, () => undefined);
       const last = [...itemsRef.current].reverse().find((m) => m.status === 'sent');
       if (!last) {
         // Kênh đang trống: không có mốc `after`, tải lại trang mới nhất.
@@ -116,7 +129,13 @@ export function useChannelMessages(channelId: string, viewer: Viewer | null) {
   useEffect(() => {
     const controller = new AbortController();
     setItems([]);
+    setPins([]);
     setLoad({ status: 'loading' });
+    // Lỗi tải tin ghim không chặn kênh: chỉ không hiện thanh tin ghim
+    chatApi.getPins(channelId, controller.signal).then(
+      (list) => setPins((live) => (live.length ? live : list)),
+      () => undefined,
+    );
     setHasOlder(false);
     setRevoked(null);
     chatApi
@@ -203,6 +222,7 @@ export function useChannelMessages(channelId: string, viewer: Viewer | null) {
         },
         isEdited: false,
         isDeleted: false,
+        pinnedAt: null,
         createdAt: now,
         updatedAt: now,
         status: 'sending',
@@ -237,6 +257,14 @@ export function useChannelMessages(channelId: string, viewer: Viewer | null) {
   const remove = useCallback(async (messageId: string) => {
     await chatApi.deleteMessage(messageId);
     setItems((list) => markDeleted(list, messageId));
+    setPins((list) => list.filter((item) => item.id !== messageId));
+  }, []);
+
+  /** Owner / Moderator ghim / bỏ ghim. Ném lỗi (vd. 409 đã đủ 3 tin ghim) để nơi gọi báo. */
+  const setPinned = useCallback(async (messageId: string, value: boolean) => {
+    const message = await chatApi.setMessagePinned(messageId, value);
+    setItems((list) => upsertMessage(list, message));
+    setPins((list) => syncPin(list, message));
   }, []);
 
   return {
@@ -253,5 +281,7 @@ export function useChannelMessages(channelId: string, viewer: Viewer | null) {
     discard,
     edit,
     remove,
+    pins,
+    setPinned,
   };
 }

@@ -251,6 +251,8 @@ Gồm channel sidebar, chat header, message stream và member/resource panel. Ti
 
 Ô nhập tin nhắn có viền `--ui-border` để tách khỏi nền khung chat; focus thì viền đổi thành vòng accent bao cả ô chữ lẫn thanh công cụ. Trưởng nhóm / điều hành viên (Space và cộng đồng) thấy nút "+" cạnh tên nhóm kênh để tạo kênh (`CreateChannelDialog`: tên chuẩn hóa khi gõ, 2–32 ký tự a–z, 0–9, `-`); tạo xong kênh được thêm ngay vào danh sách và mở luôn. Thành viên thường không thấy nút này — không hiện nút rồi báo lỗi quyền.
 
+Ghim tin nhắn (kênh Space và cộng đồng, không có ở tin nhắn riêng): Owner / Moderator ghim tối đa 3 tin mỗi kênh bằng "Ghim" / "Bỏ ghim" trong thanh thao tác của tin. Tin đã ghim có dòng "Đã ghim" (icon ghim, màu accent). Thanh "Tin đã ghim" nằm ngay dưới thanh tiêu đề kênh, mỗi tin một dòng (tên người gửi + trích đoạn một dòng); bấm dòng để cuộn tới tin (tải thêm tin cũ nếu cần) và nháy nền 2 giây. Nút "N ghim" trên thanh tiêu đề mở / thu gọn thanh này; chỉ hiện khi có tin ghim (màn ≤640px chỉ còn icon + số). Owner / Moderator thấy thêm "2/3" và "Bỏ ghim" trên từng dòng; đủ 3 thì nút "Ghim" ẩn và thanh ghi "bỏ ghim một tin để ghim tin khác". Ghim / bỏ ghim cập nhật realtime cho mọi người trong kênh.
+
 ### 8.4.1. Bạn bè và tin nhắn riêng
 
 - Kết bạn đặt ở hồ sơ người khác (`FriendActions`): một nút chính theo trạng thái — "Kết bạn" → "Đã gửi lời mời · Hủy lời mời" → "Chấp nhận kết bạn / Từ chối" → khi đã là bạn: nút chính "Nhắn tin", nút phụ "Bạn bè ▾" chứa "Hủy kết bạn" (có xác nhận).
