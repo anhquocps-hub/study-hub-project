@@ -1,0 +1,86 @@
+/*
+ * Tailwind v4 cho các component shadcn/ui (FE/src/shared/ui/shadcn).
+ *
+ * - Tiền tố "tw": class viết là tw:bg-primary, biến theme của Tailwind thành --tw-color-*,
+ *   nên không đụng token sẵn có (--color-primary, --font-sans…) trong tokens.css.
+ * - Không nạp preflight của Tailwind: reset chung vẫn là global.css. Phần reset tối thiểu mà
+ *   component shadcn cần chỉ áp lên phần tử mang class tw: (xem @layer base bên dưới).
+ * - Màu của shadcn trỏ về token UniSpace, nên theme sáng/tối (data-theme) tự đổi theo.
+ * - Thứ tự layer: base < components < utilities < CSS không layer (CSS Module) — class của
+ *   CSS Module truyền vào component shadcn luôn thắng class tw:.
+ */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme) prefix(tw);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import 'tw-animate-css';
+
+/* Theme tối là mặc định; theme sáng khi <html data-theme="light">. */
+@custom-variant dark (&:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *));
+
+/* "inline": class dùng thẳng var(--token) của UniSpace thay vì sao chép giá trị. */
+@theme inline {
+  --color-background: var(--color-surface);
+  --color-foreground: var(--text-primary);
+  --color-card: var(--color-surface-container);
+  --color-card-foreground: var(--text-primary);
+  --color-popover: var(--color-surface-container);
+  --color-popover-foreground: var(--text-primary);
+  --color-primary: var(--color-primary);
+  --color-primary-foreground: var(--color-on-primary);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-primary-dim: var(--color-primary-dim);
+  --color-secondary: var(--color-surface-container-high);
+  --color-secondary-foreground: var(--text-primary);
+  --color-muted: var(--color-surface-container-high);
+  --color-muted-foreground: var(--text-secondary);
+  --color-subtle-foreground: var(--text-muted);
+  --color-accent: var(--color-surface-bright);
+  --color-accent-foreground: var(--text-primary);
+  --color-accent-text: var(--text-accent);
+  --color-destructive: var(--color-danger);
+  --color-destructive-dim: var(--color-danger-dim);
+  --color-destructive-text: var(--color-danger-text);
+  --color-success: var(--color-success);
+  --color-success-dim: var(--color-success-dim);
+  --color-warning: var(--color-warning);
+  --color-warning-dim: var(--color-warning-dim);
+  --color-info: var(--color-info);
+  --color-info-dim: var(--color-info-dim);
+  --color-info-text: var(--color-info-text);
+  --color-border: var(--color-border);
+  --color-border-strong: var(--color-border-strong);
+  --color-input: var(--color-border-strong);
+  --color-ring: var(--color-primary);
+  --color-overlay: rgb(1 15 31 / 0.6);
+
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-xs);
+  --radius-md: var(--radius-sm);
+  --radius-lg: var(--radius-md);
+  --radius-xl: var(--radius-lg);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-modal: var(--shadow-modal);
+}
+
+/* Reset tối thiểu cho phần tử của component shadcn (thay cho preflight, chỉ trong phạm vi class tw:). */
+@layer base {
+  :where([class*='tw:']) {
+    border: 0 solid var(--color-border);
+  }
+
+  :where(button[class*='tw:'], [role='button'][class*='tw:']) {
+    margin: 0;
+    padding: 0;
+    background-color: transparent;
+    appearance: none;
+  }
+
+  :where(input[class*='tw:'], textarea[class*='tw:'], select[class*='tw:'])::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+  }
+}

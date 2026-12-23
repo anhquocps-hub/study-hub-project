@@ -1,64 +1,70 @@
-/* Reset và rule cấp ứng dụng. Style riêng của component đặt trong CSS Module. */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+/*
+ * Reset và rule cấp ứng dụng. Style riêng của component đặt trong CSS Module.
+ * Nằm trong layer "base" (khai báo ở tailwind.css): CSS Module (không layer) và class tw: của shadcn
+ * đều thắng các rule theo thẻ ở đây, như vậy `button { color: inherit }` không đè màu của nút shadcn.
+ */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
 
-html {
-  color-scheme: dark;
-}
+  html {
+    color-scheme: dark;
+  }
 
-html[data-theme='light'] {
-  color-scheme: light;
-}
+  html[data-theme='light'] {
+    color-scheme: light;
+  }
 
-/* Icon SVG trong assets/figma vẽ sẵn màu cho nền tối; theme sáng làm tối chúng đi để đủ tương phản */
-img[src$='.svg'],
-img[src^='data:image/svg'] {
-  filter: var(--ui-icon-filter);
-}
+  /* Icon SVG trong assets/figma vẽ sẵn màu cho nền tối; theme sáng làm tối chúng đi để đủ tương phản */
+  img[src$='.svg'],
+  img[src^='data:image/svg'] {
+    filter: var(--ui-icon-filter);
+  }
 
-body {
-  margin: 0;
-  min-height: 100dvh;
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 21px;
-  color: var(--text-primary);
-  background: var(--color-surface);
-  -webkit-font-smoothing: antialiased;
-}
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 21px;
+    color: var(--text-primary);
+    background: var(--color-surface);
+    -webkit-font-smoothing: antialiased;
+  }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-p {
-  margin: 0;
-}
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  p {
+    margin: 0;
+  }
 
-a {
-  color: var(--color-primary);
-}
+  a {
+    color: var(--color-primary);
+  }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
-  color: inherit;
-}
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
 
-img,
-svg {
-  display: block;
-  max-width: 100%;
-}
+  img,
+  svg {
+    display: block;
+    max-width: 100%;
+  }
 
-:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
 }
