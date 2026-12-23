@@ -54,8 +54,8 @@ test('Kịch bản A — tìm teammate qua tìm kiếm, vào Space và chat real
 
   await test.step('B tìm "React" và thấy project, thấy cả A ở tab Người', async () => {
     await b.page.goto('/search');
-    await b.page.getByLabel('Từ khóa tìm kiếm').fill('React');
-    await b.page.getByLabel('Từ khóa tìm kiếm').press('Enter');
+    await b.page.getByRole('searchbox', { name: 'Tìm kiếm', exact: true }).fill('React');
+    await b.page.getByRole('searchbox', { name: 'Tìm kiếm', exact: true }).press('Enter');
     await expect(b.page.locator('article', { hasText: project }).first()).toBeVisible();
 
     await b.page.getByRole('tab', { name: /Người/ }).click();

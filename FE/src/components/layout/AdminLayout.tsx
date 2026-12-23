@@ -42,9 +42,9 @@ function AdminSidebar() {
           <span className={shell.label}>Điều hướng chung</span>
           <NavToggle />
         </div>
-        <NavLink to="/" end className={shell.link} title={titleWhenCollapsed('Bảng tin & Khám phá')}>
+        <NavLink to="/" end className={shell.link} title={titleWhenCollapsed('Bảng tin')}>
           <img src={iconFeed} alt="" />
-          <span className={shell.label}>Bảng tin &amp; Khám phá</span>
+          <span className={shell.label}>Bảng tin</span>
         </NavLink>
         <Link to="/" className={shell.link} title={titleWhenCollapsed('Về giao diện sinh viên')}>
           <IconArrowLeft size={16} />

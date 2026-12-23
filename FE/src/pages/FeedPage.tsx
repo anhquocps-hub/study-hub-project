@@ -1,32 +1,20 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
-import iconFilter from '../assets/figma/feed-filter.svg';
-import iconSearch from '../assets/figma/feed-search.svg';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { PostCard, PostFormModal, usePosts, useViewer } from '../features/posts';
-import { AdvancedFilterModal, type SearchFilters } from '../features/search';
 import { Avatar, Button, ErrorState, FOCUS_FALLBACK_ATTR, Skeleton, toast } from '../shared/ui';
 import styles from './FeedPage.module.css';
 
 /** Bảng tin: danh sách bài viết (phân trang) + tạo/sửa/xóa bài + bình luận. */
 export function FeedPage() {
   const { viewer, composerAuthor } = useViewer();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const subject = searchParams.get('subject') ?? '';
-  const feed = usePosts(subject);
+  // Tìm/lọc bài làm ở trang Khám phá (mở từ ô tìm kiếm trên header); Bảng tin chỉ hiện bài mới nhất
+  const feed = usePosts('');
   const { state, retry, posts, create, update, remove, toggleLike } = feed;
   const location = useLocation();
   const navigate = useNavigate();
   // null = đóng; 'new' = tạo bài; chuỗi khác = id bài đang sửa (luôn đọc bản mới nhất trong posts)
   const [editing, setEditing] = useState<string | null>(null);
   const editingPost = editing && editing !== 'new' ? (posts.find((post) => post.id === editing) ?? null) : null;
-  const [filterOpen, setFilterOpen] = useState(false);
-
-  // Bộ lọc nâng cao mở từ Bảng tin: áp dụng xong chuyển sang trang Tìm kiếm, tab Bài viết
-  const openSearch = (filters: SearchFilters) => {
-    const params = new URLSearchParams(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])));
-    void navigate(`/search?${params}`);
-  };
-
   const { fullName, avatarUrl } = composerAuthor;
   // Tên gọi tiếng Việt là từ cuối: "Nguyễn Thị Lan" → "Lan".
   const givenName = fullName.trim().split(/\s+/).pop() ?? '';
@@ -39,11 +27,6 @@ export function FeedPage() {
     }
   }, [location, navigate]);
 
-  const searchSubject = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const value = new FormData(event.currentTarget).get('subject')?.toString().trim() ?? '';
-    setSearchParams(value ? { subject: value } : {});
-  };
 
   return (
     <div className={styles.page}>
@@ -56,32 +39,6 @@ export function FeedPage() {
           {givenName ? `${givenName} ơi, bạn` : 'Bạn'} đang tìm teammate hay cần lập nhóm học?
         </button>
       </section>
-
-      <div className={styles.toolbar}>
-        <form className={styles.subjectSearch} role="search" onSubmit={searchSubject} key={subject}>
-          <img src={iconSearch} alt="" className={styles.subjectIcon} />
-          <input
-            name="subject"
-            type="search"
-            defaultValue={subject}
-            placeholder="Lọc theo môn học, mã học phần…"
-            aria-label="Lọc bảng tin theo môn học hoặc mã học phần (Enter để lọc)"
-          />
-        </form>
-        <button type="button" className={styles.filterBtn} onClick={() => setFilterOpen(true)}>
-          <img src={iconFilter} alt="" />
-          Bộ lọc nâng cao
-        </button>
-      </div>
-
-      {subject && (
-        <p className={styles.filterInfo}>
-          Đang lọc theo “{subject}”
-          <button type="button" onClick={() => setSearchParams({})}>
-            Xóa lọc
-          </button>
-        </p>
-      )}
 
       {state.status === 'loading' && (
         <div className={styles.list} role="status" aria-label="Đang tải bài viết">
@@ -101,7 +58,7 @@ export function FeedPage() {
         <div className={styles.list} tabIndex={-1} aria-label="Danh sách bài viết" {...{ [FOCUS_FALLBACK_ATTR]: '' }}>
           {posts.length === 0 && (
             <p className={styles.empty}>
-              {subject ? 'Chưa có bài viết nào cho môn học này.' : 'Chưa có bài viết nào. Hãy là người đầu tiên đăng bài!'}
+              Chưa có bài viết nào. Hãy là người đầu tiên đăng bài!
             </p>
           )}
           {posts.map((post) => (
@@ -140,14 +97,6 @@ export function FeedPage() {
         </div>
       )}
 
-      {filterOpen && (
-        <AdvancedFilterModal
-          tab="posts"
-          value={subject ? { subject } : {}}
-          onApply={openSearch}
-          onClose={() => setFilterOpen(false)}
-        />
-      )}
 
       {(editing === 'new' || editingPost) && (
         <PostFormModal

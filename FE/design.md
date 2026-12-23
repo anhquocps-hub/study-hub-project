@@ -228,7 +228,9 @@ Gồm logo, tìm kiếm, thông báo và menu tài khoản. Thông báo chưa đ
 
 Nút chính "Tạo bài viết" nằm cuối sidebar (dùng được từ mọi trang). Trên bảng tin chỉ có thêm ô gợi ý đăng bài, không lặp lại nút chính.
 
-Các nhóm chính: Bảng tin, Khám phá, Cộng đồng môn học, Không gian nhóm, Cài đặt và Trợ giúp. Trên mobile, sidebar chuyển thành drawer và có nút đóng rõ ràng.
+Các nhóm chính: Bảng tin, Lời mời & yêu cầu, Cộng đồng môn học, Không gian nhóm, Cài đặt và Trợ giúp. Trên mobile, sidebar chuyển thành drawer và có nút đóng rõ ràng.
+
+Trang Khám phá (`/search`, tìm bài viết, bạn học, cộng đồng, nhóm) không có mục riêng ở thanh trái: chỉ mở khi người dùng tìm kiếm, qua ô tìm trên header (màn >640px, kèm nút "Tìm kiếm" và nút icon "Bộ lọc nâng cao" có số bộ lọc đang áp dụng) hoặc icon tìm kiếm trên header (≤640px). Khi đang ở `/search`, ô header hiện từ khóa hiện tại và giữ tab + bộ lọc; màn ≤640px trang có ô nhập + nút lọc riêng vì header chỉ còn icon. Bảng tin không đặt ô lọc/bộ lọc riêng.
 
 ### 8.3. Feed post
 

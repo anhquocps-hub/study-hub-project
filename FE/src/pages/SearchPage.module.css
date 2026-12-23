@@ -28,14 +28,32 @@
   color: var(--ui-text-2);
 }
 
-.searchBar {
-  display: flex;
+/* Máy tính: chỉ hàng tab (ô tìm + bộ lọc nằm trên header). Màn hẹp: [ô tìm | Bộ lọc] rồi hàng tab bên dưới. */
+.controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'tabs tabs';
   align-items: center;
-  gap: 12px;
-  padding: 11px;
+  gap: 0 12px;
+  border-bottom: 1px solid var(--ui-border-soft);
+}
+
+.controls > .tabs {
+  grid-area: tabs;
+  border-bottom: 0;
+}
+
+.controls > .filterBtn {
+  display: none; /* máy tính dùng nút lọc cạnh ô tìm kiếm trên header */
+  grid-area: filter;
   border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-card-low);
+}
+
+.searchBar {
+  display: none;
+  grid-area: search;
+  align-items: center;
+  gap: 8px;
 }
 
 .searchInput {
@@ -317,8 +335,16 @@
     padding: 10px 8px;
   }
 
-  .searchBar {
-    gap: 8px;
+  .controls {
+    grid-template-areas:
+      'search filter'
+      'tabs tabs';
+    gap: 12px 8px;
+  }
+
+  .searchBar,
+  .controls > .filterBtn {
+    display: flex;
   }
 
   .btnText {

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router';
+import { SlidersHorizontal } from 'lucide-react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import iconSearch from '../../assets/figma/header-search.svg';
 import iconChevron from '../../assets/figma/nav-chevron.svg';
 import iconCommunity from '../../assets/figma/nav-community.svg';
 import iconCreatePost from '../../assets/figma/nav-create-post.svg';
-import iconExplore from '../../assets/figma/nav-explore.svg';
 import iconFeed from '../../assets/figma/nav-feed.svg';
 import iconHelp from '../../assets/figma/nav-help.svg';
 import iconPlusCircle from '../../assets/figma/nav-plus-circle.svg';
@@ -17,6 +17,14 @@ import { setRealtimeUser, useMyRooms, type RoomSummary } from '../../features/ch
 import { useMyCommunities, type Community } from '../../features/communities';
 import { NotificationBell } from '../../features/notifications';
 import { useProfile } from '../../features/profiles';
+import {
+  AdvancedFilterModal,
+  FILTER_KEYS,
+  filtersForTab,
+  filtersFromParams,
+  searchTabSchema,
+  type SearchFilters,
+} from '../../features/search';
 import { Avatar, IconMenu, IconSearch, IconShieldCheck, IconUserPlus, ThemeToggle } from '../../shared/ui';
 import styles from './AppLayout.module.css';
 import { NAV_ID, NavToggle, ShellFrame, useCollapsedTitle, useNavShell } from './nav-shell';
@@ -83,10 +91,6 @@ function Sidebar() {
         <NavLink to="/" end className={navLinkClass} title={titleWhenCollapsed('Bảng tin')}>
           <img src={iconFeed} alt="" />
           <span className={styles.label}>Bảng tin</span>
-        </NavLink>
-        <NavLink to="/search" className={navLinkClass} title={titleWhenCollapsed('Khám phá & Tìm kiếm')}>
-          <img src={iconExplore} alt="" />
-          <span className={styles.label}>Khám phá &amp; Tìm kiếm</span>
         </NavLink>
         <NavLink to="/me/requests" className={navLinkClass} title={titleWhenCollapsed('Lời mời & yêu cầu')}>
           <IconUserPlus size={16} />
@@ -178,10 +182,35 @@ export function AppHeader() {
   // Socket realtime gắn với người đang đăng nhập: đổi tài khoản thì kết nối lại bằng phiên mới
   useEffect(() => setRealtimeUser(user?.id ?? null), [user?.id]);
 
+  // Lối vào duy nhất của trang Khám phá (/search). Đang ở đó thì ô hiện từ khóa hiện tại, tìm lại vẫn giữ tab + bộ lọc
+  const location = useLocation();
+  const onSearchPage = location.pathname === '/search';
+  const currentParams = new URLSearchParams(onSearchPage ? location.search : '');
+  const currentQuery = currentParams.get('q') ?? '';
+  const parsedTab = searchTabSchema.safeParse(currentParams.get('tab'));
+  const currentTab = parsedTab.success ? parsedTab.data : 'posts';
+  const currentFilters = filtersFromParams(currentParams);
+  const appliedFilterCount = FILTER_KEYS.filter((key) => filtersForTab(currentFilters, currentTab)[key]).length;
+  const queryRef = useRef<HTMLInputElement>(null);
+  const [filterOpen, setFilterOpen] = useState(false);
+
+  // Áp dụng bộ lọc: giữ từ khóa đang gõ và tab hiện tại, thay toàn bộ bộ lọc cũ
+  const applyFilters = (filters: SearchFilters) => {
+    const params = new URLSearchParams();
+    const query = queryRef.current?.value.trim();
+    if (query) params.set('q', query);
+    if (currentParams.get('tab')) params.set('tab', currentTab);
+    for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
+    navigate(params.size ? `/search?${params}` : '/search');
+  };
+
   const search = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const query = new FormData(event.currentTarget).get('q')?.toString().trim() ?? '';
-    navigate(query ? `/search?q=${encodeURIComponent(query)}` : '/search');
+    const params = new URLSearchParams(onSearchPage ? location.search : '');
+    if (query) params.set('q', query);
+    else params.delete('q');
+    navigate(params.size ? `/search?${params}` : '/search');
   };
 
   return (
@@ -201,10 +230,39 @@ export function AppHeader() {
       <Link to="/" className={styles.logo}>
         UniSpace
       </Link>
-      <form className={styles.search} role="search" onSubmit={search}>
+      <form className={styles.search} role="search" onSubmit={search} key={currentQuery}>
         <img src={iconSearch} alt="" className={styles.searchIcon} />
-        <input name="q" type="search" placeholder="Tìm kiếm môn học, project, đồng đội, giảng viên..." aria-label="Tìm kiếm" />
+        <input
+          ref={queryRef}
+          name="q"
+          type="search"
+          defaultValue={currentQuery}
+          maxLength={120}
+          placeholder="Tìm kiếm bài viết, bạn học, cộng đồng, nhóm..."
+          aria-label="Tìm kiếm"
+        />
+        <button type="submit" className={styles.searchSubmit}>
+          Tìm kiếm
+        </button>
+        <button
+          type="button"
+          className={styles.searchFilter}
+          onClick={() => setFilterOpen(true)}
+          aria-label={appliedFilterCount ? `Bộ lọc nâng cao (${appliedFilterCount} đang áp dụng)` : 'Bộ lọc nâng cao'}
+          title="Bộ lọc nâng cao"
+        >
+          <SlidersHorizontal size={16} aria-hidden="true" />
+          {appliedFilterCount > 0 && <span className={styles.searchFilterCount}>{appliedFilterCount}</span>}
+        </button>
       </form>
+      {filterOpen && (
+        <AdvancedFilterModal
+          tab={currentTab}
+          value={currentFilters}
+          onApply={applyFilters}
+          onClose={() => setFilterOpen(false)}
+        />
+      )}
       <div className={styles.headerRight}>
         <Link to="/search" className={`${styles.headerIcon} ${styles.searchShortcut}`} aria-label="Tìm kiếm">
           <IconSearch />

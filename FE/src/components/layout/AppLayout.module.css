@@ -46,8 +46,11 @@
 
 .search {
   position: relative;
+  display: flex;
   flex: 1;
-  max-width: 576px;
+  align-items: center;
+  gap: 8px;
+  max-width: 640px;
   margin-left: 44px;
 }
 
@@ -60,7 +63,8 @@
 }
 
 .search input {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   padding: 8px 16px 8px 41px;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-sm);
@@ -71,6 +75,58 @@
 
 .search input::placeholder {
   color: var(--ui-text-3);
+}
+
+.searchSubmit,
+.searchFilter {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  border-radius: var(--ui-radius-sm);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.searchSubmit {
+  padding: 0 14px;
+  border: 0;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
+
+.searchSubmit:hover {
+  filter: brightness(1.08);
+}
+
+.searchFilter {
+  width: 36px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-bg-lowest);
+  color: var(--ui-text-2);
+}
+
+.searchFilter:hover {
+  color: var(--ui-text);
+}
+
+.searchFilterCount {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--ui-accent);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--ui-on-accent);
 }
 
 .headerRight {
@@ -431,7 +487,9 @@
 .headerIcon:focus-visible,
 .user:focus-visible,
 .logo:focus-visible,
-.search input:focus-visible {
+.search input:focus-visible,
+.searchSubmit:focus-visible,
+.searchFilter:focus-visible {
   outline: 2px solid var(--ui-accent);
   outline-offset: 1px;
 }
@@ -676,6 +734,12 @@
   .headerIcon {
     min-width: 44px;
     min-height: 44px;
+  }
+
+  .searchSubmit,
+  .searchFilter {
+    min-width: 44px;
+    height: 44px;
   }
 
   .user,
