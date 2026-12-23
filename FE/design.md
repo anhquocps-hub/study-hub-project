@@ -71,7 +71,7 @@ Không truyền đạt trạng thái chỉ bằng màu sắc. Luôn kết hợp 
 |---|---:|---|
 | `--text-primary` | `#f8fafc` | Tiêu đề và nội dung chính |
 | `--text-secondary` | `#94a3b8` | Mô tả và metadata |
-| `--text-muted` | `#8391a7` / `#5b6b80` | Placeholder, timestamp (≥ 4.6:1 trên mọi bề mặt) |
+| `--text-muted` | `#8391a7` / `#5b6b80` | Placeholder, timestamp (≥ 4.6:1 đến `surface-container-high`; không đặt trên `surface-bright` ở theme tối — chỉ 3.9:1) |
 | `--text-accent` | `#38bdf8` | Mã môn học, hashtag, link nổi bật |
 
 Tỷ lệ tương phản tối thiểu theo WCAG AA: `4.5:1` cho chữ thường và `3:1` cho chữ lớn hoặc thành phần UI.

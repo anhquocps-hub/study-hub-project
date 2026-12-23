@@ -33,7 +33,7 @@
   /* Chữ */
   --text-primary: #f8fafc;
   --text-secondary: #94a3b8;
-  --text-muted: #8391a7; /* ≥ 4.7:1 trên mọi bề mặt tối */
+  --text-muted: #8391a7; /* ≥ 4.7:1 từ surface-lowest đến container-high; trên surface-bright chỉ 3.9:1 → dùng text-secondary */
   --text-accent: #38bdf8;
 
   /* Khoảng cách */
