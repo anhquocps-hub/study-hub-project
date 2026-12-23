@@ -36,11 +36,11 @@ describe('ConfirmDialog', () => {
   it('Escape đóng hộp thoại, trừ khi đang xử lý', () => {
     const onCancel = vi.fn();
     const { rerender } = render(<ConfirmDialog {...baseProps} onConfirm={vi.fn()} onCancel={onCancel} />);
-    fireEvent(screen.getByRole('alertdialog'), new Event('cancel', { cancelable: true }));
+    fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
     expect(onCancel).toHaveBeenCalledOnce();
 
     rerender(<ConfirmDialog {...baseProps} isBusy onConfirm={vi.fn()} onCancel={onCancel} />);
-    fireEvent(screen.getByRole('alertdialog'), new Event('cancel', { cancelable: true }));
+    fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
     expect(onCancel).toHaveBeenCalledOnce();
   });
 

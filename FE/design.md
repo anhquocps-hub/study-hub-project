@@ -189,13 +189,17 @@ Component phải kiểm tra tối thiểu ở các độ rộng `360px`, `768px`
 - Hành động phá hủy cần xác nhận; nút xác nhận ghi rõ hành động, ví dụ `Xóa bài viết`.
 - Popover đóng khi click ra ngoài hoặc nhấn `Escape`.
 - Toast dùng cho phản hồi ngắn; lỗi cần người dùng xử lý không được tự biến mất quá nhanh.
-- Không dùng modal lồng modal.
+- Không dùng modal lồng modal; riêng hộp xác nhận (`ConfirmDialog`) được mở chồng lên `Modal`.
+- Dùng sẵn: `Modal` (Dialog của shadcn/ui), `ConfirmDialog` (AlertDialog: focus mặc định vào "Hủy", bấm ra ngoài không đóng), `DropdownMenu`, `Tooltip`, `Sheet` (ngăn trượt cho mobile).
+- Toast: gọi `toast.success('Đã gửi báo cáo')` / `toast.error(...)` từ `shared/ui`; vùng hiện toast (`<Toaster />`) đã gắn ở `App`, góc dưới phải.
+- Hộp thoại mới viết bằng Radix (qua `shared/ui`), không viết thêm `<dialog>` + `showModal()`. Ba hộp thoại cũ còn dùng `<dialog>` gốc (`PostFormModal`, `AdvancedFilterModal`, `UserDrawer`) sẽ được chuyển dần; không mở hộp thoại Radix từ bên trong chúng (thẻ `<dialog>` gốc khóa mọi thứ bên ngoài nó).
 
 ### 7.5. Loading, empty và error state
 
 - Dùng skeleton cho danh sách/card; spinner cho hành động cục bộ ngắn.
 - Empty state phải nói rõ vì sao rỗng và cung cấp hành động tiếp theo nếu có.
-- Error state có thông báo dễ hiểu và nút thử lại khi phù hợp.
+- Error state có thông báo dễ hiểu và nút thử lại khi phù hợp: dùng `ErrorState` (có `onRetry`).
+- Trạng thái rỗng dùng `EmptyState` (tiêu đề, lời giải thích, hành động gợi ý); `Skeleton` cho khung đang tải.
 - Không hiển thị raw exception hoặc thông tin kỹ thuật nhạy cảm cho người dùng.
 
 ## 8. Các mẫu giao diện chính

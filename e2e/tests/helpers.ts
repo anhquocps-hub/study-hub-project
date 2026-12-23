@@ -46,7 +46,7 @@ export async function registerStudent(browser: Browser, label: string, id: strin
 export async function openComposer(page: Page): Promise<Locator> {
   await page.goto('/');
   await page.getByRole('region', { name: 'Tạo bài viết nhanh' }).getByRole('button').click();
-  const dialog = page.locator('dialog[open]');
+  const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   return dialog;
 }
@@ -54,7 +54,7 @@ export async function openComposer(page: Page): Promise<Locator> {
 /** Người gửi xin vào nhóm từ thẻ bài tuyển (trên trang tìm kiếm hoặc trang bài). */
 export async function requestToJoin(card: Locator, message = '') {
   await card.getByRole('button', { name: 'Xin tham gia' }).click();
-  const dialog = card.page().locator('dialog[open]');
+  const dialog = card.page().getByRole('dialog');
   if (message) await dialog.getByRole('textbox').fill(message);
   await dialog.getByRole('button', { name: 'Gửi yêu cầu' }).click();
   await expect(card.getByText('Đang chờ duyệt')).toBeVisible();
@@ -64,7 +64,7 @@ export async function requestToJoin(card: Locator, message = '') {
 export async function acceptRequest(owner: Page, postId: string, requester: string) {
   await owner.goto(`/posts/${postId}`);
   await owner.locator('article').first().getByRole('button', { name: 'Yêu cầu tham gia (1)' }).click();
-  const modal = owner.locator('dialog[open]');
+  const modal = owner.getByRole('dialog');
   await expect(modal.getByText(requester)).toBeVisible();
   await modal.getByRole('button', { name: /^Chấp nhận/ }).click();
   await expect(modal.getByRole('status')).toContainText(`Đã nhận ${requester}`);

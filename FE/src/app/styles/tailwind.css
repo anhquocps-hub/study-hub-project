@@ -51,7 +51,8 @@
   --color-border-strong: var(--color-border-strong);
   --color-input: var(--color-border-strong);
   --color-ring: var(--color-primary);
-  --color-overlay: rgb(1 15 31 / 0.6);
+  --color-overlay: var(--color-overlay);
+  --color-field: var(--color-field);
 
   --radius-xs: var(--radius-xs);
   --radius-sm: var(--radius-xs);

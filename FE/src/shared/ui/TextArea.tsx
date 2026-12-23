@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
-import styles from './Field.module.css';
+import { cn } from '@/shared/lib/utils';
+import { fieldControl } from './field-styles';
 import { FieldShell } from './FieldShell';
 import { useFieldIds } from './use-field-ids';
 
@@ -29,7 +30,8 @@ export function TextArea({ label, error, hint, labelAside, id, required, classNa
       <textarea
         id={inputId}
         rows={rows}
-        className={[styles.input, styles.textarea, className].filter(Boolean).join(' ')}
+        data-slot="textarea"
+        className={cn(fieldControl, 'tw:min-h-30 tw:resize-y tw:py-3', className)}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         aria-required={required || undefined}

@@ -1,4 +1,5 @@
-import styles from './Avatar.module.css';
+import { cva } from 'class-variance-authority';
+import { cn } from '@/shared/lib/utils';
 
 interface AvatarProps {
   name: string;
@@ -7,6 +8,18 @@ interface AvatarProps {
   /** Ghi đè kích thước/bo góc khi cần khác hai cỡ chuẩn (ví dụ avatar trong chat). */
   className?: string;
 }
+
+const avatarVariants = cva(
+  'tw:grid tw:flex-none tw:place-items-center tw:overflow-hidden tw:rounded-lg tw:bg-accent tw:object-cover tw:font-bold tw:text-accent-text tw:select-none',
+  {
+    variants: {
+      size: {
+        md: 'tw:size-12 tw:text-base',
+        lg: 'tw:size-24 tw:border-3 tw:border-primary tw:text-[32px] tw:shadow-card tw:md:size-30 tw:md:text-[40px]',
+      },
+    },
+  },
+);
 
 /** Lấy chữ cái đầu của tên đầu và tên cuối: "Nguyễn Minh Tuấn" → "NT". */
 function getInitials(name: string): string {
@@ -17,12 +30,15 @@ function getInitials(name: string): string {
   return (first + last).toUpperCase();
 }
 
-/** Ảnh đại diện; chưa có ảnh thì hiện chữ cái đầu của tên. */
-export function Avatar({ name, src, size = 'md', className: extra }: AvatarProps) {
-  const className = [styles.avatar, styles[size], extra].filter(Boolean).join(' ');
-  if (src) return <img className={className} src={src} alt={`Ảnh đại diện của ${name}`} />;
+/**
+ * Ảnh đại diện; chưa có ảnh thì hiện chữ cái đầu của tên. Kiểu theo Avatar của shadcn/ui nhưng không dùng
+ * AvatarPrimitive của Radix: Radix chỉ gắn <img> sau khi ảnh tải xong, làm ảnh nháy chữ cái trước.
+ */
+export function Avatar({ name, src, size = 'md', className }: AvatarProps) {
+  const classes = cn(avatarVariants({ size }), className);
+  if (src) return <img className={classes} src={src} alt={`Ảnh đại diện của ${name}`} />;
   return (
-    <span className={className} role="img" aria-label={`Ảnh đại diện của ${name}`}>
+    <span className={classes} role="img" aria-label={`Ảnh đại diện của ${name}`}>
       {getInitials(name)}
     </span>
   );

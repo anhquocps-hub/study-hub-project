@@ -58,6 +58,8 @@
   --color-border-strong: rgba(255, 255, 255, 0.16);
   --border-default: 1px solid var(--color-border);
   --border-active: 1px solid rgba(6, 182, 212, 0.5);
+  --color-field: var(--color-surface-lowest); /* nền ô nhập */
+  --color-overlay: rgba(1, 15, 31, 0.75);      /* nền tối phía sau hộp thoại */
   --shadow-card: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
   --shadow-modal: 0 20px 40px -10px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.1);
 
@@ -154,6 +156,7 @@
   --color-border-strong: rgba(15, 23, 42, 0.22);
   --border-default: 1px solid var(--color-border);
   --border-active: 1px solid rgba(8, 145, 178, 0.6);
+  --color-overlay: rgba(15, 23, 42, 0.45);
   --shadow-card: 0 4px 20px -4px rgba(15, 23, 42, 0.1);
   --shadow-modal: 0 20px 40px -10px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.08);
 

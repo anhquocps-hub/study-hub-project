@@ -1,9 +1,14 @@
 /* Thanh điều hướng quản trị (Figma 33:819) — dùng chung khung với AppLayout.module.css */
 .adminSection {
+  flex-wrap: wrap;
   justify-content: flex-start;
   gap: 6px;
   padding-top: 16px;
   color: var(--ui-red);
+}
+
+.adminSection > span:first-child {
+  white-space: nowrap; /* nhãn mục giữ một dòng; thẻ ADMIN CORE xuống dòng nếu hết chỗ */
 }
 
 .coreTag {

@@ -49,7 +49,7 @@ test('Kịch bản B — lọc nhóm học theo môn / lớp / giảng viên, v�
   await test.step('B lọc đúng trường, môn (không dấu), lớp, giảng viên, học kỳ → thấy đúng 1 nhóm', async () => {
     await b.page.goto('/search?tab=groups');
     await b.page.getByRole('button', { name: /Bộ lọc nâng cao/ }).click();
-    const filters = b.page.locator('dialog[open]');
+    const filters = b.page.getByRole('dialog');
     await filters.getByLabel('Trường Đại học').selectOption('hcmute');
     await filters.locator('#filter-subject').fill('co so du lieu');
     await filters.locator('#filter-classCode').fill(classCode.toLowerCase());

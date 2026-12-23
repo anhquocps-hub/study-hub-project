@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
-import styles from './Field.module.css';
+import { cn } from '@/shared/lib/utils';
+import { fieldControl, fieldLeadingIcon, fieldWithLeading, fieldWithTrailing } from './field-styles';
 import { FieldShell } from './FieldShell';
 import { IconChevronDown } from './Icon';
 import { useFieldIds } from './use-field-ids';
@@ -20,7 +21,10 @@ interface SelectFieldProps extends ComponentProps<'select'> {
   leadingIcon?: ReactNode;
 }
 
-/** Ô chọn dùng thẻ <select> gốc của trình duyệt để giữ đủ hỗ trợ bàn phím và trình đọc màn hình. */
+/**
+ * Ô chọn dùng thẻ <select> gốc của trình duyệt (giữ đủ hỗ trợ bàn phím, trình đọc màn hình và
+ * bảng chọn của điện thoại), chỉ khoác kiểu ô nhập của shadcn/ui.
+ */
 export function SelectField({
   label,
   options,
@@ -35,9 +39,6 @@ export function SelectField({
   ...selectProps
 }: SelectFieldProps) {
   const { inputId, hintId, errorId, describedBy } = useFieldIds(id, Boolean(hint), Boolean(error));
-  const selectClassName = [styles.input, styles.select, leadingIcon && styles.hasLeading, className]
-    .filter(Boolean)
-    .join(' ');
 
   return (
     <FieldShell
@@ -50,11 +51,21 @@ export function SelectField({
       hint={hint}
       error={error}
     >
-      <div className={styles.control}>
-        {leadingIcon && <span className={styles.leading}>{leadingIcon}</span>}
+      <div className="tw:group tw:relative tw:flex tw:items-center">
+        {leadingIcon && <span className={fieldLeadingIcon}>{leadingIcon}</span>}
         <select
           id={inputId}
-          className={selectClassName}
+          data-slot="select"
+          className={cn(
+            fieldControl,
+            fieldWithTrailing,
+            'tw:cursor-pointer tw:appearance-none',
+            // đang hiện dòng "Chọn …"
+            "tw:has-[option[value='']:checked]:text-subtle-foreground",
+            'tw:[&_option]:bg-card tw:[&_option]:text-foreground',
+            leadingIcon && fieldWithLeading,
+            className,
+          )}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           aria-required={required || undefined}
@@ -71,7 +82,7 @@ export function SelectField({
             </option>
           ))}
         </select>
-        <span className={`${styles.trailing} ${styles.chevron}`}>
+        <span className="tw:pointer-events-none tw:absolute tw:right-3 tw:flex tw:text-muted-foreground">
           <IconChevronDown />
         </span>
       </div>
