@@ -102,7 +102,6 @@ export function CommunityManager() {
   return (
     <div className={styles.page}>
       <AdminHeader
-        eyebrow="PRD SEC. 31 • COMMUNITY MANAGEMENT"
         title="Quản lý nhóm & Cộng đồng"
         description="Duyệt cộng đồng trường do sinh viên đề xuất, tạo và sửa cộng đồng, lưu trữ cộng đồng không còn dùng."
         actions={<Button onClick={() => setForm({ mode: 'create' })}>Tạo cộng đồng</Button>}

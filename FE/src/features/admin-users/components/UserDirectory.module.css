@@ -29,38 +29,12 @@
   max-width: 760px;
 }
 
-.metaRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--font-size-xs);
-  line-height: 16px;
-  color: var(--ui-text-3);
-}
-
-.sectionTag {
-  padding: 2px 8px;
-  border-radius: var(--ui-radius-xs);
-  background: var(--ui-chip);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  line-height: 20px;
-  letter-spacing: 0.5px;
-  color: var(--ui-accent);
-}
-
 .pageTitle {
   font-size: var(--font-size-3xl);
   line-height: 32px;
   font-weight: 600;
   letter-spacing: -0.75px;
   color: var(--ui-text);
-}
-
-.pageTitleSub {
-  font-size: var(--font-size-2xl);
-  font-weight: 400;
-  color: var(--ui-text-3);
 }
 
 .pageDescription {

@@ -5,11 +5,9 @@ import { ApiError, GENERIC_ERROR } from '../../../services/http-client';
 import {
   Alert,
   Button,
-  Checkbox,
   IconArrowRight,
   IconAt,
   IconLock,
-  INERT_PROPS,
   PasswordField,
   TextField,
 } from '../../../shared/ui';
@@ -49,7 +47,6 @@ export function LoginForm() {
         autoComplete="email"
         placeholder="vd: 21110034@student.hcmute.edu.vn"
         required
-        labelAside={<span className={styles.labelHint}>Hỗ trợ Edu Mail</span>}
         leadingIcon={<IconAt />}
         error={errors.email?.message}
         {...register('email')}
@@ -69,11 +66,6 @@ export function LoginForm() {
         error={errors.password?.message}
         {...register('password')}
       />
-
-      {/* BE chưa hỗ trợ "ghi nhớ đăng nhập": ô luôn bỏ trống, bấm không đổi. */}
-      <Checkbox checked={false} readOnly {...INERT_PROPS}>
-        Ghi nhớ đăng nhập trên thiết bị này
-      </Checkbox>
 
       <Button
         type="submit"

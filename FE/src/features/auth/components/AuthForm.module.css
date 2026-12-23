@@ -55,12 +55,6 @@
   text-decoration: underline;
 }
 
-.labelHint {
-  font-size: var(--font-size-xs);
-  line-height: 16px;
-  color: color-mix(in srgb, var(--ui-accent) 70%, transparent);
-}
-
 .forgotLink {
   font-size: var(--font-size-xs);
   line-height: 16px;

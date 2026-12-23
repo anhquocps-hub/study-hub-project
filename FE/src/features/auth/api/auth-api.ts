@@ -46,3 +46,16 @@ export async function getMe(): Promise<User | null> {
 export async function requestPasswordReset(email: string): Promise<void> {
   await request('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) });
 }
+
+/** Đổi mã OTP 6 số lấy mã đặt lại mật khẩu (hiệu lực 10 phút). Sai hoặc hết hạn thì BE trả 400. */
+export async function verifyResetOtp(email: string, otp: string): Promise<string> {
+  const data = (await request('/auth/verify-reset-otp', {
+    method: 'POST',
+    body: JSON.stringify({ email, otp }),
+  })) as { resetToken: string };
+  return data.resetToken;
+}
+
+export async function resetPassword(token: string, newPassword: string): Promise<void> {
+  await request('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token, newPassword }) });
+}

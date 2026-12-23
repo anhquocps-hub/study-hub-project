@@ -9,17 +9,4 @@
 }
 
 /* Dòng cam kết bảo mật cuối thẻ Đăng nhập (Figma 38:1459) */
-.compliance {
-  flex-basis: 100%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: var(--font-size-xs);
-  line-height: 16px;
-  color: var(--text-muted);
-}
 
-.compliance svg {
-  color: var(--ui-green);
-}

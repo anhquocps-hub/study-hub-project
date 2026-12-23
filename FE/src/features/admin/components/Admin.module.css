@@ -21,17 +21,6 @@
   max-width: 760px;
 }
 
-.eyebrow {
-  justify-self: start;
-  padding: 2px 8px;
-  border-radius: var(--ui-radius-xs);
-  background: var(--ui-chip);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  line-height: 20px;
-  letter-spacing: 0.5px;
-  color: var(--ui-accent);
-}
 
 .title {
   font-size: var(--font-size-4xl);

@@ -1,6 +1,6 @@
 # UniSpace — Quy chuẩn thiết kế và cấu trúc Frontend
 
-> Phiên bản: 1.2  
+> Phiên bản: 1.3  
 > Phạm vi: thư mục `FE/`  
 > Công nghệ hiện tại: React 19, TypeScript, Vite, CSS Modules, shadcn/ui (Tailwind v4 tiền tố `tw:`)  
 > Trạng thái: tài liệu chuẩn áp dụng cho mọi màn hình và thay đổi Frontend mới
@@ -24,6 +24,8 @@ UniSpace kết hợp bảng tin học thuật kiểu mạng xã hội với khô
 5. **Nhất quán trước sáng tạo:** tái sử dụng token và component có sẵn trước khi tạo biến thể mới.
 6. **Trạng thái luôn minh bạch:** mọi thao tác bất đồng bộ phải thể hiện loading, thành công, lỗi và trạng thái rỗng.
 7. **Accessibility là yêu cầu bắt buộc:** giao diện phải dùng được bằng bàn phím, screen reader và trong chế độ giảm chuyển động.
+8. **Không có gì giả:** không đặt nhãn trang trí mô phỏng hệ thống (mã tài liệu, "Sync", "CORE", "Đã đối soát SSO"), không đưa ra cam kết không có cơ sở, không hiện control bấm mà không làm gì. Tính năng chưa có thì không hiện; ngoại lệ duy nhất là nút "Sắp có" trong khu admin, có `aria-disabled` và tooltip.
+9. **Một hành động chính trên mỗi màn hình:** cùng một hành động không xuất hiện hai lần trong cùng một khung nhìn; hành động phụ, ít dùng (sửa, xóa, báo cáo, đổi trạng thái) gom vào menu `⋯`.
 
 ## 3. Design tokens
 
@@ -197,6 +199,7 @@ Component phải kiểm tra tối thiểu ở các độ rộng `360px`, `768px`
 - Modal phải khóa focus, đóng được bằng `Escape` khi an toàn và trả focus về phần tử đã mở nó.
 - Hành động phá hủy cần xác nhận; nút xác nhận ghi rõ hành động, ví dụ `Xóa bài viết`.
 - Popover đóng khi click ra ngoài hoặc nhấn `Escape`.
+- Menu `⋯` (`DropdownMenu`) mở hộp thoại: bật hộp thoại trong `onCloseAutoFocus` của menu, sau khi đã đưa focus về nút `⋯`, để hộp thoại trả focus về đúng nút đó khi đóng (xem `PostCard`).
 - Toast dùng cho phản hồi ngắn; lỗi cần người dùng xử lý không được tự biến mất quá nhanh.
 - Không dùng modal lồng modal; riêng hộp xác nhận (`ConfirmDialog`) được mở chồng lên `Modal`.
 - Dùng sẵn: `Modal` (Dialog của shadcn/ui), `ConfirmDialog` (AlertDialog: focus mặc định vào "Hủy", bấm ra ngoài không đóng), `DropdownMenu`, `Tooltip`, `Sheet` (ngăn trượt cho mobile).
@@ -219,13 +222,15 @@ Gồm logo, tìm kiếm, thông báo và menu tài khoản. Thông báo chưa đ
 
 ### 8.2. Sidebar
 
+Nút chính "Tạo bài viết" nằm cuối sidebar (dùng được từ mọi trang). Trên bảng tin chỉ có thêm ô gợi ý đăng bài, không lặp lại nút chính.
+
 Các nhóm chính: Bảng tin, Khám phá, Cộng đồng môn học, Không gian nhóm, Cài đặt và Trợ giúp. Trên mobile, sidebar chuyển thành drawer và có nút đóng rõ ràng.
 
 ### 8.3. Feed post
 
 Thứ tự thông tin chuẩn:
 
-1. Tác giả, trường/xác thực, thời gian và học kỳ.
+1. Tác giả, trường/xác thực, thời gian và học kỳ; bên phải là nút `⋯` (Sửa / Xóa / Ngừng tuyển cho chủ bài, Báo cáo cho người khác).
 2. Mục tiêu hoặc tiêu đề bài đăng.
 3. Nội dung mô tả.
 4. Lưới thông tin: tech stack, vị trí, trình độ, thời lượng.

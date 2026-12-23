@@ -63,7 +63,7 @@ function DetailBody({ user }: { user: AdminUserDetail }) {
         )}
       </section>
 
-      <Section title="Thông tin trường & thẻ sinh viên" aside={user.verification ? 'ĐÃ ĐỐI SOÁT SSO' : undefined}>
+      <Section title="Thông tin trường & thẻ sinh viên">
         <dl className={styles.grid}>
           {(user.verification ?? [{ label: 'Trường đào tạo', value: user.university?.name ?? EMPTY_CELL }]).map((item) => (
             <div key={item.label}>

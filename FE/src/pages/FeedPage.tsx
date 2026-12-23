@@ -1,21 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
-import iconCreate from '../assets/figma/feed-create-post.svg';
 import iconFilter from '../assets/figma/feed-filter.svg';
-import iconSearchBtn from '../assets/figma/feed-search-btn.svg';
 import iconSearch from '../assets/figma/feed-search.svg';
 import { PostCard, PostFormModal, usePosts, useViewer } from '../features/posts';
 import { AdvancedFilterModal, type SearchFilters } from '../features/search';
 import { Avatar, Button, ErrorState, FOCUS_FALLBACK_ATTR, Skeleton } from '../shared/ui';
 import styles from './FeedPage.module.css';
-
-/** Học kỳ hiện tại theo năm học VN: tháng 8 trở đi là HK1 của năm học mới. */
-function currentTerm(now = new Date()) {
-  const year = now.getFullYear();
-  const month = now.getMonth() + 1;
-  if (month >= 8) return `Học kỳ 1 • ${year}-${year + 1}`;
-  return `Học kỳ ${month >= 6 ? 'hè' : 2} • ${year - 1}-${year}`;
-}
 
 /** Bảng tin: danh sách bài viết (phân trang) + tạo/sửa/xóa bài + bình luận. */
 export function FeedPage() {
@@ -37,7 +27,9 @@ export function FeedPage() {
     void navigate(`/search?${params}`);
   };
 
-  const { fullName, avatarUrl, university: universityShort } = composerAuthor;
+  const { fullName, avatarUrl } = composerAuthor;
+  // Tên gọi tiếng Việt là từ cuối: "Nguyễn Thị Lan" → "Lan".
+  const givenName = fullName.trim().split(/\s+/).pop() ?? '';
 
   // Nút "Tạo bài viết" ở thanh bên trái chuyển về đây kèm state compose
   useEffect(() => {
@@ -58,58 +50,38 @@ export function FeedPage() {
       <div className={styles.glow} aria-hidden="true" />
       <h1 className={styles.srOnly}>Bảng tin</h1>
 
-      <section className={styles.launcher} aria-label="Tạo bài viết nhanh">
-        <span className={styles.launcherGlow} aria-hidden="true" />
-        <span className={styles.avatarWrap}>
-          <Avatar name={fullName || '?'} src={avatarUrl} className={styles.avatar} />
-          <span className={styles.online} aria-hidden="true" />
-        </span>
-        <div className={styles.launcherText}>
-          <p className={styles.launcherTitle}>{fullName} ơi, bạn đang tìm teammate hay cần lập nhóm học?</p>
-          <p className={styles.launcherSub}>
-            {currentTerm()}
-            {universityShort && ` • Không gian sinh viên ${universityShort}`}
-          </p>
-        </div>
-        <button type="button" className={styles.primaryBtn} onClick={() => setEditing('new')}>
-          <img src={iconCreate} alt="" />
-          Tạo bài viết
+      <section className={styles.composer} aria-label="Tạo bài viết nhanh">
+        <Avatar name={fullName || '?'} src={avatarUrl} className={styles.avatar} />
+        <button type="button" className={styles.composerPrompt} onClick={() => setEditing('new')}>
+          {givenName ? `${givenName} ơi, bạn` : 'Bạn'} đang tìm teammate hay cần lập nhóm học?
         </button>
       </section>
 
-      <form className={styles.subjectSearch} role="search" onSubmit={searchSubject} key={subject}>
-        <label className={styles.subjectInput}>
+      <div className={styles.toolbar}>
+        <form className={styles.subjectSearch} role="search" onSubmit={searchSubject} key={subject}>
           <img src={iconSearch} alt="" className={styles.subjectIcon} />
           <input
             name="subject"
             type="search"
             defaultValue={subject}
-            placeholder="Nhập tên môn học, mã học phần (vd: CSDL, Lập trình Web, SE302)..."
-            aria-label="Tìm theo môn học hoặc mã học phần"
+            placeholder="Lọc theo môn học, mã học phần…"
+            aria-label="Lọc bảng tin theo môn học hoặc mã học phần (Enter để lọc)"
           />
-        </label>
-        <button type="submit" className={`${styles.primaryBtn} ${styles.searchBtn}`} aria-label="Tìm môn học">
-          <img src={iconSearchBtn} alt="" />
-          Tìm môn học
-        </button>
-      </form>
-
-      <div className={styles.filterBar}>
-        {subject ? (
-          <p className={styles.filterInfo}>
-            Kết quả cho “{subject}”
-            <button type="button" onClick={() => setSearchParams({})}>
-              Xóa lọc
-            </button>
-          </p>
-        ) : (
-          <span />
-        )}
+        </form>
         <button type="button" className={styles.filterBtn} onClick={() => setFilterOpen(true)}>
           <img src={iconFilter} alt="" />
           Bộ lọc nâng cao
         </button>
       </div>
+
+      {subject && (
+        <p className={styles.filterInfo}>
+          Đang lọc theo “{subject}”
+          <button type="button" onClick={() => setSearchParams({})}>
+            Xóa lọc
+          </button>
+        </p>
+      )}
 
       {state.status === 'loading' && (
         <div className={styles.list} role="status" aria-label="Đang tải bài viết">

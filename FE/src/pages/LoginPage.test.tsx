@@ -40,10 +40,9 @@ describe('LoginPage', () => {
     expect(screen.queryByText(/HOẶC TIẾP TỤC VỚI EMAIL/)).not.toBeInTheDocument();
   });
 
-  it('ô Ghi nhớ đăng nhập không đổi khi bấm', async () => {
-    const user = renderLogin();
-    const remember = screen.getByRole('checkbox', { name: 'Ghi nhớ đăng nhập trên thiết bị này' });
-    await user.click(remember);
-    expect(remember).not.toBeChecked();
+  it('không hiện control giả: ô Ghi nhớ đăng nhập, dòng cam kết bảo mật', () => {
+    renderLogin();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Bộ GD&ĐT/)).not.toBeInTheDocument();
   });
 });

@@ -53,7 +53,6 @@ function AdminSidebar() {
 
         <p className={`${shell.section} ${styles.adminSection}`}>
           <span className={shell.label}>Quản trị hệ thống</span>
-          <span className={`${styles.coreTag} ${shell.hideWhenCollapsed}`}>ADMIN CORE</span>
         </p>
         {ADMIN_SECTIONS.map((section) => {
           const info = stats && section.badge ? section.badge(stats) : null;

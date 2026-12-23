@@ -79,7 +79,6 @@ export function PostModeration() {
   return (
     <div className={styles.page}>
       <AdminHeader
-        eyebrow="PRD SEC. 31 • POST MANAGEMENT"
         title="Quản lý bài & Kiểm duyệt"
         description="Tìm bài vi phạm và gỡ khỏi hệ thống. Bài đã gỡ không còn trên bảng tin hay tìm kiếm, và có thể khôi phục."
       />

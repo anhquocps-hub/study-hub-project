@@ -64,3 +64,15 @@ export const registerSchema = registerFields.refine((data) => data.password === 
   when: (payload) => passwordPair.safeParse(payload.value).success,
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+/** Bước 3 của Quên mật khẩu: mật khẩu mới theo cùng quy tắc với lúc đăng ký. */
+export const resetPasswordSchema = z
+  .object({
+    password: passwordField,
+    confirmPassword: z.string().min(1, 'Vui lòng nhập lại mật khẩu.'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Mật khẩu nhập lại không khớp.',
+    path: ['confirmPassword'],
+  });
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

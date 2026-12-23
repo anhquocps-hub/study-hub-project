@@ -73,7 +73,6 @@ export function ReportQueue() {
   return (
     <div className={styles.page}>
       <AdminHeader
-        eyebrow="PRD SEC. 30 • MODERATION & REPORT"
         title="Xử lý báo cáo vi phạm"
         description="Xem nội dung bị báo cáo, rồi xử lý kèm hành động hoặc bác bỏ. Xử lý một báo cáo sẽ đóng mọi báo cáo đang mở của cùng nội dung."
       />

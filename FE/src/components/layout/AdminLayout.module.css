@@ -7,22 +7,6 @@
   color: var(--ui-red);
 }
 
-.adminSection > span:first-child {
-  white-space: nowrap; /* nhãn mục giữ một dòng; thẻ ADMIN CORE xuống dòng nếu hết chỗ */
-}
-
-.coreTag {
-  padding: 2px 6px;
-  border-radius: 2px;
-  background: var(--ui-red-strong);
-  font-size: var(--font-size-xs);
-  font-weight: 500;
-  line-height: 16px;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  color: var(--ui-red-text);
-}
-
 .item {
   justify-content: space-between;
 }
