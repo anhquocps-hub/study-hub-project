@@ -58,9 +58,19 @@ interface MessageItemProps {
   onDelete: (messageId: string) => Promise<void>;
   onRetry: (clientId: string) => void;
   onDiscard: (clientId: string) => void;
+  /** Tin nối tiếp tin trước của cùng người gửi: ẩn avatar và dòng tên, giờ gửi hiện ở lề khi rê chuột. */
+  continued?: boolean;
 }
 
-export function MessageItem({ message, kind, canEdit, canDelete, canReply, onReply, onEdit, onDelete, onRetry, onDiscard }: MessageItemProps) {
+/** Hai tin liên tiếp được gộp khi cùng người gửi, cách nhau ≤ 5 phút và tin sau không phải là trả lời. */
+export const GROUP_WINDOW_MS = 5 * 60_000;
+export function continuesGroup(previous: ChatMessage | undefined, message: ChatMessage) {
+  if (!previous || previous.author.id !== message.author.id || message.replyTo) return false;
+  const gap = new Date(message.createdAt).getTime() - new Date(previous.createdAt).getTime();
+  return gap >= 0 && gap <= GROUP_WINDOW_MS;
+}
+
+export function MessageItem({ message, kind, canEdit, canDelete, canReply, onReply, onEdit, onDelete, onRetry, onDiscard, continued = false }: MessageItemProps) {
   const [editing, setEditing] = useState<{ value: string; busy: boolean; error: string | null } | null>(null);
   const [confirm, setConfirm] = useState<{ busy: boolean; error: string | null } | null>(null);
   const { author } = message;
@@ -95,12 +105,19 @@ export function MessageItem({ message, kind, canEdit, canDelete, canReply, onRep
 
   return (
     <article
-      className={`${styles.message} ${message.status !== 'sent' ? styles.msgPending : ''}`}
+      className={`${styles.message} ${continued ? styles.msgContinued : ''} ${message.status !== 'sent' ? styles.msgPending : ''}`}
       aria-label={`Tin nhắn của ${author.fullName}`}
     >
-      <Avatar name={author.fullName} src={author.avatarUrl} className={styles.msgAvatar} />
+      {continued ? (
+        <time className={styles.gutterTime} dateTime={message.createdAt}>
+          {formatTime(message.createdAt, kind)}
+        </time>
+      ) : (
+        <Avatar name={author.fullName} src={author.avatarUrl} className={styles.msgAvatar} />
+      )}
       <div className={styles.msgMain}>
-        <p className={styles.msgHead}>
+        {continued && message.isEdited && !message.isDeleted && <span className={styles.edited}>(đã chỉnh sửa)</span>}
+        <p className={continued ? `${styles.msgHead} ${styles.srOnly}` : styles.msgHead}>
           <strong className={styles.msgName}>{author.fullName}</strong>
           {message.authorRole && message.authorRole !== 'MEMBER' && (
             <span className={`${styles.badge} ${styles.role} ${styles[ROLE_TONE[message.authorRole]]}`}>

@@ -2,6 +2,7 @@ import { Dialog as DialogPrimitive } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { cn } from '@/shared/lib/utils';
 import { IconX } from './Icon';
+import { useReturnFocus } from './returnFocus';
 import { DialogOverlay, DialogPortal } from './shadcn/dialog';
 
 interface ModalProps {
@@ -28,6 +29,7 @@ export const dialogSurface = [
  * để đóng, đóng thì trả focus về phần tử đã mở. Component được gắn = đang mở; bỏ ra khỏi cây = đóng.
  */
 export function Modal({ title, onClose, children, isBusy = false, size = 'md' }: ModalProps) {
+  const returnFocus = useReturnFocus();
   return (
     <DialogPrimitive.Root
       open
@@ -39,6 +41,7 @@ export function Modal({ title, onClose, children, isBusy = false, size = 'md' }:
         <DialogOverlay />
         <DialogPrimitive.Content
           aria-describedby={undefined}
+          onCloseAutoFocus={returnFocus}
           onInteractOutside={(event) => {
             // Bấm/focus vào hộp thoại khác (ví dụ ConfirmDialog mở chồng lên, có thể render ngoài Modal)
             // hoặc vào toast thì không tính là "ra ngoài": giữ Modal mở.

@@ -1,6 +1,6 @@
 # UniSpace — Quy chuẩn thiết kế và cấu trúc Frontend
 
-> Phiên bản: 1.4  
+> Phiên bản: 1.5  
 > Phạm vi: thư mục `FE/`  
 > Công nghệ hiện tại: React 19, TypeScript, Vite, CSS Modules, shadcn/ui (Tailwind v4 tiền tố `tw:`)  
 > Trạng thái: tài liệu chuẩn áp dụng cho mọi màn hình và thay đổi Frontend mới
@@ -48,7 +48,7 @@ Giá trị ghi theo dạng `tối / sáng`. Mọi cặp chữ–nền dưới đ
 
 | Token | Giá trị | Mục đích |
 |---|---:|---|
-| `--color-primary` | `#06b6d4` / `#0e7490` | CTA chính, link active, focus ring — **màu nhấn duy nhất** của sản phẩm |
+| `--color-primary` | `#06b6d4` / `#0c6a84` | CTA chính, link active, focus ring — **màu nhấn duy nhất** của sản phẩm |
 | `--color-primary-hover` | `#0891b2` / `#155e75` | Hover/active của CTA chính |
 | `--color-on-primary` | `#010f1f` / `#ffffff` | Chữ trên nền primary (7.9:1 / 5.4:1) |
 | `--color-primary-dim` | `rgba(6, 182, 212, 0.12)` / `rgba(14, 116, 144, 0.12)` | Nền badge và tab active |
@@ -60,7 +60,7 @@ Bộ biến `--ui-*` (khung ứng dụng cũ lấy từ Figma) giữ tên cho CS
 
 | Token | Giá trị | Ý nghĩa |
 |---|---:|---|
-| `--color-success` | `#10b981` / `#047857` | Thành công, online, đang tuyển |
+| `--color-success` | `#10b981` / `#036b4e` | Thành công, online, đang tuyển |
 | `--color-warning` | `#f59e0b` / `#92400e` | Chờ xử lý, sắp đến hạn |
 | `--color-danger` | `#dc2626` | Lỗi, xóa, khóa, từ chối (nền nút: chữ trắng 4.8:1) |
 | `--color-info` | `#8b5cf6` | Thông tin chuyên ngành, tài nguyên |
@@ -205,8 +205,10 @@ Component phải kiểm tra tối thiểu ở các độ rộng `360px`, `768px`
 - Toast dùng cho phản hồi ngắn; lỗi cần người dùng xử lý không được tự biến mất quá nhanh.
 - Không dùng modal lồng modal; riêng hộp xác nhận (`ConfirmDialog`) được mở chồng lên `Modal`.
 - Dùng sẵn: `Modal` (Dialog của shadcn/ui), `ConfirmDialog` (AlertDialog: focus mặc định vào "Hủy", bấm ra ngoài không đóng), `DropdownMenu`, `Tooltip`, `Sheet` (ngăn trượt cho mobile).
-- Toast: gọi `toast.success('Đã gửi báo cáo')` / `toast.error(...)` từ `shared/ui`; vùng hiện toast (`<Toaster />`) đã gắn ở `App`, góc dưới phải.
-- Hộp thoại mới viết bằng Radix (qua `shared/ui`), không viết thêm `<dialog>` + `showModal()`. Ba hộp thoại cũ còn dùng `<dialog>` gốc (`PostFormModal`, `AdvancedFilterModal`, `UserDrawer`) sẽ được chuyển dần; không mở hộp thoại Radix từ bên trong chúng (thẻ `<dialog>` gốc khóa mọi thứ bên ngoài nó).
+- Toast: gọi `toast.success('Đã gửi báo cáo')` / `toast.error(...)` từ `shared/ui`; vùng hiện toast (`<Toaster />`) đã gắn ở `App`, góc dưới phải. Thao tác tạo/sửa/xóa thành công mà kết quả không tự hiện rõ (bài biến mất, chuyển trang) thì báo bằng toast.
+- Mọi hộp thoại dùng Radix qua `shared/ui`; không dùng `<dialog>` + `showModal()`. Hộp thoại tự vẽ header/footer theo Figma dùng `DialogFrame` (`placement="center"` hoặc `"right"` cho ngăn trượt), tiêu đề bọc `<DialogFrameTitle asChild>`.
+- Radix chỉ tự trả focus về `Dialog.Trigger`; hộp thoại mở bằng state/URL dùng `useReturnFocus()` (đã có sẵn trong `Modal`, `ConfirmDialog`, `DialogFrame`).
+- Esc trong hộp thoại: phần tử có `aria-expanded="true"` (danh sách gợi ý) hoặc `data-escape-local` (ô nháp) chỉ đóng chính nó; popup con tự xử lý Esc (EmojiPicker) gắn `data-escape-captures` khi mở.
 
 ### 7.5. Loading, empty và error state
 
@@ -241,7 +243,7 @@ Thứ tự thông tin chuẩn:
 
 ### 8.4. Space và chat
 
-Gồm channel sidebar, chat header, message stream và member/resource panel. Trên mobile, cột kênh ẩn và mở bằng nút "Kênh" (biểu tượng panel) dạng `Sheet` từ trái; ô tìm tin nhắn bật bằng nút kính lúp và hiện thành hàng riêng dưới thanh tiêu đề. Tin nhắn hỗ trợ Markdown, code block và attachment; nội dung do người dùng nhập phải được sanitize trước khi render HTML.
+Gồm channel sidebar, chat header, message stream và member/resource panel. Tin liên tiếp của cùng người gửi trong vòng 5 phút (không phải tin trả lời) được gộp: ẩn avatar và dòng tên, giờ gửi hiện ở lề khi rê chuột hoặc focus. Kênh cộng đồng chưa có tin: lời mời mở đầu nằm trong thẻ chào mừng, không thêm empty state thứ hai. Trên mobile, cột kênh ẩn và mở bằng nút "Kênh" (biểu tượng panel) dạng `Sheet` từ trái; ô tìm tin nhắn bật bằng nút kính lúp và hiện thành hàng riêng dưới thanh tiêu đề. Tin nhắn hỗ trợ Markdown, code block và attachment; nội dung do người dùng nhập phải được sanitize trước khi render HTML.
 
 ### 8.5. Admin
 
@@ -414,6 +416,7 @@ Một thay đổi FE được coi là hoàn thành khi:
 - Không hard-code design token hoặc dữ liệu môi trường.
 - Nội dung tiếng Việt hiển thị đúng UTF-8.
 - Không có lỗi hoặc warning mới trong console.
+- `e2e/tests/ui-audit.spec.ts` đạt (chạy trong CI cùng E2E): tương phản AA bằng axe ở cả hai theme, không tràn ngang, không `uppercase`, không độ đậm 700, vùng chạm ≥ 44px ở 360px. Thêm trang mới quan trọng thì thêm vào danh sách trang của spec.
 
 ## 16. Quy trình thêm tính năng
 

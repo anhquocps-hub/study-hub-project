@@ -132,13 +132,14 @@
   --color-surface-container-high: #e7edf4;
   --color-surface-bright: #d9e2ec;
 
-  --color-primary: #0e7490; /* chữ trắng trên nút: 5.4:1 */
-  --color-primary-hover: #155e75;
-  --color-primary-dim: rgba(14, 116, 144, 0.12);
-  --color-primary-glow: 0 0 12px rgba(14, 116, 144, 0.25);
+  /* ≥ 4.7:1 cả trên nền chip tô màu (#d9e2ec); chữ trắng trên nút 6.2:1. Kiểm tra bằng e2e/tests/ui-audit.spec.ts */
+  --color-primary: #0c6a84;
+  --color-primary-hover: #0a5669;
+  --color-primary-dim: rgba(12, 106, 132, 0.12);
+  --color-primary-glow: 0 0 12px rgba(12, 106, 132, 0.25);
   --color-on-primary: #ffffff;
 
-  --color-success: #047857;
+  --color-success: #036b4e; /* ≥ 4.9:1 trên nền badge xanh */
   --color-success-dim: rgba(5, 150, 105, 0.12);
   --color-warning: #92400e;
   --color-warning-dim: rgba(217, 119, 6, 0.12);
@@ -157,12 +158,12 @@
   --color-border: rgba(15, 23, 42, 0.12);
   --color-border-strong: rgba(15, 23, 42, 0.22);
   --border-default: 1px solid var(--color-border);
-  --border-active: 1px solid rgba(14, 116, 144, 0.6);
+  --border-active: 1px solid rgba(12, 106, 132, 0.6);
   --color-overlay: rgba(15, 23, 42, 0.45);
   --shadow-card: 0 4px 20px -4px rgba(15, 23, 42, 0.1);
   --shadow-modal: 0 20px 40px -10px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.08);
 
-  --ui-green: #047857;
+  --ui-green: #036b4e;
   --ui-green-dim: rgba(16, 185, 129, 0.18);
   --ui-purple: #4338ca;
   --ui-purple-strong: #e0e7ff;
@@ -172,6 +173,6 @@
   --ui-red-text: #991b1b;
   --ui-on-red: #ffffff;
   --ui-purple-text: #4338ca;
-  --ui-amber: #b45309;
+  --ui-amber: #92400e; /* #b45309 chỉ 3.9:1 trên nền cam nhạt */
   --ui-icon-filter: brightness(0.55) saturate(1.3);
 }

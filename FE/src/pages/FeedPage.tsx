@@ -4,7 +4,7 @@ import iconFilter from '../assets/figma/feed-filter.svg';
 import iconSearch from '../assets/figma/feed-search.svg';
 import { PostCard, PostFormModal, usePosts, useViewer } from '../features/posts';
 import { AdvancedFilterModal, type SearchFilters } from '../features/search';
-import { Avatar, Button, ErrorState, FOCUS_FALLBACK_ATTR, Skeleton } from '../shared/ui';
+import { Avatar, Button, ErrorState, FOCUS_FALLBACK_ATTR, Skeleton, toast } from '../shared/ui';
 import styles from './FeedPage.module.css';
 
 /** Bảng tin: danh sách bài viết (phân trang) + tạo/sửa/xóa bài + bình luận. */
@@ -110,7 +110,10 @@ export function FeedPage() {
               post={post}
               currentUser={viewer}
               onEdit={(item) => setEditing(item.id)}
-              onDelete={(item) => remove(item.id)}
+              onDelete={async (item) => {
+                await remove(item.id);
+                toast.success('Đã xóa bài viết.');
+              }}
               onToggleLike={(item) => toggleLike(item.id)}
               onRecruitmentAction={(item, action) => feed.setRecruitmentStatus(item.id, action)}
               onRecruitmentChange={(item, recruitment) => feed.patchRecruitment(item.id, recruitment)}
@@ -150,7 +153,15 @@ export function FeedPage() {
         <PostFormModal
           post={editingPost}
           author={composerAuthor}
-          onSubmit={(input) => (editingPost ? update(editingPost.id, input) : create(input))}
+          onSubmit={async (input) => {
+            if (editingPost) {
+              await update(editingPost.id, input);
+              toast.success('Đã lưu thay đổi.');
+            } else {
+              await create(input);
+              toast.success('Đã đăng bài viết.');
+            }
+          }}
           onClose={() => setEditing(null)}
         />
       )}

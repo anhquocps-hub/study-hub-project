@@ -40,3 +40,4 @@ export { Toaster } from './shadcn/sonner';
 /** Hiện toast: toast.success('Đã gửi báo cáo'), toast.error(...). Vùng hiện toast gắn sẵn ở App. */
 export { toast } from 'sonner';
 export { useStackedTable } from './useStackedTable';
+export { DialogFrame, DialogFrameTitle } from './DialogFrame';

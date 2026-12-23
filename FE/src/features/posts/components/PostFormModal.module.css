@@ -3,7 +3,6 @@
   width: min(560px, calc(100vw - 32px));
   max-width: none;
   max-height: calc(100dvh - 32px);
-  margin: auto;
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--ui-border-soft);
@@ -11,11 +10,6 @@
   background: var(--ui-card-low);
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
   color: var(--ui-text);
-}
-
-.dialog::backdrop {
-  background: rgba(1, 15, 31, 0.8);
-  backdrop-filter: blur(2px);
 }
 
 .panel {

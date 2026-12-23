@@ -41,7 +41,7 @@ import {
 import { useChannelMessages, type ChatMessage } from '../hooks/useChat';
 import type { Channel, ChannelIcon, ChatRoom } from '../model/chat-schemas';
 import { ChatComposer } from './ChatComposer';
-import { MessageItem } from './MessageItem';
+import { continuesGroup, MessageItem } from './MessageItem';
 import styles from './ChatWorkspace.module.css';
 
 const CHANNEL_ICONS: Record<ChannelIcon, string> = {
@@ -450,6 +450,9 @@ export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspacePro
                     Chào mừng đến với <span>#{channel.name}</span>!
                   </h2>
                   <p className={styles.welcomeText}>{room.description}</p>
+                  {chat.load.status === 'ready' && chat.items.length === 0 && (
+                    <p className={styles.welcomeText}>Chưa có tin nhắn nào. Hãy mở đầu cuộc trò chuyện!</p>
+                  )}
                   {room.highlights.length > 0 && (
                     <div className={styles.highlights}>
                       {room.highlights.map((item) => (
@@ -479,10 +482,11 @@ export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspacePro
                       {chat.isLoadingOlder ? 'Đang tải tin cũ…' : 'Tải tin cũ hơn'}
                     </button>
                   )}
-                  {visible.map((message) => {
+                  {visible.map((message, index) => {
                     const isMine = message.author.id === viewer?.id;
                     return (
                       <MessageItem
+                        continued={continuesGroup(visible[index - 1], message)}
                         key={message.clientId && message.status !== 'sent' ? message.clientId : message.id}
                         message={message}
                         kind={room.kind}
@@ -497,7 +501,8 @@ export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspacePro
                       />
                     );
                   })}
-                  {visible.length === 0 && (
+                  {/* Cộng đồng đã có thẻ chào mừng ở đầu kênh: không thêm dòng "chưa có tin nhắn" lặp ý. */}
+                  {visible.length === 0 && (query || !(isCommunity && !chat.hasOlder)) && (
                     <p className={styles.empty}>
                       {query ? 'Không có tin nhắn nào khớp từ khóa.' : 'Chưa có tin nhắn nào. Hãy mở đầu cuộc trò chuyện!'}
                     </p>

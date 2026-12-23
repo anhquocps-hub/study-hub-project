@@ -1520,6 +1520,31 @@
   opacity: 0.7;
 }
 
+/* Tin nối tiếp: sát tin trước, giờ gửi nằm ở cột avatar (40px) và chỉ hiện khi rê chuột / focus. */
+.stream > .msgContinued {
+  margin-top: -14px;
+}
+
+.community .stream > .msgContinued {
+  margin-top: -22px;
+}
+
+.gutterTime {
+  flex: none;
+  width: 40px;
+  padding-top: 3px;
+  font-size: var(--font-size-xs);
+  line-height: 16px;
+  color: var(--ui-text-3);
+  text-align: center;
+  visibility: hidden;
+}
+
+.message:hover .gutterTime,
+.message:focus-within .gutterTime {
+  visibility: visible;
+}
+
 .edited {
   font-size: var(--font-size-xs);
   color: var(--text-muted);

@@ -53,7 +53,8 @@
   h5,
   h6,
   strong,
-  b {
+  b,
+  th {
     font-weight: 600;
   }
 

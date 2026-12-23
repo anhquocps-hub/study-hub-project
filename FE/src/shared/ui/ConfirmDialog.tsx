@@ -1,8 +1,9 @@
 import { AlertDialog as AlertDialogPrimitive } from 'radix-ui';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { cn } from '@/shared/lib/utils';
 import { Button } from './Button';
 import { dialogSurface } from './Modal';
+import { useReturnFocus } from './returnFocus';
 import { AlertDialogOverlay, AlertDialogPortal } from './shadcn/alert-dialog';
 
 interface ConfirmDialogProps {
@@ -17,15 +18,7 @@ interface ConfirmDialogProps {
   onCancel: () => void;
 }
 
-/** Đánh dấu vùng nhận focus khi phần tử mở hộp thoại bị gỡ (ví dụ đã xóa bình luận). Vùng cần tabIndex={-1}. */
-export const FOCUS_FALLBACK_ATTR = 'data-focus-fallback';
-
-/** Phần tử đang có focus lúc hộp thoại mở, và vùng dự phòng gần nhất của nó. */
-function captureOpener() {
-  const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  const fallback = opener?.parentElement?.closest<HTMLElement>(`[${FOCUS_FALLBACK_ATTR}]`) ?? null;
-  return { opener, fallback };
-}
+export { FOCUS_FALLBACK_ATTR } from './returnFocus';
 
 /**
  * Hộp thoại xác nhận hành động phá hủy (design.md §7.4), dựa trên AlertDialog của shadcn/ui (Radix):
@@ -34,7 +27,7 @@ function captureOpener() {
  * vùng tổ tiên gần nhất có thuộc tính data-focus-fallback.
  */
 export function ConfirmDialog({ title, message, confirmLabel, isBusy = false, error, onConfirm, onCancel }: ConfirmDialogProps) {
-  const [{ opener, fallback }] = useState(captureOpener); // đọc lúc render đầu, trước khi focus chuyển vào hộp thoại
+  const returnFocus = useReturnFocus();
   const contentRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
 
@@ -63,11 +56,7 @@ export function ConfirmDialog({ title, message, confirmLabel, isBusy = false, er
             event.preventDefault();
             (isBusy ? contentRef.current : cancelRef.current)?.focus();
           }}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            if (opener?.isConnected) opener.focus();
-            else if (fallback?.isConnected) fallback.focus();
-          }}
+          onCloseAutoFocus={returnFocus}
         >
           <AlertDialogPrimitive.Title className="tw:mb-2 tw:text-lg tw:leading-7 tw:font-semibold">{title}</AlertDialogPrimitive.Title>
           <AlertDialogPrimitive.Description className="tw:text-sm tw:text-muted-foreground">
