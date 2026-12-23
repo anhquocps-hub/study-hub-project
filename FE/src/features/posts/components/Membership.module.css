@@ -250,3 +250,10 @@
   margin: 0;
   font-size: 1.375rem;
 }
+
+/* Vùng chạm tối thiểu 44px trên màn hẹp / thiết bị cảm ứng. */
+@media (max-width: 640px), (pointer: coarse) {
+  .action {
+    min-height: 44px;
+  }
+}

@@ -670,3 +670,26 @@
     transition: none;
   }
 }
+
+/* Vùng chạm tối thiểu 44px trên màn hẹp / thiết bị cảm ứng. */
+@media (max-width: 640px), (pointer: coarse) {
+  .headerIcon {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .user,
+  .logo {
+    min-height: 44px;
+  }
+
+  .user {
+    min-width: 44px;
+    justify-content: center;
+  }
+
+  .logo {
+    display: inline-flex;
+    align-items: center;
+  }
+}

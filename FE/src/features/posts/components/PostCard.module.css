@@ -431,3 +431,23 @@
   display: flex;
   justify-content: flex-end;
 }
+
+/* Vùng chạm tối thiểu 44px trên màn hẹp / thiết bị cảm ứng. */
+@media (max-width: 640px), (pointer: coarse) {
+  .moreBtn {
+    width: 44px;
+    height: 44px;
+    margin: -10px -12px 0 0;
+  }
+
+  .actions {
+    gap: 4px;
+  }
+
+  .action {
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 6px;
+  }
+}

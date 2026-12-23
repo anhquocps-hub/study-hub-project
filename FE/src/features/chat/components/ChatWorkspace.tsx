@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type UIEvent } from 'react';
+import { PanelLeft as IconChannels, Search as IconSearchLucide } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import iconCalendar from '../../../assets/figma/com-calendar.svg';
 import iconChevron from '../../../assets/figma/chat-chevron.svg';
@@ -16,7 +17,6 @@ import iconServer from '../../../assets/figma/chat-server.svg';
 import iconSettings from '../../../assets/figma/chat-settings.svg';
 import iconTerminal from '../../../assets/figma/chat-terminal.svg';
 import iconAbet from '../../../assets/figma/com-abet.svg';
-import iconArrow from '../../../assets/figma/com-arrow.svg';
 import iconClose from '../../../assets/figma/com-close.svg';
 import iconDatabase from '../../../assets/figma/com-database.svg';
 import iconComMembers from '../../../assets/figma/com-members.svg';
@@ -27,7 +27,17 @@ import iconRules from '../../../assets/figma/com-rules.svg';
 import iconComSettings from '../../../assets/figma/com-settings.svg';
 import iconSyllabus from '../../../assets/figma/com-syllabus.svg';
 import { useAuth } from '../../auth';
-import { Avatar, ButtonLink, ErrorState, Skeleton } from '../../../shared/ui';
+import {
+  Avatar,
+  ButtonLink,
+  ErrorState,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  Skeleton,
+  toast,
+} from '../../../shared/ui';
 import { useChannelMessages, type ChatMessage } from '../hooks/useChat';
 import type { Channel, ChannelIcon, ChatRoom } from '../model/chat-schemas';
 import { ChatComposer } from './ChatComposer';
@@ -87,9 +97,22 @@ interface SidebarProps {
   activeId: string;
   onSelect: (id: string) => void;
   settingsMenu?: ReactNode;
+  onInvite?: () => void;
+  /** Hiển thị trong ngăn trượt trên màn hẹp (thay vì cột bên trái). */
+  inSheet?: boolean;
 }
 
-function Sidebar({ room, activeId, onSelect, settingsMenu }: SidebarProps) {
+/** Cộng đồng: "mời" = gửi link; người nhận mở link sẽ xem trước và bấm tham gia. */
+async function copyRoomLink() {
+  try {
+    await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}`);
+    toast.success('Đã sao chép liên kết cộng đồng. Gửi cho bạn bè để mời tham gia.');
+  } catch {
+    toast.error('Không sao chép được liên kết. Hãy sao chép địa chỉ trên thanh trình duyệt.');
+  }
+}
+
+function Sidebar({ room, activeId, onSelect, settingsMenu, onInvite, inSheet = false }: SidebarProps) {
   const isCommunity = room.kind === 'COMMUNITY';
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLSpanElement>(null);
@@ -111,30 +134,33 @@ function Sidebar({ room, activeId, onSelect, settingsMenu }: SidebarProps) {
     };
   }, [menuOpen]);
   return (
-    <aside className={styles.sidebar} aria-label={`Kênh của ${room.name}`}>
+    <aside className={inSheet ? `${styles.sidebar} ${styles.sidebarInSheet}` : styles.sidebar} aria-label={`Kênh của ${room.name}`}>
       <div className={styles.roomHead}>
         <div className={styles.roomTitleRow}>
           <div className={styles.roomTitle}>
             <h2 className={styles.roomName}>{room.name}</h2>
             <span className={`${styles.badge} ${styles.roomBadge} ${styles[room.badge.tone]}`}>{room.badge.text}</span>
           </div>
-          <span className={styles.settingsWrap} ref={menuRef}>
-            <button
-              type="button"
-              className={styles.iconBtn}
-              aria-label="Cài đặt"
-              aria-expanded={settingsMenu ? menuOpen : undefined}
-              onClick={() => setMenuOpen((open) => !open)}
-            >
-              <img src={isCommunity ? iconComSettings : iconSettings} alt="" />
-            </button>
-            {settingsMenu && menuOpen && <div className={styles.settingsMenu}>{settingsMenu}</div>}
-          </span>
+          {settingsMenu && (
+            <span className={styles.settingsWrap} ref={menuRef}>
+              <button
+                type="button"
+                className={styles.iconBtn}
+                aria-label="Cài đặt"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((open) => !open)}
+              >
+                <img src={isCommunity ? iconComSettings : iconSettings} alt="" />
+              </button>
+              {menuOpen && <div className={styles.settingsMenu}>{settingsMenu}</div>}
+            </span>
+          )}
         </div>
         <p className={styles.roomSubtitle}>{room.subtitle}</p>
-        {isCommunity && (
-          <button type="button" className={styles.inviteWide}>
-            <img src={iconInvite} alt="" />+ Mời bạn cùng lớp
+        {isCommunity && onInvite && (
+          <button type="button" className={styles.inviteWide} onClick={onInvite}>
+            <img src={iconInvite} alt="" />
+            Mời bạn cùng lớp
           </button>
         )}
       </div>
@@ -213,6 +239,8 @@ export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspacePro
   const [showPinned, setShowPinned] = useState(true);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [newCount, setNewCount] = useState(0);
+  const [channelsOpen, setChannelsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const streamRef = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
   const prepend = useRef<{ height: number; top: number } | null>(null);
@@ -273,6 +301,7 @@ export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspacePro
 
   const selectChannel = (id: string) => {
     setQuery('');
+    setChannelsOpen(false);
     setSearchParams({ channel: id }, { replace: true });
   };
 
@@ -284,11 +313,42 @@ export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspacePro
 
   return (
     <div className={`${styles.root} ${isCommunity ? styles.community : styles.space}`}>
-      <Sidebar room={room} activeId={channel.id} onSelect={selectChannel} settingsMenu={settingsMenu} />
+      <Sidebar
+        room={room}
+        activeId={channel.id}
+        onSelect={selectChannel}
+        settingsMenu={settingsMenu}
+        onInvite={isCommunity ? () => void copyRoomLink() : undefined}
+      />
+
+      {/* Màn hẹp: cột kênh ẩn đi, mở bằng nút "Kênh" trên thanh tiêu đề. */}
+      <Sheet open={channelsOpen} onOpenChange={setChannelsOpen}>
+        <SheetContent side="left" className={styles.channelSheet}>
+          <SheetTitle className={styles.srOnly}>Kênh của {room.name}</SheetTitle>
+          <SheetDescription className={styles.srOnly}>Chọn kênh để xem tin nhắn.</SheetDescription>
+          <Sidebar
+            room={room}
+            activeId={channel.id}
+            onSelect={selectChannel}
+            settingsMenu={settingsMenu}
+            onInvite={isCommunity ? () => void copyRoomLink() : undefined}
+            inSheet
+          />
+        </SheetContent>
+      </Sheet>
 
       <section className={styles.main} aria-label={`Kênh #${channel.name}`}>
-        <header className={styles.topBar}>
+        <header className={searchOpen ? `${styles.topBar} ${styles.topBarSearching}` : styles.topBar}>
           <div className={styles.topLeft}>
+            <button
+              type="button"
+              className={`${styles.iconBtn} ${styles.mobileOnly}`}
+              aria-label="Kênh"
+              aria-expanded={channelsOpen}
+              onClick={() => setChannelsOpen(true)}
+            >
+              <IconChannels size={20} aria-hidden="true" />
+            </button>
             <h1 className={styles.channelTitle}>
               {isCommunity ? <span className={styles.titleHash}>#</span> : <img src={iconHash} alt="" />}
               {channel.name}
@@ -324,12 +384,25 @@ export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspacePro
                 aria-label="Tìm kiếm tin nhắn"
               />
             </label>
+            <button
+              type="button"
+              className={`${styles.iconBtn} ${styles.mobileOnly}`}
+              aria-label={searchOpen ? 'Đóng tìm kiếm tin nhắn' : 'Tìm kiếm tin nhắn'}
+              aria-pressed={searchOpen}
+              onClick={() => {
+                if (searchOpen) setQuery('');
+                setSearchOpen((open) => !open);
+              }}
+            >
+              <IconSearchLucide size={20} aria-hidden="true" />
+            </button>
             <span className={styles.people}>
               <MemberStack room={room} />
-              <button type="button" className={styles.invite}>
-                {!isCommunity && <img src={iconInvite} alt="" />}
-                {isCommunity ? 'Mời bạn' : 'Mời'}
-              </button>
+              {isCommunity && (
+                <button type="button" className={styles.invite} onClick={() => void copyRoomLink()}>
+                  Mời bạn
+                </button>
+              )}
             </span>
           </div>
         </header>
@@ -347,9 +420,6 @@ export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspacePro
               <strong>Ghim từ {room.pinned.authorName}:</strong>
               <span>{room.pinned.text}</span>
             </p>
-            <button type="button" className={styles.pinnedCta}>
-              Xem ngay <img src={iconArrow} alt="" />
-            </button>
             <button type="button" className={styles.iconBtn} aria-label="Ẩn tin ghim" onClick={() => setShowPinned(false)}>
               <img src={iconClose} alt="" />
             </button>

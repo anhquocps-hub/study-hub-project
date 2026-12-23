@@ -1,6 +1,6 @@
 # UniSpace — Quy chuẩn thiết kế và cấu trúc Frontend
 
-> Phiên bản: 1.3  
+> Phiên bản: 1.4  
 > Phạm vi: thư mục `FE/`  
 > Công nghệ hiện tại: React 19, TypeScript, Vite, CSS Modules, shadcn/ui (Tailwind v4 tiền tố `tw:`)  
 > Trạng thái: tài liệu chuẩn áp dụng cho mọi màn hình và thay đổi Frontend mới
@@ -165,7 +165,9 @@ Breakpoint tham chiếu:
 | Desktop | `1024px` | Sidebar cố định + vùng nội dung |
 | Wide | `1280px` | Có thể mở member/resource panel |
 
-Chỉ dùng 4 mốc trên trong `@media`: `max-width: 640px` (mobile), `min-width: 768px`, `min-width: 1024px` / `max-width: 1023px`, `max-width: 1279px`. Biến CSS không dùng được trong `@media` nên mốc được viết số trực tiếp.
+**Bảng dữ liệu:** dưới `768px` mỗi dòng thành một khối, mỗi ô có nhãn tên cột: gắn `ref={useStackedTable()}` vào `<table>` (`shared/ui`); cột thao tác đặt `data-label=""` để không có nhãn. Từ `768px` trở lên, bảng rộng hơn khung thì cuộn ngang và cột cuối (thao tác) được ghim ở mép phải (`position: sticky`). Không đặt `min-width` cố định cho bảng.
+
+Chỉ dùng 4 mốc trên trong `@media`: `max-width: 640px` (mobile), `min-width: 768px` / `max-width: 767px`, `min-width: 1024px` / `max-width: 1023px`, `max-width: 1279px`. Biến CSS không dùng được trong `@media` nên mốc được viết số trực tiếp.
 
 Component phải kiểm tra tối thiểu ở các độ rộng `360px`, `768px`, `1024px` và `1440px`. Không tạo horizontal scroll ngoài các vùng chủ đích như bảng hoặc code block.
 
@@ -239,7 +241,7 @@ Thứ tự thông tin chuẩn:
 
 ### 8.4. Space và chat
 
-Gồm channel sidebar, chat header, message stream và member/resource panel. Tin nhắn hỗ trợ Markdown, code block và attachment; nội dung do người dùng nhập phải được sanitize trước khi render HTML.
+Gồm channel sidebar, chat header, message stream và member/resource panel. Trên mobile, cột kênh ẩn và mở bằng nút "Kênh" (biểu tượng panel) dạng `Sheet` từ trái; ô tìm tin nhắn bật bằng nút kính lúp và hiện thành hàng riêng dưới thanh tiêu đề. Tin nhắn hỗ trợ Markdown, code block và attachment; nội dung do người dùng nhập phải được sanitize trước khi render HTML.
 
 ### 8.5. Admin
 
@@ -251,6 +253,7 @@ Dashboard và bảng quản trị ưu tiên khả năng quét dữ liệu: filte
 - Chỉ animate `transform` và `opacity` khi có thể.
 - Tôn trọng `prefers-reduced-motion: reduce`.
 - Focus ring phải luôn nhìn thấy khi điều hướng bằng bàn phím.
+- Vùng chạm tối thiểu `44×44px` trên màn hẹp và thiết bị cảm ứng: viết trong `@media (max-width: 640px), (pointer: coarse)` để giao diện desktop không bị thưa. Nút dùng chung (`Button` cỡ md) đã tự lên 44px. Link chữ nằm trong câu được miễn.
 - Thứ tự tab phải theo thứ tự thị giác và logic.
 - Ảnh nội dung có `alt`; ảnh trang trí dùng `alt=""`.
 - Icon trang trí dùng `aria-hidden="true"`.

@@ -390,3 +390,10 @@
     transition: none;
   }
 }
+
+/* Vùng chạm tối thiểu 44px trên màn hẹp / thiết bị cảm ứng. */
+@media (max-width: 640px), (pointer: coarse) {
+  .btnSecondary {
+    min-height: 44px;
+  }
+}

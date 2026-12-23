@@ -397,7 +397,6 @@
 
 .table {
   width: 100%;
-  min-width: 1100px;
   border-collapse: collapse;
   font-size: var(--font-size-xs);
 }
@@ -429,6 +428,29 @@
   background: color-mix(in srgb, var(--ui-accent) 5%, transparent) !important;
 }
 
+/* Bảng rộng hơn khung (8 cột): cột Thao tác ghim ở mép phải, các cột khác cuộn ngang bên dưới. */
+@media (min-width: 768px) {
+  .table th:last-child,
+  .table td:last-child {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    box-shadow: -1px 0 0 var(--ui-border-soft);
+  }
+
+  .table th:last-child {
+    background: var(--ui-chip);
+  }
+
+  .table td:last-child {
+    background: var(--ui-card);
+  }
+
+  .table tbody tr:nth-child(even) td:last-child {
+    background: var(--ui-card-low);
+  }
+}
+
 .clickableRow {
   cursor: pointer;
 }
@@ -448,6 +470,7 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
+  min-width: 200px; /* tên và email là cột chính: không bị bóp khi bảng hẹp */
 }
 
 .avatarWrap {
@@ -518,7 +541,7 @@
   font-size: var(--font-size-xs);
   line-height: 16px;
   color: var(--ui-text-3);
-  word-break: break-all;
+  overflow-wrap: anywhere; /* chỉ ngắt khi không vừa, không cắt giữa chữ một cách vô cớ */
 }
 
 .school {

@@ -309,6 +309,24 @@
   vertical-align: top;
 }
 
+/* Bảng rộng hơn khung thì cuộn ngang; cột cuối (thao tác / trạng thái) ghim ở mép phải để luôn thấy. */
+@media (min-width: 768px) {
+  .table th:last-child,
+  .table td:last-child {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+  }
+
+  .table th:last-child {
+    background: var(--ui-card-low);
+  }
+
+  .table td:last-child {
+    background: var(--ui-card);
+  }
+}
+
 .rowButton {
   cursor: pointer;
 }

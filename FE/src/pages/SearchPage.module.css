@@ -335,3 +335,14 @@
     padding: 8px 12px;
   }
 }
+
+/* Vùng chạm tối thiểu 44px trên màn hẹp / thiết bị cảm ứng. */
+@media (max-width: 640px), (pointer: coarse) {
+  .tab,
+  .primaryBtn,
+  .filterBtn,
+  .moreBtn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

@@ -25,7 +25,7 @@ export const buttonVariants = cva(
           'tw:bg-destructive tw:text-white tw:hover:not-disabled:bg-destructive/90 tw:focus-visible:ring-destructive/40',
       },
       size: {
-        md: 'tw:min-h-10 tw:px-4 tw:text-sm',
+        md: 'tw:min-h-10 tw:px-4 tw:text-sm tw:max-sm:min-h-11 tw:pointer-coarse:min-h-11',
         lg: 'tw:min-h-12 tw:px-6 tw:text-base',
       },
       fullWidth: {

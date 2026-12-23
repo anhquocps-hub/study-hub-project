@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { getErrorMessage } from '../../../services/http-client';
-import { Avatar, Button, ConfirmDialog } from '../../../shared/ui';
+import { Avatar, Button, ConfirmDialog, useStackedTable } from '../../../shared/ui';
 import { adminApi } from '../api';
 import { notifyAdminChanged } from '../hooks/admin-refresh';
 import { useCursorList } from '../hooks/useCursorList';
@@ -43,6 +43,7 @@ const isOpen = (r: AdminReport) => r.status === 'PENDING' || r.status === 'REVIE
 
 /** Trang "Xử lý báo cáo vi phạm" (US-F12-03). Bộ lọc nằm trên URL: ?status=&type=&report=. */
 export function ReportQueue() {
+  const tableRef = useStackedTable();
   const [params, setParams] = useSearchParams();
   const query = readQuery(params);
   const selectedId = params.get('report');
@@ -115,7 +116,7 @@ export function ReportQueue() {
             ) : (
               <>
                 <div className={styles.tableScroll}>
-                  <table className={styles.table} aria-label="Danh sách báo cáo">
+                  <table ref={tableRef} className={styles.table} aria-label="Danh sách báo cáo">
                     <thead>
                       <tr>
                         <th scope="col">Nội dung bị báo cáo</th>
