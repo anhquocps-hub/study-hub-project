@@ -1,0 +1,83 @@
+.page {
+  display: grid;
+  place-items: start center;
+  padding: 48px 16px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  width: min(480px, 100%);
+  padding: 32px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-card-low);
+  color: var(--ui-text);
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.eyebrow {
+  font-size: var(--font-size-sm);
+  color: var(--ui-text-2);
+}
+
+.title {
+  font-size: var(--font-size-2xl);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-sm);
+  color: var(--ui-text-2);
+}
+
+.description {
+  font-size: var(--font-size-md);
+  line-height: 1.5;
+  color: var(--ui-text-2);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  font-size: var(--font-size-sm);
+  color: var(--ui-text-2);
+}
+
+.blocked {
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  color: var(--color-danger-text);
+}
+
+.join {
+  margin-top: 4px;
+}
+
+.back {
+  margin-top: 8px;
+  font-size: var(--font-size-sm);
+  color: var(--ui-accent);
+}
+
+@media (max-width: 639px) {
+  .page {
+    padding: 24px 16px;
+  }
+
+  .card {
+    padding: 20px;
+  }
+}

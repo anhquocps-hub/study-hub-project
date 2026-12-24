@@ -20,10 +20,12 @@ interface MyRequestsViewProps {
   /** Tab thêm do trang ghép vào (vd. "Kết bạn" của feature friends), để posts không phụ thuộc feature khác. */
   extraTab?: { label: ReactNode; content: ReactNode };
   initialTab?: Tab;
+  /** Hiện trên đầu tab "Lời mời nhận được" (vd. lời mời vào không gian nhóm của feature chat). */
+  invitationsExtra?: ReactNode;
 }
 
 /** Trang "Lời mời & yêu cầu": lời mời nhận được và yêu cầu tham gia đã gửi (US-F07-05, US-F07-06). */
-export function MyRequestsView({ extraTab, initialTab = 'invitations' }: MyRequestsViewProps = {}) {
+export function MyRequestsView({ extraTab, initialTab = 'invitations', invitationsExtra }: MyRequestsViewProps = {}) {
   const [tab, setTab] = useState<Tab>(initialTab);
   return (
     <section className={styles.panel} aria-labelledby="my-requests-title">
@@ -61,7 +63,12 @@ export function MyRequestsView({ extraTab, initialTab = 'invitations' }: MyReque
           </button>
         )}
       </div>
-      {tab === 'invitations' ? <InvitationList /> : tab === 'requests' ? <RequestList /> : extraTab?.content}
+      {tab === 'invitations' ? (
+        <>
+          {invitationsExtra}
+          <InvitationList />
+        </>
+      ) : tab === 'requests' ? <RequestList /> : extraTab?.content}
     </section>
   );
 }

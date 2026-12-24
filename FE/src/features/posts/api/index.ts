@@ -20,5 +20,5 @@ export const membershipApi = useMock ? mockMembershipApi : realMembershipApi;
 /** Từ F05 cả BE thật và mock đều nhận đủ 5 loại bài. */
 export const SUPPORTED_POST_TYPES: readonly PostType[] = postTypeSchema.options;
 
-export type { PostQuery } from './posts-api';
+export type { PostQuery, ShareTarget } from './posts-api';
 export type { CommentQuery } from './comments-api';

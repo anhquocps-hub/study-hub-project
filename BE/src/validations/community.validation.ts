@@ -51,6 +51,8 @@ export const listMembersQuery = z.object({
   status: z.enum(['ACTIVE', 'PENDING']).default('ACTIVE'),
   limit: z.string().optional(),
   cursor: z.string().optional(),
+  /** Tìm theo tên (gợi ý @ khi đăng bài trong cộng đồng). */
+  q: z.string().trim().max(50).optional(),
 });
 
 export type CreateCommunityDto = z.output<typeof createCommunitySchema>;

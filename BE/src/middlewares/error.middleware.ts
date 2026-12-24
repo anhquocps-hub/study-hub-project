@@ -23,6 +23,7 @@ export function errorHandler(
     res.status(err.status).json({
       message: err.message,
       ...(err.code && { code: err.code }),
+      ...(err.details && { details: err.details }),
       fieldErrors: err.fieldErrors,
     });
     return;

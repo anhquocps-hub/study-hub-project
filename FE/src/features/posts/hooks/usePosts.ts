@@ -7,6 +7,9 @@ import type { RecruitmentAction } from '../components/PostCard';
 import type { Post, PostInput } from '../model/post-schemas';
 import type { Recruitment } from '../model/recruitment-schemas';
 
+/** feed = bảng tin (lọc theo môn); saved = trang "Đã lưu". */
+export type PostSource = 'feed' | 'saved';
+
 /** Số bài mỗi lần tải trên bảng tin. */
 export const FEED_PAGE_SIZE = 5;
 
@@ -15,10 +18,15 @@ export const FEED_PAGE_SIZE = 5;
  * Sau mỗi thao tác chỉ cập nhật đúng bài bị đổi trong danh sách, không tải lại cả feed.
  * Lỗi của thao tác được ném ra để nơi gọi (form, nút) hiển thị; lỗi "xem thêm" nằm ở loadMoreError.
  */
-export function usePosts(subject: string) {
-  const { state, retry } = useAsyncData(`posts:${subject}`, (signal) =>
-    postsApi.listPosts({ subject, limit: FEED_PAGE_SIZE }, signal),
+export function usePosts(subject: string, source: PostSource = 'feed', communityId?: string) {
+  const fetchPage = useCallback(
+    (cursor: string | undefined, signal: AbortSignal) =>
+      source === 'saved'
+        ? postsApi.listSavedPosts({ cursor, limit: FEED_PAGE_SIZE }, signal)
+        : postsApi.listPosts({ subject, communityId, cursor, limit: FEED_PAGE_SIZE }, signal),
+    [subject, source, communityId],
   );
+  const { state, retry } = useAsyncData(`posts:${source}:${communityId ?? ''}:${subject}`, (signal) => fetchPage(undefined, signal));
   const [posts, setPosts] = useState<Post[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -45,7 +53,7 @@ export function usePosts(subject: string) {
     setIsLoadingMore(true);
     setLoadMoreError(null);
     try {
-      const page = await postsApi.listPosts({ subject, cursor: nextCursor, limit: FEED_PAGE_SIZE }, controller.signal);
+      const page = await fetchPage(nextCursor, controller.signal);
       if (controller.signal.aborted) return;
       setPosts((list) => mergeById(list, page.items));
       setNextCursor(page.nextCursor);
@@ -57,7 +65,7 @@ export function usePosts(subject: string) {
         setIsLoadingMore(false);
       }
     }
-  }, [nextCursor, subject]);
+  }, [nextCursor, fetchPage]);
 
   const replace = useCallback(
     (updated: Post) => setPosts((list) => list.map((post) => (post.id === updated.id ? updated : post))),
@@ -98,6 +106,15 @@ export function usePosts(subject: string) {
     setPosts((list) => list.map((post) => (post.id === postId ? { ...post, recruitment } : post)));
   }, []);
 
+  /** Lưu / bỏ lưu xong (PostCard tự gọi API): trang Đã lưu bỏ bài vừa bỏ lưu khỏi danh sách. */
+  const applySaved = useCallback(
+    (updated: Post) => {
+      if (source === 'saved' && !updated.savedByMe) setPosts((list) => list.filter((post) => post.id !== updated.id));
+      else replace(updated);
+    },
+    [source, replace],
+  );
+
   /** Bình luận được thêm/xóa trong CommentSection: cập nhật số đếm trên thẻ bài. */
   const adjustCommentCount = useCallback((postId: string, delta: number) => {
     setPosts((list) =>
@@ -117,6 +134,7 @@ export function usePosts(subject: string) {
     update,
     remove,
     toggleLike,
+    applySaved,
     setRecruitmentStatus,
     patchRecruitment,
     adjustCommentCount,

@@ -1,8 +1,9 @@
+import { Flag, Pencil, Pin, PinOff, Reply, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import iconSend from '../../../assets/figma/chat-send.svg';
 import { getErrorMessage } from '../../../services/http-client';
-import { Avatar, ConfirmDialog, FOCUS_FALLBACK_ATTR } from '../../../shared/ui';
+import { Avatar, ConfirmDialog, FOCUS_FALLBACK_ATTR, IconActionButton } from '../../../shared/ui';
 import { ReportButton } from '../../reports';
 import { useCommentThread } from '../hooks/useCommentThread';
 import type { Comment } from '../model/comment-schemas';
@@ -148,44 +149,49 @@ export function CommentItem({ comment, currentUser, onUpdate, onDelete, onReplie
             </time>
             {comment.isEdited && !comment.isDeleted && <span>(đã sửa)</span>}
             {onTogglePin && isRoot && !comment.isDeleted && (
-              <button
+              <IconActionButton
                 ref={pinBtnRef}
-                type="button"
-                className={styles.metaBtn}
-                aria-label={`${isPinned ? 'Bỏ ghim' : 'Ghim'} bình luận của ${author}`}
+                label={isPinned ? 'Bỏ ghim' : 'Ghim'}
+                accessibleName={`${isPinned ? 'Bỏ ghim' : 'Ghim'} bình luận của ${author}`}
+                className={styles.iconBtn}
+                data-active={isPinned || undefined}
                 onClick={() => void togglePin()}
                 disabled={isPinning}
               >
-                {isPinned ? 'Bỏ ghim' : 'Ghim'}
-              </button>
+                {isPinned ? <PinOff size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />}
+              </IconActionButton>
             )}
             {isRoot && currentUser && !comment.isDeleted && (
-              <button ref={replyBtnRef} type="button" className={styles.metaBtn} onClick={startReply}>
-                Trả lời
-              </button>
+              <IconActionButton ref={replyBtnRef} label="Trả lời" className={styles.iconBtn} onClick={startReply}>
+                <Reply size={14} aria-hidden="true" />
+              </IconActionButton>
             )}
             {currentUser && !isMine && !comment.isDeleted && (
-              <ReportButton target={{ type: 'COMMENT', id: comment.id, name: `của ${author}` }} className={styles.metaBtn} />
+              <ReportButton
+                target={{ type: 'COMMENT', id: comment.id, name: `của ${author}` }}
+                className={styles.iconBtn}
+                icon={<Flag size={14} aria-hidden="true" />}
+              />
             )}
             {isMine && !comment.isDeleted && (
               <>
-                <button
+                <IconActionButton
                   ref={editBtnRef}
-                  type="button"
-                  className={styles.metaBtn}
-                  aria-label={`Sửa bình luận của ${author}`}
+                  label="Sửa"
+                  accessibleName={`Sửa bình luận của ${author}`}
+                  className={styles.iconBtn}
                   onClick={() => setIsEditing(true)}
                 >
-                  Sửa
-                </button>
-                <button
-                  type="button"
-                  className={`${styles.metaBtn} ${styles.danger}`}
-                  aria-label={`Xóa bình luận của ${author}`}
+                  <Pencil size={14} aria-hidden="true" />
+                </IconActionButton>
+                <IconActionButton
+                  label="Xóa"
+                  accessibleName={`Xóa bình luận của ${author}`}
+                  className={`${styles.iconBtn} ${styles.danger}`}
                   onClick={() => setConfirmState({ busy: false, error: null })}
                 >
-                  Xóa
-                </button>
+                  <Trash2 size={14} aria-hidden="true" />
+                </IconActionButton>
               </>
             )}
           </div>

@@ -1,4 +1,4 @@
-import type { JoinRequestStatus, RecruitmentStatus } from '@prisma/client';
+import type { JoinRequestStatus, RecruitmentStatus, SpaceJoinSource } from '@prisma/client';
 
 export function statusAfterMemberAdded(
   current: RecruitmentStatus,
@@ -51,4 +51,12 @@ export function spaceNameFor(r: {
   if (r.project) return r.project.projectName;
   if (r.studyGroup?.classCode) return `${r.studyGroup.subjectName} · ${r.studyGroup.classCode}`;
   return `Nhóm học ${r.studyGroup?.subjectName ?? ''}`.trim();
+}
+
+/**
+ * Thành viên chiếm một chỗ của bài tuyển: vào qua bài tuyển (xin vào / lời mời của bài), không phải owner.
+ * Người vào qua lời mời Space hoặc link mời không tính chỗ (F08 mở rộng).
+ */
+export function takesSeat(m: { userId: string; joinedVia: SpaceJoinSource }, ownerId: string) {
+  return m.userId !== ownerId && m.joinedVia === 'RECRUITMENT';
 }

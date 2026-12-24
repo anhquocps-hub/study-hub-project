@@ -195,7 +195,7 @@ export function useChannelMessages(channelId: string, viewer: Viewer | null) {
 
   /** Gửi lạc quan: tin hiện ngay với trạng thái "đang gửi". */
   const send = useCallback(
-    (content: string, attachments: Attachment[], replyTo: ChatMessage | null) => {
+    (content: string, attachments: Attachment[], replyTo: ChatMessage | null, mentionIds: string[] = []) => {
       const me = viewerRef.current;
       if (!me) return;
       const clientId = crypto.randomUUID();
@@ -204,6 +204,7 @@ export function useChannelMessages(channelId: string, viewer: Viewer | null) {
         content,
         replyToId: replyTo?.id ?? null,
         attachmentIds: attachments.map((a) => a.id),
+        mentionIds,
       };
       const now = new Date().toISOString();
       const pending: ChatMessage = {

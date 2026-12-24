@@ -1,0 +1,241 @@
+/* Hộp thoại "Chia sẻ bài viết" (SharePostDialog). */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-container-high);
+  font-size: var(--font-size-sm);
+}
+
+.previewText {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: var(--font-size-md);
+  font-weight: 500;
+}
+
+.optional {
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+}
+
+.textarea,
+.searchInput {
+  width: 100%;
+  border: var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--color-field);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--font-size-md);
+}
+
+.textarea {
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+.search {
+  position: relative;
+  display: block;
+}
+
+.searchIcon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  color: var(--text-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.searchInput {
+  min-height: 40px;
+  padding: 8px 12px 8px 36px;
+}
+
+.textarea:focus-visible,
+.searchInput:focus-visible,
+.linkBtn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.targets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-height: min(40dvh, 320px);
+  overflow-y: auto;
+  /* chừa chỗ cho viền focus của nút "Gửi" */
+  padding: 2px;
+  margin: -2px;
+}
+
+.groupTitle {
+  margin: 0 0 var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: var(--space-1) 0;
+}
+
+.avatar,
+.spaceIcon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+
+.spaceIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-dim);
+  color: var(--color-primary);
+}
+
+.rowBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rowName {
+  overflow: hidden;
+  font-size: var(--font-size-md);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowMeta,
+.rowError {
+  font-size: var(--font-size-xs);
+}
+
+.rowMeta {
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowError {
+  color: var(--color-danger-text);
+}
+
+.sendBtn {
+  flex: none;
+  min-width: 76px;
+}
+
+.sent {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 76px;
+  color: var(--color-success);
+  font-size: var(--font-size-md);
+  font-weight: 500;
+}
+
+.empty,
+.loadError {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-md);
+}
+
+.loadError {
+  color: var(--color-danger-text);
+}
+
+.linkBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: var(--border-default);
+}
+
+@media (max-width: 640px) {
+  .sendBtn,
+  .sent {
+    min-height: 44px;
+  }
+}
+
+.communityNote {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-chip-high);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.communityNote svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}

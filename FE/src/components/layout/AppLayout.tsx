@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { MessageCircle, SlidersHorizontal } from 'lucide-react';
+import { BellOff, Bookmark, MessageCircle, SlidersHorizontal } from 'lucide-react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import iconSearch from '../../assets/figma/header-search.svg';
 import iconChevron from '../../assets/figma/nav-chevron.svg';
@@ -13,7 +13,15 @@ import iconProject from '../../assets/figma/nav-project.svg';
 import iconSettings from '../../assets/figma/nav-settings.svg';
 import iconStudy from '../../assets/figma/nav-study.svg';
 import { useAuth } from '../../features/auth';
-import { setRealtimeUser, useMyRooms, type RoomSummary } from '../../features/chat';
+import {
+  CreateSpaceDialog,
+  isMuted,
+  setRealtimeUser,
+  useGroupUnread,
+  useMyRooms,
+  useNotificationSettings,
+  type RoomSummary,
+} from '../../features/chat';
 import { CreateCommunityDialog, useMyCommunities, type Community } from '../../features/communities';
 import { useConversations } from '../../features/friends';
 import { NotificationBell } from '../../features/notifications';
@@ -30,9 +38,16 @@ import { Avatar, IconMenu, IconSearch, IconShieldCheck, IconUserPlus, ThemeToggl
 import styles from './AppLayout.module.css';
 import { NAV_ID, NavToggle, ShellFrame, useCollapsedTitle, useNavShell } from './nav-shell';
 
-function RoomLink({ room }: { room: RoomSummary }) {
+/** Thông báo của nhóm ở thanh trái: số tin mới chưa xem, hoặc đang tắt tiếng. */
+interface RoomStatus {
+  unread: number;
+  muted: boolean;
+}
+
+function RoomLink({ room, status }: { room: RoomSummary; status?: RoomStatus }) {
   const isSpace = room.kind === 'SPACE';
   const titleWhenCollapsed = useCollapsedTitle();
+  const unread = status?.unread ?? 0;
   return (
     <NavLink
       to={`/${isSpace ? 'spaces' : 'communities'}/${room.id}`}
@@ -43,7 +58,14 @@ function RoomLink({ room }: { room: RoomSummary }) {
         {isSpace && <img src={room.badge.tone === 'green' ? iconProject : iconStudy} alt="" />}
         <span className={`${styles.ellipsis} ${styles.label}`}>{room.name}</span>
       </span>
-      <span className={`${styles.tag} ${styles[room.badge.tone]}`}>{room.badge.text}</span>
+      {status?.muted && <BellOff size={14} className={styles.mutedIcon} aria-label="Đã tắt thông báo" />}
+      {unread > 0 ? (
+        <span className={styles.navBadge} aria-label={`${unread} tin mới`}>
+          {unread > 99 ? '99+' : unread}
+        </span>
+      ) : (
+        <span className={`${styles.tag} ${styles[room.badge.tone]}`}>{room.badge.text}</span>
+      )}
     </NavLink>
   );
 }
@@ -67,6 +89,7 @@ function Sidebar() {
   const { state: myCommunities } = useMyCommunities();
   const [communitiesOpen, setCommunitiesOpen] = useState(true);
   const [creatingCommunity, setCreatingCommunity] = useState(false);
+  const [creatingSpace, setCreatingSpace] = useState(false);
   const { state: conversations } = useConversations();
   // Giữ số cũ trong lúc tải lại (mỗi tin mới tải lại danh sách) để số không nháy
   const lastUnread = useRef(0);
@@ -77,6 +100,12 @@ function Sidebar() {
   if (myCommunities.status === 'success') lastCommunities.current = myCommunities.data.map(toRoomSummary);
   const communities = lastCommunities.current;
   const spaces = state.status === 'success' ? state.data.filter((room) => room.kind === 'SPACE') : [];
+  const { countOf } = useGroupUnread();
+  const notify = useNotificationSettings(user?.id ?? null);
+  const statusOf = (room: RoomSummary): RoomStatus => ({
+    unread: countOf(room.kind, room.id),
+    muted: isMuted(notify.get(room.kind, room.id)),
+  });
 
   // Đang thu gọn thì bấm "Cộng đồng" sẽ mở rộng thanh trái để thấy danh sách
   const toggleCommunities = () => {
@@ -116,6 +145,10 @@ function Sidebar() {
             </span>
           )}
         </NavLink>
+        <NavLink to="/saved" className={navLinkClass} title={titleWhenCollapsed('Đã lưu')}>
+          <Bookmark size={16} aria-hidden="true" />
+          <span className={styles.label}>Đã lưu</span>
+        </NavLink>
         {user?.role === 'ADMIN' && (
           <NavLink to="/admin" className={styles.link} title={titleWhenCollapsed('Quản trị hệ thống')}>
             <IconShieldCheck size={16} />
@@ -142,7 +175,7 @@ function Sidebar() {
         {communitiesOpen && (
           <div className={styles.subList}>
             {communities.map((room) => (
-              <RoomLink key={room.id} room={room} />
+              <RoomLink key={room.id} room={room} status={statusOf(room)} />
             ))}
             <NavLink to="/communities" end className={styles.allCommunities}>
               Xem tất cả cộng đồng
@@ -154,13 +187,24 @@ function Sidebar() {
           </div>
         )}
 
-        <p className={`${styles.section} ${styles.sectionSpaced}`}>
+        <div className={`${styles.section} ${styles.sectionSpaced}`}>
           <span className={styles.label}>Không gian nhóm</span>
-          <img src={iconPlus} alt="" className={styles.sectionAction} />
-        </p>
+          <button
+            type="button"
+            className={styles.sectionAction}
+            onClick={() => setCreatingSpace(true)}
+            aria-label="Tạo không gian nhóm"
+            title="Tạo không gian nhóm"
+          >
+            <img src={iconPlus} alt="" />
+          </button>
+        </div>
         {spaces.map((room) => (
-          <RoomLink key={room.id} room={room} />
+          <RoomLink key={room.id} room={room} status={statusOf(room)} />
         ))}
+        <NavLink to="/spaces" end className={`${styles.allCommunities} ${styles.allSpaces} ${styles.hideWhenCollapsed}`}>
+          <span className={styles.label}>{spaces.length ? 'Xem tất cả nhóm' : 'Tạo hoặc xem nhóm'}</span>
+        </NavLink>
       </nav>
 
       <div className={styles.asideFooter}>
@@ -185,6 +229,7 @@ function Sidebar() {
         </div>
       </div>
       {creatingCommunity && <CreateCommunityDialog onClose={() => setCreatingCommunity(false)} />}
+      {creatingSpace && <CreateSpaceDialog onClose={() => setCreatingSpace(false)} />}
     </aside>
   );
 }

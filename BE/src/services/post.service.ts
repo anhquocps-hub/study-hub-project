@@ -2,7 +2,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../db/client.js';
 import { afterCursor, decodeCursor, NEWEST_FIRST, parseLimit, toPage } from '../utils/cursor.js';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../utils/errors.js';
-import type { CreatePostDto, ListPostsQuery, UpdatePostDto } from '../validations/post.validation.js';
+import type { CreatePostDto, ListPostsQuery, ListSavedPostsQuery, UpdatePostDto } from '../validations/post.validation.js';
 import type { Actor } from './community.service.js';
 import { createPostDetails, recruitmentInclude, toRecruitmentView, toSeekingView } from './recruitment.service.js';
 import { reindexPost } from './search-index.js';
@@ -49,14 +49,16 @@ export async function loadViewer(actor: Actor): Promise<Viewer> {
   };
 }
 
-/** BR-F04-06: bài người xem được phép thấy. */
+/**
+ * BR-F04-06: bài người xem được phép thấy. Bài trong cộng đồng chỉ thành viên ACTIVE của cộng đồng đó xem được,
+ * dù cộng đồng Public hay cùng trường (BR-F03-12); tác giả luôn xem được bài của mình, kể cả khi đã rời.
+ */
 export function visibleWhere(viewer: Viewer): Prisma.PostWhereInput {
   return {
     deletedAt: null,
     OR: [
       { communityId: null },
-      { community: { visibility: 'PUBLIC' } },
-      ...(viewer.universityId ? [{ community: { visibility: 'SCHOOL_ONLY' as const, universityId: viewer.universityId } }] : []),
+      { authorId: viewer.userId },
       ...(viewer.communityIds.length ? [{ communityId: { in: viewer.communityIds } }] : []),
     ],
   };
@@ -77,10 +79,12 @@ export function postInclude(viewerId: string) {
     author: { select: { id: true, fullName: true, university: { select: { name: true } }, profile: { select: { avatarUrl: true } } } },
     attachments: { orderBy: { position: 'asc' } },
     likes: { where: { userId: viewerId }, select: { userId: true } },
+    saves: { where: { userId: viewerId }, select: { id: true } },
     _count: { select: { likes: true, comments: { where: { deletedAt: null } } } },
     recruitment: { include: recruitmentInclude(viewerId) },
     seeking: true,
     mentions: { orderBy: { position: 'asc' }, select: { user: { select: { id: true, fullName: true } } } },
+    community: { select: { id: true, name: true } },
   } satisfies Prisma.PostInclude;
 }
 
@@ -117,9 +121,12 @@ export function toPostView(row: PostRow, viewerId: string) {
     attachments: row.attachments.map(toAttachment),
     author: userSummary(row.author),
     communityId: row.communityId,
+    /** Cộng đồng chứa bài (chỉ thành viên xem được bài này, BR-F03-12); null = bài trên bảng tin. */
+    community: row.community,
     likeCount: row._count.likes,
     commentCount: row._count.comments,
     likedByMe: row.likes.length > 0,
+    savedByMe: row.saves.length > 0,
     isEdited: row.editedAt !== null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -129,11 +136,24 @@ export function toPostView(row: PostRow, viewerId: string) {
   };
 }
 
-/** Bài còn tồn tại và người xem được thấy; không thì 404 (không lộ việc bài tồn tại). */
+/**
+ * Bài còn tồn tại và người xem được thấy. Bài của cộng đồng mà người xem chưa tham gia: 403
+ * `COMMUNITY_MEMBERS_ONLY` kèm tên cộng đồng để FE mời tham gia. Còn lại 404.
+ */
 export async function findVisiblePost(postId: string, viewer: Viewer) {
   const post = await prisma.post.findFirst({ where: { id: postId, ...visibleWhere(viewer) } });
-  if (!post) throw new NotFoundError(NOT_FOUND);
-  return post;
+  if (post) return post;
+  const locked = await prisma.post.findFirst({
+    where: { id: postId, deletedAt: null, communityId: { not: null } },
+    select: { community: { select: { id: true, name: true, status: true } } },
+  });
+  const community = locked?.community;
+  if (community && community.status === 'ACTIVE') {
+    throw new ForbiddenError(`Bài này chỉ dành cho thành viên cộng đồng ${community.name}.`)
+      .withCode('COMMUNITY_MEMBERS_ONLY')
+      .withDetails({ community: { id: community.id, name: community.name } });
+  }
+  throw new NotFoundError(NOT_FOUND);
 }
 
 async function view(postId: string, viewerId: string) {
@@ -167,9 +187,20 @@ async function attach(tx: Prisma.TransactionClient, postId: string, ids: string[
   await Promise.all(ids.map((id, position) => tx.upload.update({ where: { id }, data: { postId, position } })));
 }
 
-/** Người được gắn thẻ phải tồn tại và đang hoạt động; tự gắn thẻ mình thì bỏ qua. */
-async function checkMentions(ids: string[], authorId: string): Promise<string[]> {
-  const others = ids.filter((id) => id !== authorId);
+/**
+ * Người được gắn thẻ phải tồn tại và đang hoạt động; tự gắn thẻ mình thì bỏ qua. Bài trong cộng đồng:
+ * người không phải thành viên bị bỏ qua (họ không đọc được bài, BR-F03-12).
+ */
+async function checkMentions(ids: string[], authorId: string, communityId: string | null): Promise<string[]> {
+  let others = ids.filter((id) => id !== authorId);
+  if (others.length && communityId) {
+    const members = await prisma.communityMember.findMany({
+      where: { communityId, status: 'ACTIVE', userId: { in: others } },
+      select: { userId: true },
+    });
+    const memberIds = new Set(members.map((m) => m.userId));
+    others = others.filter((id) => memberIds.has(id));
+  }
   if (!others.length) return [];
   const found = await prisma.user.count({ where: { id: { in: others }, status: 'ACTIVE' } });
   if (found !== others.length) {
@@ -231,7 +262,7 @@ export class PostService {
       if (member?.status !== 'ACTIVE') throw new ForbiddenError('Bạn cần tham gia cộng đồng trước khi đăng bài.');
     }
     await checkAttachments(dto.attachmentIds, actor.userId, null);
-    const mentionIds = await checkMentions(dto.mentionIds, actor.userId);
+    const mentionIds = await checkMentions(dto.mentionIds, actor.userId, dto.communityId);
 
     const post = await prisma.$transaction(async (tx) => {
       const created = await tx.post.create({
@@ -258,7 +289,7 @@ export class PostService {
     const post = await findVisiblePost(postId, await loadViewer(actor));
     if (post.authorId !== actor.userId) throw new ForbiddenError('Chỉ tác giả mới sửa được bài viết.');
     if (dto.attachmentIds) await checkAttachments(dto.attachmentIds, actor.userId, postId);
-    const mentionIds = dto.mentionIds && (await checkMentions(dto.mentionIds, actor.userId));
+    const mentionIds = dto.mentionIds && (await checkMentions(dto.mentionIds, actor.userId, post.communityId));
 
     await prisma.$transaction(async (tx) => {
       await tx.post.update({
@@ -299,5 +330,31 @@ export class PostService {
       }
     }
     return view(postId, actor.userId);
+  }
+
+  /** Lưu / bỏ lưu bài để xem lại. Lưu bài đã lưu, hoặc bỏ lưu bài chưa lưu, không lỗi. */
+  static async setSaved(postId: string, actor: Actor, saved: boolean) {
+    await findVisiblePost(postId, await loadViewer(actor));
+    const key = { userId: actor.userId, postId };
+    if (saved) await prisma.savedPost.upsert({ where: { userId_postId: key }, create: key, update: {} });
+    else await prisma.savedPost.deleteMany({ where: key });
+    return view(postId, actor.userId);
+  }
+
+  /**
+   * Trang "Đã lưu": bài người xem đã lưu, lưu gần nhất trước. Bài đã xóa, hoặc không còn được xem
+   * (vd. đã rời cộng đồng giới hạn), thì không hiện. Cursor theo thời điểm lưu.
+   */
+  static async listSaved(actor: Actor, query: ListSavedPostsQuery) {
+    const viewer = await loadViewer(actor);
+    const limit = parseLimit(query.limit);
+    const rows = await prisma.savedPost.findMany({
+      where: { AND: [{ userId: actor.userId, post: visibleWhere(viewer) }, afterCursor(decodeCursor(query.cursor))] },
+      include: { post: { include: postInclude(actor.userId) } },
+      orderBy: NEWEST_FIRST,
+      take: limit + 1,
+    });
+    const page = toPage(rows, limit);
+    return { items: page.items.map((row) => toPostView(row.post, actor.userId)), nextCursor: page.nextCursor };
   }
 }

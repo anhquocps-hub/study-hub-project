@@ -3,7 +3,7 @@ import iconAttach from '../../../assets/figma/chat-attach.svg';
 import iconEmoji from '../../../assets/figma/chat-emoji.svg';
 import iconSend from '../../../assets/figma/chat-send.svg';
 import { EmojiPicker } from '../../../shared/ui';
-import { useAttachmentUploads, type UploadLimits } from '../../posts';
+import { useAttachmentUploads, useMentionAutocomplete, type MentionCandidate, type UploadLimits } from '../../posts';
 import type { ChatMessage } from '../hooks/useChat';
 import { MESSAGE_MAX_ATTACHMENTS, MESSAGE_MAX_LENGTH, type Attachment, type ChatRoom } from '../model/chat-schemas';
 import { plainExcerpt } from './MessageItem';
@@ -25,15 +25,35 @@ interface ChatComposerProps {
   replyTo: ChatMessage | null;
   onCancelReply: () => void;
   /** Gửi lạc quan: không chờ server, tin hiện ngay trong kênh. */
-  onSend: (content: string, attachments: Attachment[], replyTo: ChatMessage | null) => void;
+  onSend: (content: string, attachments: Attachment[], replyTo: ChatMessage | null, mentionIds: string[]) => void;
+  /** Gõ @ để nhắc tên: nguồn gợi ý (thành viên nhóm). Bỏ trống = không có nhắc tên (tin nhắn riêng). */
+  mentionSearch?: (query: string, signal: AbortSignal) => Promise<MentionCandidate[]>;
 }
 
-export function ChatComposer({ kind, channelName, recipientName, replyTo, onCancelReply, onSend }: ChatComposerProps) {
+const NO_MENTIONS = async () => [];
+
+export function ChatComposer({ kind, channelName, recipientName, replyTo, onCancelReply, onSend, mentionSearch }: ChatComposerProps) {
   const [value, setValue] = useState('');
+  const [mentions, setMentions] = useState<{ id: string; fullName: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const uploads = useAttachmentUploads([], CHAT_LIMITS);
+  const mention = useMentionAutocomplete({
+    textareaRef,
+    search: mentionSearch ?? NO_MENTIONS,
+    label: 'Gợi ý thành viên để nhắc tên',
+    onPick: (person, range) => {
+      const text = `@${person.fullName} `;
+      setValue((current) => current.slice(0, range.start) + text + current.slice(range.end));
+      setMentions((list) => (list.some((m) => m.id === person.id) ? list : [...list, { id: person.id, fullName: person.fullName }]));
+      requestAnimationFrame(() => {
+        const el = textareaRef.current;
+        el?.focus();
+        el?.setSelectionRange(range.start + text.length, range.start + text.length);
+      });
+    },
+  });
 
   // Ô nhập cao đúng 1 dòng (chữ nằm giữa), gõ nhiều dòng thì giãn ra tới max-height trong CSS
   useLayoutEffect(() => {
@@ -56,13 +76,17 @@ export function ChatComposer({ kind, channelName, recipientName, replyTo, onCanc
     if (!content && attachments.length === 0) return setError('Tin nhắn không được để trống.');
     if (content.length > MESSAGE_MAX_LENGTH) return setError(`Tin nhắn tối đa ${MESSAGE_MAX_LENGTH} ký tự.`);
     setError(null);
-    onSend(content, attachments, replyTo);
+    // Chỉ giữ người mà "@Tên" vẫn còn trong nội dung (có thể đã xóa chữ sau khi chọn)
+    onSend(content, attachments, replyTo, mentions.filter((m) => content.includes(`@${m.fullName}`)).map((m) => m.id));
     setValue('');
+    setMentions([]);
     uploads.clear();
     onCancelReply();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    mention.onKeyDown(event);
+    if (event.defaultPrevented) return; // phím đã dùng để chọn gợi ý nhắc tên
     if (event.key === 'Escape' && replyTo) onCancelReply();
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
@@ -124,16 +148,25 @@ export function ChatComposer({ kind, channelName, recipientName, replyTo, onCanc
             ))}
           </ul>
         )}
-        <textarea
-          ref={textareaRef}
-          className={styles.textarea}
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-          onKeyDown={onKeyDown}
-          placeholder={placeholder}
-          aria-label={recipientName ? `Tin nhắn gửi ${target}` : `Tin nhắn gửi vào ${target}`}
-          rows={1}
-        />
+        <div className={styles.mentionAnchor}>
+          <textarea
+            ref={textareaRef}
+            className={styles.textarea}
+            value={value}
+            {...(mentionSearch ? mention.inputProps : {})}
+            onChange={(event) => {
+              setValue(event.target.value);
+              if (mentionSearch) mention.update();
+            }}
+            onSelect={mentionSearch ? mention.update : undefined}
+            onBlur={mention.close}
+            onKeyDown={onKeyDown}
+            placeholder={placeholder}
+            aria-label={recipientName ? `Tin nhắn gửi ${target}` : `Tin nhắn gửi vào ${target}`}
+            rows={1}
+          />
+          {mentionSearch && mention.menu}
+        </div>
         <div className={styles.toolbar}>
           <div className={styles.tools}>
             <input ref={fileRef} type="file" multiple accept={ACCEPT} hidden onChange={pickFiles} data-testid="chat-file-input" />

@@ -17,13 +17,21 @@ interface Options {
   textareaRef: RefObject<HTMLTextAreaElement | null>;
   /** Thay đoạn [start, end) bằng text rồi đặt con trỏ sau đó. */
   onPick: (person: MentionCandidate, range: { start: number; end: number }) => void;
+  /** Nguồn gợi ý; mặc định tìm mọi người dùng (bài viết). Chat truyền danh sách thành viên nhóm. */
+  search?: (query: string, signal: AbortSignal) => Promise<MentionCandidate[]>;
+  /** Nhãn của danh sách gợi ý cho trình đọc màn hình. */
+  label?: string;
 }
 
 /**
  * Gõ @tên trong ô nội dung → gợi ý người để gắn thẻ.
  * Mũi tên lên/xuống để chọn, Enter hoặc Tab để gắn, Esc để đóng (không đóng popup bài viết).
  */
-export function useMentionAutocomplete({ textareaRef, onPick }: Options) {
+export function useMentionAutocomplete({ textareaRef, onPick, search = postsApi.searchMentionUsers, label = 'Gợi ý người để gắn thẻ' }: Options) {
+  const searchRef = useRef(search);
+  useEffect(() => {
+    searchRef.current = search;
+  });
   const [active, setActive] = useState<ActiveQuery | null>(null);
   const [results, setResults] = useState<MentionCandidate[]>([]);
   const [highlight, setHighlight] = useState(0);
@@ -51,8 +59,8 @@ export function useMentionAutocomplete({ textareaRef, onPick }: Options) {
     }
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      postsApi
-        .searchMentionUsers(active.query, controller.signal)
+      searchRef
+        .current(active.query, controller.signal)
         .then((items) => {
           setResults(items);
           setHighlight(0);
@@ -107,7 +115,7 @@ export function useMentionAutocomplete({ textareaRef, onPick }: Options) {
       'aria-activedescendant': isOpen ? optionId(highlight) : undefined,
     },
     menu: isOpen ? (
-      <ul id={listId} role="listbox" aria-label="Gợi ý người để gắn thẻ" className={styles.menu}>
+      <ul id={listId} role="listbox" aria-label={label} className={styles.menu}>
         {results.map((person, index) => (
           <li
             key={person.id}

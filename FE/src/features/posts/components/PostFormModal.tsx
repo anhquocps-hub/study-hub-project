@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRef, useState, type KeyboardEvent } from 'react';
+import { Lock } from 'lucide-react';
 import { Controller, FormProvider, useForm } from 'react-hook-form';
 import iconAttach from '../../../assets/figma/modal-attach.svg';
 import iconCaretPurple from '../../../assets/figma/modal-caret-purple.svg';
@@ -19,6 +20,7 @@ import {
   normalizeTag,
   POST_TYPE_LABELS,
   postFormSchema,
+  type MentionCandidate,
   type Post,
   type PostFormInput,
   type PostInput,
@@ -35,6 +37,12 @@ interface PostFormModalProps {
   author: { fullName: string; avatarUrl: string | null; university: string | null; universityName: string | null };
   onSubmit: (input: PostInput) => Promise<void>;
   onClose: () => void;
+  /** Cộng đồng đã tham gia: hiện mục "Đăng ở" khi tạo bài. Không truyền = chỉ đăng lên bảng tin. */
+  communities?: { id: string; name: string }[];
+  /** Chọn sẵn cộng đồng (mở từ tab "Bài viết" của cộng đồng). */
+  defaultCommunityId?: string | null;
+  /** Gợi ý @ trong bài cộng đồng: chỉ thành viên (BE bỏ qua người ngoài). */
+  searchCommunityMembers?: (communityId: string, query: string, signal: AbortSignal) => Promise<MentionCandidate[]>;
 }
 
 const TAG_TONES = ['accent', 'accent', 'green', 'purple'] as const;
@@ -104,7 +112,19 @@ const PLACEHOLDERS: Record<PostFormInput['type'], string> = {
 };
 
 /** Popup "Tạo bài viết", dùng chung cho tạo và sửa. */
-export function PostFormModal({ post, author, onSubmit, onClose }: PostFormModalProps) {
+export function PostFormModal({
+  post,
+  author,
+  onSubmit,
+  onClose,
+  communities = [],
+  defaultCommunityId = null,
+  searchCommunityMembers,
+}: PostFormModalProps) {
+  // Cộng đồng của bài: bài đã đăng thì không đổi được; bài mới mặc định theo nơi mở popup.
+  const [communityId, setCommunityId] = useState<string | null>(post ? (post.community?.id ?? post.communityId) : defaultCommunityId);
+  const communityName =
+    post?.community?.name ?? communities.find((c) => c.id === communityId)?.name ?? (communityId ? 'cộng đồng' : null);
   const [tagDraft, setTagDraft] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const uploads = useAttachmentUploads(post?.attachments ?? []);
@@ -148,6 +168,10 @@ export function PostFormModal({ post, author, onSubmit, onClose }: PostFormModal
 
   const mention = useMentionAutocomplete({
     textareaRef: contentInput,
+    search:
+      communityId && searchCommunityMembers
+        ? (query: string, signal: AbortSignal) => searchCommunityMembers(communityId, query, signal)
+        : undefined,
     onPick: (person, range) => {
       replaceContent(`@${person.fullName} `, range.start, range.end);
       const current = getValues('mentions') ?? [];
@@ -167,7 +191,7 @@ export function PostFormModal({ post, author, onSubmit, onClose }: PostFormModal
       return;
     }
     try {
-      await onSubmit({ ...values, attachmentIds: uploads.attachmentIds });
+      await onSubmit({ ...values, attachmentIds: uploads.attachmentIds, ...(!post && { communityId }) });
       onClose();
     } catch (error) {
       if (error instanceof ApiError) {
@@ -206,11 +230,30 @@ export function PostFormModal({ post, author, onSubmit, onClose }: PostFormModal
                 {author.university && <span>({author.university})</span>}
               </p>
               <div className={styles.pills}>
-                <span className={styles.pill}>
-                  <img src={iconGlobe} alt="" />
-                  Công khai
-                  <img src={iconCaret} alt="" />
-                </span>
+                {!post && communities.length > 0 ? (
+                  <label className={`${styles.pill} ${styles.pillSelect}`}>
+                    {communityId ? <Lock size={12} aria-hidden="true" /> : <img src={iconGlobe} alt="" />}
+                    <select
+                      value={communityId ?? ''}
+                      onChange={(event) => setCommunityId(event.target.value || null)}
+                      aria-label="Đăng ở"
+                      disabled={isSubmitting}
+                    >
+                      <option value="">Bảng tin (công khai)</option>
+                      {communities.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <img src={iconCaret} alt="" />
+                  </label>
+                ) : (
+                  <span className={styles.pill}>
+                    {communityName ? <Lock size={12} aria-hidden="true" /> : <img src={iconGlobe} alt="" />}
+                    {communityName ?? 'Công khai'}
+                  </span>
+                )}
                 {post ? (
                   // Loại bài không đổi được sau khi đăng (BR-F04-07).
                   <span className={`${styles.pill} ${styles.pillType}`} aria-label="Loại bài viết">
@@ -231,6 +274,9 @@ export function PostFormModal({ post, author, onSubmit, onClose }: PostFormModal
                   </label>
                 )}
               </div>
+              {communityName && (
+                <p className={styles.audienceNote}>Chỉ thành viên {communityName} xem được bài này.</p>
+              )}
             </div>
           </div>
 

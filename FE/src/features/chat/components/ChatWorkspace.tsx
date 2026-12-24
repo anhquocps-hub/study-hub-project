@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type UIEvent } from 'react';
-import { PanelLeft as IconChannels, Pin as IconPin, Plus as IconPlusLucide, Search as IconSearchLucide } from 'lucide-react';
+import {
+  Bell,
+  BellOff,
+  PanelLeft as IconChannels,
+  Pin as IconPin,
+  Plus as IconPlusLucide,
+  Search as IconSearchLucide,
+  Users,
+} from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import iconCalendar from '../../../assets/figma/com-calendar.svg';
 import iconChevron from '../../../assets/figma/chat-chevron.svg';
@@ -36,6 +44,11 @@ import {
   toast,
 } from '../../../shared/ui';
 import { useChannelMessages, type ChatMessage } from '../hooks/useChat';
+import { isMuted, useNotificationSettings } from '../hooks/useGroupRealtime';
+import { chatApi } from '../api';
+import type { MentionCandidate } from '../../posts';
+import { MembersPanel } from './MembersPanel';
+import { NotificationSettingsDialog } from './NotificationSettingsDialog';
 import { MAX_PINNED_MESSAGES, type Channel, type ChannelIcon, type ChatRoom, type Message } from '../model/chat-schemas';
 import { ChatComposer } from './ChatComposer';
 import { CreateChannelDialog } from './CreateChannelDialog';
@@ -121,7 +134,11 @@ function Sidebar({ room, activeId, onSelect, settingsMenu, onInvite, onCreateCha
   useEffect(() => {
     if (!menuOpen) return;
     const onPointer = (event: PointerEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
+      const target = event.target as Element;
+      // Hộp thoại mở từ menu (Thành viên, Mời thành viên…) nằm trong portal, ngoài menuRef: bấm trong đó
+      // mà đóng menu thì hộp thoại cũng bị gỡ theo.
+      if (target.closest?.('[role="dialog"], [role="alertdialog"]')) return;
+      if (!menuRef.current?.contains(target)) setMenuOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setMenuOpen(false);
@@ -152,7 +169,16 @@ function Sidebar({ room, activeId, onSelect, settingsMenu, onInvite, onCreateCha
               >
                 <img src={isCommunity ? iconComSettings : iconSettings} alt="" />
               </button>
-              {menuOpen && <div className={styles.settingsMenu}>{settingsMenu}</div>}
+              {/* Luôn gắn, chỉ ẩn: hộp thoại mở từ menu (Thành viên, Mời thành viên…) phải còn sau khi menu đóng. */}
+              <div
+                className={styles.settingsMenu}
+                hidden={!menuOpen}
+                onClick={(event) => {
+                  if ((event.target as Element).closest('[role="menuitem"]')) setMenuOpen(false);
+                }}
+              >
+                {settingsMenu}
+              </div>
             </span>
           )}
         </div>
@@ -225,6 +251,19 @@ const REVOKED_TEXT: Record<string, string> = {
   CHANNEL_DELETED: 'Kênh này đã bị xóa.',
 };
 
+/** Bỏ dấu, viết thường: gõ "@khoa" vẫn gợi ý "Đặng Khoa". */
+const fold = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase();
+
+const MEMBERS_OPEN_KEY = 'unispace-members-open';
+/** Từ bề rộng này trở lên cột thành viên nằm cạnh khung chat; hẹp hơn thì mở dạng ngăn trượt. */
+const MEMBERS_INLINE_QUERY = '(min-width: 1280px)';
+
 /** Còn cách đáy bao nhiêu px thì coi như đang ở cuối (tự cuộn khi có tin mới). */
 const NEAR_BOTTOM = 80;
 /** Cuộn lên gần đỉnh bao nhiêu px thì tải tin cũ hơn. */
@@ -255,6 +294,45 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
     [user, room.viewerRole],
   );
   const chat = useChannelMessages(channel.id, viewer);
+  const isMember = room.viewerRole !== null;
+  const [membersOpen, setMembersOpen] = useState(() => localStorage.getItem(MEMBERS_OPEN_KEY) !== 'false');
+  const [membersSheetOpen, setMembersSheetOpen] = useState(false);
+  const [notifyOpen, setNotifyOpen] = useState(false);
+  const notifySettings = useNotificationSettings(user?.id ?? null);
+  const notify = notifySettings.get(room.kind, room.id);
+  const isSilent = isMuted(notify) || notify.level === 'NONE';
+
+  const toggleMembers = () => {
+    if (window.matchMedia?.(MEMBERS_INLINE_QUERY).matches ?? true) {
+      setMembersOpen((open) => {
+        localStorage.setItem(MEMBERS_OPEN_KEY, String(!open));
+        return !open;
+      });
+    } else {
+      setMembersSheetOpen(true);
+    }
+  };
+
+  // Gợi ý nhắc tên: thành viên nhóm (tải một lần cho mỗi kênh), trừ chính mình.
+  const membersCache = useRef<{ channelId: string; list: Promise<MentionCandidate[]> } | null>(null);
+  const mentionSearch = useCallback(
+    async (q: string) => {
+      if (membersCache.current?.channelId !== channel.id) {
+        membersCache.current = {
+          channelId: channel.id,
+          list: chatApi.getChannelMembers(channel.id).then((data) =>
+            [...data.online, ...data.offline].map((m) => ({ id: m.id, fullName: m.fullName, avatarUrl: m.avatarUrl, universityName: null })),
+          ),
+        };
+        membersCache.current.list.catch(() => {
+          membersCache.current = null;
+        });
+      }
+      const needle = fold(q);
+      return (await membersCache.current.list).filter((m) => m.id !== user?.id && fold(m.fullName).includes(needle)).slice(0, 6);
+    },
+    [channel.id, user?.id],
+  );
   const [query, setQuery] = useState('');
   const [pinsOpen, setPinsOpen] = useState(true);
   // "Xem" ở thanh tin ghim: tin cần tới (tải thêm tin cũ nếu chưa có) và tin đang nháy nền
@@ -480,6 +558,27 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
             >
               <IconSearchLucide size={20} aria-hidden="true" />
             </button>
+            {isMember && (
+              <button
+                type="button"
+                className={styles.iconBtn}
+                aria-label={isSilent ? 'Cài đặt thông báo (đang tắt)' : 'Cài đặt thông báo'}
+                title="Cài đặt thông báo"
+                onClick={() => setNotifyOpen(true)}
+              >
+                {isSilent ? <BellOff size={20} aria-hidden="true" /> : <Bell size={20} aria-hidden="true" />}
+              </button>
+            )}
+            <button
+              type="button"
+              className={styles.iconBtn}
+              aria-label="Danh sách thành viên"
+              aria-pressed={membersOpen}
+              title={membersOpen ? 'Ẩn danh sách thành viên' : 'Hiện danh sách thành viên'}
+              onClick={toggleMembers}
+            >
+              <Users size={20} aria-hidden="true" />
+            </button>
             <span className={styles.people}>
               <MemberStack room={room} />
               {isCommunity && (
@@ -615,6 +714,7 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
                         onTogglePin={canPin ? togglePin : undefined}
                         pinFull={pinFull}
                         flash={flashId === message.id}
+                        viewerId={viewer?.id}
                       />
                     );
                   })}
@@ -644,11 +744,31 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
                 replyTo={replyTo}
                 onCancelReply={() => setReplyTo(null)}
                 onSend={chat.send}
+                mentionSearch={mentionSearch}
               />
             ) : (
               readOnlyBar
             )))}
       </section>
+
+      {membersOpen && <MembersPanel channelId={channel.id} className={styles.membersInline} />}
+      <Sheet open={membersSheetOpen} onOpenChange={setMembersSheetOpen}>
+        <SheetContent side="right" className={styles.membersSheet}>
+          <SheetTitle className={styles.srOnly}>Thành viên của {room.name}</SheetTitle>
+          <SheetDescription className={styles.srOnly}>Ai đang trực tuyến trong nhóm.</SheetDescription>
+          <MembersPanel channelId={channel.id} />
+        </SheetContent>
+      </Sheet>
+
+      {notifyOpen && user && (
+        <NotificationSettingsDialog
+          kind={room.kind}
+          groupId={room.id}
+          groupName={room.name}
+          userId={user.id}
+          onClose={() => setNotifyOpen(false)}
+        />
+      )}
 
       {creatingChannel && (
         <CreateChannelDialog

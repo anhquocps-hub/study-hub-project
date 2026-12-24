@@ -2,7 +2,8 @@
 import { ApiError } from '../../../services/http-client';
 import { MOCK_COMMUNITIES, mockMemberships, type CommunitySeed } from '../../../test/mock-communities';
 import { mockDb } from '../../../test/mock-db';
-import { normalizeSearch, type Community, type CreateCommunityInput } from '../model/community-schemas';
+import { mockStore as mockPosts } from '../../posts/api/posts-mock-store';
+import { normalizeSearch, type Community, type CommunityMember, type CreateCommunityInput } from '../model/community-schemas';
 import type { CommunityQuery } from './communities-api';
 
 function requireSession() {
@@ -16,7 +17,8 @@ function view(seed: CommunitySeed, userId: string): Community {
   const membership = mockMemberships.of(userId)[seed.id] ?? 'NONE';
   const myUniversityId = mockDb.getProfile(userId)?.university?.id ?? null;
   const canJoin = seed.visibility !== 'SCHOOL_ONLY' || seed.university?.id === myUniversityId;
-  return { ...seed, membership, canJoin, memberCount: seed.memberCount + (membership === 'MEMBER' ? 1 : 0) };
+  const postCount = mockPosts.load().posts.filter((p) => p.communityId === seed.id).length;
+  return { ...seed, membership, canJoin, postCount, memberCount: seed.memberCount + (membership === 'MEMBER' ? 1 : 0) };
 }
 
 function find(communityId: string, userId: string) {
@@ -87,4 +89,16 @@ export async function leaveCommunity(communityId: string): Promise<Community> {
   const userId = requireSession();
   if (find(communityId, userId).membership === 'MEMBER') mockMemberships.set(userId, communityId, 'NONE');
   return find(communityId, userId);
+}
+
+export async function searchMembers(communityId: string, q: string): Promise<CommunityMember[]> {
+  await mockDb.delay(150);
+  requireSession();
+  const needle = normalizeSearch(q);
+  return mockDb
+    .listAccounts()
+    .filter((a) => mockMemberships.of(a.profile.userId)[communityId] === 'MEMBER')
+    .filter((a) => !needle || normalizeSearch(a.profile.fullName).includes(needle))
+    .slice(0, 8)
+    .map((a) => ({ id: a.profile.userId, fullName: a.profile.fullName, avatarUrl: a.profile.avatarUrl }));
 }

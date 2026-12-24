@@ -65,6 +65,11 @@ Sinh viên tham gia cộng đồng theo trường, theo môn học hoặc theo s
 - **BR-F03-09:** Tạo cộng đồng thì người tạo thành `OWNER` và có sẵn kênh `#general`.
 - **BR-F03-10:** Danh sách thành viên chỉ thành viên mới xem được, và không bao giờ có email hay mật khẩu. Danh sách người đang chờ chỉ owner và mod xem được.
 - **BR-F03-11:** Tab "Khám phá" chỉ hiện cộng đồng đang hoạt động mà tôi chưa tham gia, tối đa 100 kết quả, xếp theo tên. Từ khóa tìm không dấu trên tên, mã môn và tên trường.
+- **BR-F03-12:** Bài viết trong cộng đồng chỉ thành viên xem được, kể cả cộng đồng `PUBLIC` hay cùng trường (chat vẫn xem trước được như cũ):
+  - Người ngoài không thấy bài trong bảng tin, trang cá nhân, tìm kiếm hay danh sách đã lưu; mở link bài thì nhận 403 `COMMUNITY_MEMBERS_ONLY` kèm `details.community {id, name}` để giao diện mời tham gia. Người ngoài chỉ biết số bài (`postCount`).
+  - Tác giả luôn xem được bài của mình, kể cả sau khi rời cộng đồng. Người rời cộng đồng mất quyền xem bài, kể cả bài đã lưu.
+  - Bài cộng đồng chỉ chia sẻ được bằng sao chép liên kết; gửi vào chat nhận 400 `COMMUNITY_POST` (thẻ xem trước sẽ lộ nội dung).
+  - Gắn thẻ `@` chỉ giữ người là thành viên cộng đồng; người ngoài bị bỏ qua, không báo lỗi.
 
 ## 5. Dữ liệu
 
@@ -96,6 +101,9 @@ Sinh viên tham gia cộng đồng theo trường, theo môn học hoặc theo s
 - **AC-F03-07:** *Given* người dùng thường *When* tạo cộng đồng `UNIVERSITY` *Then* cộng đồng ở trạng thái chờ duyệt, và người khác mở thì nhận 404.
 - **AC-F03-08:** *Given* đã có cộng đồng cùng loại, cùng trường, tên chỉ khác hoa thường hoặc dấu *When* tạo *Then* nhận 409.
 - **AC-F03-09:** *Given* cộng đồng đã lưu trữ *When* bất kỳ ai mở *Then* nhận 404, và tạo mới cùng tên thì được.
+- **AC-F03-10:** *Given* bài trong cộng đồng `PUBLIC` X *When* người chưa tham gia X mở bài, bình luận, thích hoặc lưu *Then* nhận 403 `COMMUNITY_MEMBERS_ONLY`; bài không có trong bảng tin, danh sách bài và tìm kiếm của người đó, nhưng `postCount` của X vẫn đếm bài. Tham gia xong thì xem và bình luận được ngay.
+- **AC-F03-11:** *Given* thành viên rời X *Then* không còn xem được bài của X (kể cả bài đã lưu), trừ bài do chính mình đăng.
+- **AC-F03-12:** *Given* bài trong cộng đồng *When* chia sẻ vào chat *Then* nhận 400 `COMMUNITY_POST`.
 
 ## 8. API
 
@@ -112,7 +120,7 @@ Chưa có trong [`specs/api/openapi.yaml`](../api/openapi.yaml) (xem Q-F03-03).
 | POST | `/communities/:id/join` | Tham gia hoặc gửi yêu cầu |
 | DELETE | `/communities/:id/join-request` | Hủy yêu cầu đang chờ |
 | DELETE | `/communities/:id/membership` | Rời cộng đồng |
-| GET | `/communities/:id/members?status=ACTIVE\|PENDING` | Thành viên / người chờ, phân trang cursor |
+| GET | `/communities/:id/members?status=ACTIVE\|PENDING&q=` | Thành viên / người chờ, phân trang cursor; `q` lọc theo tên (gợi ý `@` khi đăng bài trong cộng đồng, có phân biệt dấu) |
 | PATCH | `/communities/:id/members/:userId` | `{status:'ACTIVE'}` để duyệt, `{role}` để đổi vai trò |
 | DELETE | `/communities/:id/members/:userId` | Kick thành viên hoặc từ chối người chờ |
 
@@ -121,7 +129,12 @@ Chưa có trong [`specs/api/openapi.yaml`](../api/openapi.yaml) (xem Q-F03-03).
 - **`/communities`:**
   - Tab "Đã tham gia" / "Khám phá", lọc theo loại, ô tìm kiếm; tất cả lưu trên URL (`?tab=&type=&q=`).
   - Thẻ cộng đồng có nhãn mức hiển thị và nút tham gia theo BR-F03-01.
-- **`/communities/:id`:** màn chat của F09, kèm dải xem trước khi chưa là thành viên, hoặc màn chặn khi là cộng đồng riêng tư.
+- **`/communities/:id`:** đầu trang có tên cộng đồng và hai tab **Bài viết** | **Chat** (`?tab=posts|chat`). Mặc định: môn học / trường mở Bài viết, sở thích mở Chat; nhớ tab lần trước theo từng cộng đồng.
+  - Tab Bài viết (thành viên): khung đăng bài chọn sẵn cộng đồng, danh sách bài của cộng đồng. Người chưa tham gia: màn khóa "Có N bài viết trong cộng đồng" và nút tham gia; tham gia xong thấy bài ngay.
+  - Tab Chat: màn chat của F09, kèm dải xem trước khi chưa là thành viên.
+  - Cộng đồng riêng tư hay khác trường: màn chặn như cũ, có thêm số bài viết.
+- **Khung đăng bài:** mục "Đăng ở" chọn Bảng tin (công khai) hoặc một cộng đồng đã tham gia; chọn cộng đồng thì hiện "Chỉ thành viên X xem được bài này." và gợi ý `@` chỉ trong cộng đồng đó.
+- **Thẻ bài:** bài cộng đồng có chip ổ khóa + tên cộng đồng (link tới cộng đồng). Mở link bài khi chưa tham gia: màn "Bài này chỉ dành cho thành viên X" kèm link tới cộng đồng.
 - **Thanh trái:** mục "Cộng đồng" liệt kê cộng đồng đã tham gia, nhãn là mã môn, tên trường hoặc "Sở thích".
 
 ## 10. Câu hỏi còn mở
@@ -136,3 +149,4 @@ Chưa có trong [`specs/api/openapi.yaml`](../api/openapi.yaml) (xem Q-F03-03).
 | Ngày | Thay đổi | Người |
 |---|---|---|
 | 22/12 | Viết bù theo code hiện tại | Trưởng nhóm |
+| 24/12 | Bài viết theo cộng đồng chỉ thành viên xem (BR-F03-12, AC-F03-10 → 12), tab Bài viết / Chat | Trưởng nhóm |

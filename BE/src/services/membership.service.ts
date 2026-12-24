@@ -5,6 +5,7 @@ import {
   joinRequestBlocker,
   spaceNameFor,
   statusAfterMemberAdded,
+  takesSeat,
 } from '../policies/recruitment.policy.js';
 import { afterCursor, decodeCursor, NEWEST_FIRST, parseLimit, toPage } from '../utils/cursor.js';
 import { ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
@@ -151,7 +152,7 @@ async function addMember(tx: Tx, recruitmentId: string, userId: string) {
     include: {
       project: { select: { projectName: true } },
       studyGroup: { select: { classCode: true, subject: { select: { name: true } } } },
-      space: { select: { id: true, members: { select: { userId: true, status: true } } } },
+      space: { select: { id: true, members: { select: { userId: true, status: true, joinedVia: true } } } },
     },
   });
   if (r.status !== 'RECRUITING') {
@@ -161,7 +162,7 @@ async function addMember(tx: Tx, recruitmentId: string, userId: string) {
   if (state === 'ACTIVE') throw new ConflictError(JOIN_BLOCKER_MESSAGES.ALREADY_MEMBER).withCode('ALREADY_MEMBER');
   if (state === 'BANNED') throw new ConflictError('Người này đã bị chặn khỏi nhóm.').withCode('BANNED');
 
-  const accepted = r.space?.members.filter((m) => m.status === 'ACTIVE' && m.userId !== r.ownerId).length ?? 0;
+  const accepted = r.space?.members.filter((m) => m.status === 'ACTIVE' && takesSeat(m, r.ownerId)).length ?? 0;
   if (accepted >= r.maxMembers) throw new ConflictError('Nhóm đã đủ người.').withCode('FULL');
 
   let spaceId = r.space?.id;
@@ -175,7 +176,7 @@ async function addMember(tx: Tx, recruitmentId: string, userId: string) {
         }),
         ownerId: r.ownerId,
         recruitmentId: r.id,
-        members: { create: { userId: r.ownerId, role: 'OWNER' } },
+        members: { create: { userId: r.ownerId, role: 'OWNER', joinedVia: 'OWNER' } },
         channels: { create: { name: 'general', isDefault: true, createdById: r.ownerId } },
       },
     });
@@ -183,8 +184,8 @@ async function addMember(tx: Tx, recruitmentId: string, userId: string) {
   }
   await tx.spaceMember.upsert({
     where: { spaceId_userId: { spaceId, userId } },
-    update: { status: 'ACTIVE', role: 'MEMBER', joinedAt: new Date() },
-    create: { spaceId, userId, role: 'MEMBER' },
+    update: { status: 'ACTIVE', role: 'MEMBER', joinedAt: new Date(), joinedVia: 'RECRUITMENT' },
+    create: { spaceId, userId, role: 'MEMBER', joinedVia: 'RECRUITMENT' },
   });
   await tx.recruitment.update({
     where: { id: r.id },
@@ -200,11 +201,11 @@ async function addMember(tx: Tx, recruitmentId: string, userId: string) {
 export async function syncSeatsOfSpace(spaceId: string, db: Tx | typeof prisma = prisma) {
   const space = await db.space.findUnique({
     where: { id: spaceId },
-    select: { ownerId: true, members: { where: { status: 'ACTIVE' }, select: { userId: true } }, recruitment: true },
+    select: { ownerId: true, members: { where: { status: 'ACTIVE' }, select: { userId: true, joinedVia: true } }, recruitment: true },
   });
   const r = space?.recruitment;
   if (!space || !r || r.status !== 'FULL') return;
-  const accepted = space.members.filter((m) => m.userId !== space.ownerId).length;
+  const accepted = space.members.filter((m) => takesSeat(m, space.ownerId)).length;
   if (accepted < r.maxMembers) await db.recruitment.update({ where: { id: r.id }, data: { status: 'RECRUITING' } });
 }
 
