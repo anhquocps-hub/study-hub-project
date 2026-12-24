@@ -11,6 +11,8 @@ export const notificationTypeSchema = z.enum([
   'FRIEND_REQUEST_ACCEPTED',
   'SPACE_INVITE_CREATED',
   'SPACE_INVITE_ACCEPTED',
+  'COMMUNITY_JOIN_REQUESTED',
+  'COMMUNITY_JOIN_APPROVED',
 ]);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
 
@@ -20,6 +22,8 @@ export const notificationSchema = z.object({
   actor: z.object({ id: z.string(), fullName: z.string(), avatarUrl: z.string().nullable() }).nullable(),
   postId: z.string().nullable(),
   spaceId: z.string().nullable(),
+  /** Thông báo của cộng đồng (xin vào / được duyệt). */
+  communityId: z.string().nullable().default(null),
   groupName: z.string(),
   read: z.boolean(),
   createdAt: z.string(),
@@ -57,11 +61,17 @@ export function describe(n: Notification): { actor: string; before: string; grou
       return { actor, before: ' mời bạn vào không gian nhóm ', group: n.groupName, after: '' };
     case 'SPACE_INVITE_ACCEPTED':
       return { actor, before: ' đã vào ', group: n.groupName, after: ' theo lời mời của bạn' };
+    case 'COMMUNITY_JOIN_REQUESTED':
+      return { actor, before: ' xin tham gia cộng đồng ', group: n.groupName, after: '' };
+    case 'COMMUNITY_JOIN_APPROVED':
+      return { actor, before: ' đã duyệt bạn vào cộng đồng ', group: n.groupName, after: '' };
   }
 }
 
 /** Bấm vào thông báo thì đi đâu. */
 export function targetOf(n: Notification): string {
+  if (n.type === 'COMMUNITY_JOIN_REQUESTED' && n.communityId) return `/communities/${n.communityId}?tab=members`;
+  if (n.type === 'COMMUNITY_JOIN_APPROVED' && n.communityId) return `/communities/${n.communityId}`;
   if ((n.type === 'JOIN_REQUEST_ACCEPTED' || n.type === 'INVITATION_ACCEPTED' || n.type === 'SPACE_INVITE_ACCEPTED') && n.spaceId) {
     return `/spaces/${n.spaceId}`;
   }

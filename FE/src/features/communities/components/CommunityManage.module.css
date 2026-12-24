@@ -1,0 +1,25 @@
+/* Vùng "Lưu trữ cộng đồng" cuối hộp thoại cài đặt: tách khỏi form để không bấm nhầm. */
+.danger {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--ui-border);
+}
+
+.dangerTitle {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--ui-text);
+}
+
+.dangerText {
+  margin: 2px 0 0;
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+  color: var(--ui-text-2);
+}

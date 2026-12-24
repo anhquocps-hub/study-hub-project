@@ -15,7 +15,7 @@
 |---|---|
 | **Giữ** | Auth (F01), hồ sơ và dữ liệu học thuật (F02), community (F03), bài viết + bình luận + like + upload (F04), bài tuyển (F05), tìm kiếm (F06), xin vào nhóm + tự tạo Space (F07), Space + kênh + thành viên (F08), chat realtime (F09) |
 | **Nếu còn thời gian** | Thông báo (F11): đã làm ở tuần 7, gồm 5 loại sự kiện của F07. Báo cáo vi phạm và khu quản trị (F12): làm thêm ở tuần 8 |
-| **Cắt** | Nhắn tin 1-1 (F10), online / đang nhập (F13), chia sẻ bài |
+| **Cắt** | Đang nhập và đã xem (F13). Ngoài kế hoạch nhưng đã làm sau tuần 8: nhắn tin 1-1 giữa bạn bè (F10), danh sách online / offline (một phần F13), chia sẻ và lưu bài |
 
 ## Lộ trình 7 tuần
 
