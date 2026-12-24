@@ -66,6 +66,18 @@ test('AC-F12-03: người thường gọi /admin → 403, chưa đăng nhập �
   assert.equal((await lan.call('POST', `/admin/posts/${lan.id}/remove`)).status, 403);
 });
 
+test('AC-F02-12: chi tiết tài khoản GET /users/:id chỉ Admin xem được', async () => {
+  const self = await lan.call('GET', `/users/${lan.id}`);
+  assert.equal(self.status, 403, 'kể cả xem chính mình: hồ sơ thường đọc qua /profiles');
+  const other = await lan.call('GET', `/users/${an.id}`);
+  assert.equal(other.status, 403);
+  assert.equal(other.json?.email, undefined);
+  assert.equal((await send('GET', `/users/${an.id}`)).status, 401);
+  const detail = await admin.call('GET', `/users/${an.id}`);
+  assert.equal(detail.status, 200, detail.text);
+  assert.equal(typeof detail.json.email, 'string');
+});
+
 test('AC-F12-04: thống kê có đủ số liệu, báo cáo mới làm tăng số đang chờ', async () => {
   const before = await admin.call('GET', '/admin/stats');
   assert.equal(before.status, 200, before.text);
