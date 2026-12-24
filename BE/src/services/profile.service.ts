@@ -58,6 +58,7 @@ export class ProfileService {
       userId: user.id,
       fullName: user.fullName,
       avatarUrl: profile?.avatarUrl ?? null,
+      coverUrl: profile?.coverUrl ?? null,
       studentId: isOwner ? user.studentId : null,
       university: user.university ? { id: user.university.id, name: user.university.name } : null,
       major: profile?.major ? { id: profile.major.id, name: profile.major.name } : null,

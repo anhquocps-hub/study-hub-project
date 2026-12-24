@@ -230,7 +230,7 @@ Nút chính "Tạo bài viết" nằm cuối sidebar (dùng được từ mọi 
 
 Các nhóm chính: Bảng tin, Lời mời & yêu cầu, Cộng đồng môn học, Không gian nhóm, Cài đặt và Trợ giúp. Trên mobile, sidebar chuyển thành drawer và có nút đóng rõ ràng.
 
-Trang Khám phá (`/search`, tìm bài viết, bạn học, cộng đồng, nhóm) không có mục riêng ở thanh trái: chỉ mở khi người dùng tìm kiếm, qua ô tìm trên header (màn >640px, kèm nút "Tìm kiếm" và nút icon "Bộ lọc nâng cao" có số bộ lọc đang áp dụng) hoặc icon tìm kiếm trên header (≤640px). Khi đang ở `/search`, ô header hiện từ khóa hiện tại và giữ tab + bộ lọc; màn ≤640px trang có ô nhập + nút lọc riêng vì header chỉ còn icon. Bảng tin không đặt ô lọc/bộ lọc riêng.
+Trang Khám phá (`/search`, tìm bài viết, bạn học, cộng đồng, nhóm) không có mục riêng ở thanh trái: chỉ mở khi người dùng tìm kiếm, qua ô tìm trên header (màn >640px, kèm nút "Tìm kiếm" và nút icon "Bộ lọc nâng cao" có số bộ lọc đang áp dụng) hoặc icon tìm kiếm trên header (≤640px). Khi đang ở `/search`, ô header hiện từ khóa hiện tại và giữ tab + bộ lọc; màn ≤640px trang có ô nhập + nút lọc riêng vì header chỉ còn icon. Bảng tin không đặt ô lọc/bộ lọc riêng. Số trên 4 tab (Bài viết / Người / Cộng đồng / Nhóm) tính theo bộ lọc của chính tab đó và không đổi khi chuyển tab; tab không dùng một bộ lọc đang chọn (vd. Người với "Vai trò") có số viền đứt, tooltip và nhãn đọc màn hình "không lọc theo …".
 
 ### 8.3. Feed post
 

@@ -51,6 +51,13 @@ export async function openComposer(page: Page): Promise<Locator> {
   return dialog;
 }
 
+/** Chọn loại bài trong hộp soạn bài: mở viên "Loại bài viết", bấm mục có tên đó (danh sách nằm ngoài dialog). */
+export async function choosePostType(dialog: Locator, label: string) {
+  await dialog.getByRole('button', { name: /^Loại bài viết:/ }).click();
+  await dialog.page().getByRole('menuitemradio', { name: label, exact: true }).click();
+  await expect(dialog.getByRole('button', { name: `Loại bài viết: ${label}` })).toBeVisible();
+}
+
 /** Người gửi xin vào nhóm từ thẻ bài tuyển (trên trang tìm kiếm hoặc trang bài). */
 export async function requestToJoin(card: Locator, message = '') {
   await card.getByRole('button', { name: 'Xin tham gia' }).click();

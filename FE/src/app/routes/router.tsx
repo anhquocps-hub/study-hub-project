@@ -21,7 +21,6 @@ import { NotFoundPage } from '../../pages/NotFoundPage';
 import { PostDetailPage } from '../../pages/PostDetailPage';
 import { OnboardingPage } from '../../pages/OnboardingPage';
 import { RegisterPage } from '../../pages/RegisterPage';
-import { SavedPostsPage } from '../../pages/SavedPostsPage';
 import { SpacesPage } from '../../pages/SpacesPage';
 import { JoinSpacePage } from '../../pages/JoinSpacePage';
 import { UserManagementPage } from '../../pages/UserManagementPage';
@@ -56,7 +55,8 @@ export const router = createBrowserRouter([
           { path: '/spaces/:roomId', element: <ChatRoomPage kind="SPACE" /> },
           { path: '/search', element: <SearchPage /> },
           { path: '/me/requests', element: <MyRequestsPage /> },
-          { path: '/saved', element: <SavedPostsPage /> },
+          // Bài đã lưu chuyển vào hồ sơ (tab Đã lưu); giữ /saved để link cũ vẫn mở được.
+          { path: '/saved', element: <Navigate to="/profile/me?tab=saved" replace /> },
           { path: '/spaces', element: <SpacesPage /> },
           { path: '/join/:code', element: <JoinSpacePage /> },
           { path: '/messages', element: <MessagesPage /> },

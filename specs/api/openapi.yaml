@@ -74,6 +74,59 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
 
+  /profiles/me/{kind}:
+    parameters:
+      - name: kind
+        in: path
+        required: true
+        description: avatar = ảnh đại diện, cover = ảnh bìa
+        schema:
+          type: string
+          enum: [avatar, cover]
+    put:
+      tags: [F02]
+      operationId: setProfileImage
+      summary: Đặt ảnh đại diện hoặc ảnh bìa
+      description: |
+        BR-F02-10. Gửi một ảnh JPEG, PNG hoặc WebP (≤ 5 MB) ở trường `file`; không nhận GIF. FE cắt sẵn
+        (avatar 512×512, ảnh bìa 1500×500). File ảnh cũ bị xóa. Ảnh phục vụ ở `/files/profile/...`.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Hồ sơ của tôi sau khi đổi ảnh
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileImages'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags: [F02]
+      operationId: removeProfileImage
+      summary: Gỡ ảnh đại diện hoặc ảnh bìa
+      description: Quay về ảnh mặc định (chữ cái đầu tên / dải màu). Chưa có ảnh vẫn trả 200.
+      responses:
+        '200':
+          description: Hồ sơ của tôi sau khi gỡ ảnh
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileImages'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
   /profiles/me/academic:
     get:
       tags: [F02]
@@ -2786,6 +2839,20 @@ components:
             type: string
           examples:
             - projectName: Tên project cần từ 3 đến 100 ký tự.
+
+    ProfileImages:
+      type: object
+      description: |
+        Phần ảnh của hồ sơ (`GET /profiles/me` trả đủ hồ sơ; nhóm /profiles chưa được mô tả hết, xem Q-F02-04).
+      required: [userId, avatarUrl, coverUrl]
+      additionalProperties: true
+      properties:
+        userId: { type: string, format: uuid }
+        avatarUrl:
+          type: [string, 'null']
+          examples: [/files/profile/3f0c1a52-5b8e-4f43-9d0a-1b2c3d4e5f60.webp]
+        coverUrl:
+          type: [string, 'null']
 
     UserSummary:
       type: object

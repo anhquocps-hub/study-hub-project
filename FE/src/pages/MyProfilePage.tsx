@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { ProfileSkeleton, ProfileView, useProfile } from '../features/profiles';
 import { ErrorState, IconArrowLeft } from '../shared/ui';
 import styles from './ProfilePage.module.css';
+import { ProfileTabs } from './ProfileTabs';
 
 export function MyProfilePage() {
   const { state, retry } = useProfile('me');
@@ -12,8 +13,8 @@ export function MyProfilePage() {
   const [isJustSaved] = useState(() => (location.state as { profileSaved?: unknown } | null)?.profileSaved === true);
 
   useEffect(() => {
-    if (isJustSaved) void navigate(location.pathname, { replace: true, state: null });
-  }, [isJustSaved, location.pathname, navigate]);
+    if (isJustSaved) void navigate(location.pathname + location.search, { replace: true, state: null });
+  }, [isJustSaved, location.pathname, location.search, navigate]);
 
   return (
     <main className={styles.page}>
@@ -27,7 +28,11 @@ export function MyProfilePage() {
           Đã lưu hồ sơ.
         </p>
       )}
-      {state.status === 'success' && <ProfileView profile={state.data} isOwner />}
+      {state.status === 'success' && (
+        <ProfileView profile={state.data} isOwner>
+          <ProfileTabs profile={state.data} isOwner />
+        </ProfileView>
+      )}
     </main>
   );
 }

@@ -18,6 +18,7 @@ import {
   ROLE_LABELS,
   searchTabSchema,
   STATUS_LABELS,
+  TAB_FILTERS,
   TAB_LABELS,
   termLabel,
   useSearch,
@@ -186,6 +187,9 @@ export function SearchPage() {
 
   const appliedKeys = FILTER_KEYS.filter((key) => applied[key]);
   const ignoredCount = FILTER_KEYS.filter((key) => filters[key] && !applied[key]).length;
+  // Bộ lọc đang chọn mà tab này không dùng: số của tab đó chưa lọc theo chúng
+  const ignoredNamesOf = (item: SearchTab) =>
+    FILTER_KEYS.filter((key) => filters[key] && !TAB_FILTERS[item].includes(key)).map((key) => FILTER_NAMES[key]);
 
   return (
     <div className={styles.page}>
@@ -221,19 +225,29 @@ export function SearchPage() {
         </button>
 
         <div className={styles.tabs} role="tablist" aria-label="Loại kết quả">
-          {TABS.map((item) => (
-            <button
-              key={item}
-              type="button"
-              role="tab"
-              aria-selected={tab === item}
-              className={tab === item ? `${styles.tab} ${styles.tabActive}` : styles.tab}
-              onClick={() => write({ tab: item })}
-            >
-              {TAB_LABELS[item]}
-              {counts && <span className={styles.count}>{counts[item]}</span>}
-            </button>
-          ))}
+          {TABS.map((item) => {
+            const ignored = ignoredNamesOf(item);
+            const note = ignored.length ? `không lọc theo ${ignored.join(', ')}` : '';
+            return (
+              <button
+                key={item}
+                type="button"
+                role="tab"
+                aria-selected={tab === item}
+                className={tab === item ? `${styles.tab} ${styles.tabActive}` : styles.tab}
+                onClick={() => write({ tab: item })}
+                title={note ? `Số ${TAB_LABELS[item].toLowerCase()} ${note}` : undefined}
+              >
+                {TAB_LABELS[item]}
+                {counts && (
+                  <span className={note ? `${styles.count} ${styles.countUnfiltered}` : styles.count}>
+                    {counts[item]}
+                    {note && <span className={styles.srOnly}> ({note})</span>}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 

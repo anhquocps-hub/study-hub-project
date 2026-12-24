@@ -1,4 +1,4 @@
-import { Link, Navigate, useParams } from 'react-router';
+import { Link, Navigate, useLocation, useParams } from 'react-router';
 import { useAuth } from '../features/auth';
 import { FriendActions } from '../features/friends';
 import { InviteButton } from '../features/posts';
@@ -6,14 +6,16 @@ import { ReportButton } from '../features/reports';
 import { ProfileSkeleton, ProfileView, useProfile } from '../features/profiles';
 import { ButtonLink, ErrorState, IconArrowLeft, IconUserSearch } from '../shared/ui';
 import styles from './ProfilePage.module.css';
+import { ProfileTabs } from './ProfileTabs';
 
 export function UserProfilePage() {
   const { userId = '' } = useParams();
   const { user } = useAuth();
   const { state, retry } = useProfile(userId);
+  const location = useLocation();
 
   // Mở hồ sơ của chính mình qua /users/:id thì chuyển về /profile/me để có nút chỉnh sửa
-  if (user && userId === user.id) return <Navigate to="/profile/me" replace />;
+  if (user && userId === user.id) return <Navigate to={{ pathname: '/profile/me', search: location.search }} replace />;
 
   return (
     <main className={styles.page}>
@@ -47,7 +49,9 @@ export function UserProfilePage() {
               <ReportButton target={{ type: 'USER', id: state.data.userId, name: state.data.fullName }} />
             )}
           </div>
-          <ProfileView profile={state.data} isOwner={false} />
+          <ProfileView profile={state.data} isOwner={false}>
+            <ProfileTabs profile={state.data} isOwner={false} />
+          </ProfileView>
         </>
       )}
     </main>

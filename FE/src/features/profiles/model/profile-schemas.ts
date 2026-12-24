@@ -16,6 +16,8 @@ export const profileSchema = z.object({
   userId: z.string(),
   fullName: z.string(),
   avatarUrl: z.string().nullable(),
+  /** Ảnh bìa (BR-F02-10); null = dải màu mặc định. */
+  coverUrl: z.string().nullable().default(null),
   /** MSSV: BE chỉ trả cho chính chủ, hồ sơ người khác luôn là null. */
   studentId: z.string().nullable(),
   university: namedRef.nullable(),

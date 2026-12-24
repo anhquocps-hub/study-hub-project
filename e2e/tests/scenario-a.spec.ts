@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   acceptRequest,
+  choosePostType,
   message,
   openComposer,
   openSpaceFromSidebar,
@@ -36,14 +37,14 @@ test('Kịch bản A — tìm teammate qua tìm kiếm, vào Space và chat real
   let postId = '';
   await test.step('A đăng bài Find Teammate', async () => {
     const dialog = await openComposer(a.page);
-    await dialog.getByLabel('Loại bài viết').selectOption('FIND_TEAMMATE');
+    await choosePostType(dialog, 'Tìm đồng đội / Project');
     await dialog.getByLabel('Nội dung bài viết').fill(`Tìm teammate làm ${project}, cần 1 bạn Frontend React`);
     await dialog.getByLabel(/Tên project/).fill(project);
     await dialog.getByLabel('Thêm công nghệ').fill('React');
     await dialog.getByLabel('Thêm công nghệ').press('Enter');
     await dialog.getByLabel('Vai trò 1', { exact: true }).fill('Frontend');
     const created = a.page.waitForResponse((r) => r.url().endsWith('/posts') && r.request().method() === 'POST');
-    await dialog.getByRole('button', { name: 'Đăng' }).click();
+    await dialog.getByRole('button', { name: 'Đăng', exact: true }).click();
     const res = await created;
     expect(res.status()).toBe(201);
     postId = (await res.json()).id;

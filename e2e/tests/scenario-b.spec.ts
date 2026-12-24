@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   acceptRequest,
+  choosePostType,
   currentAcademicYear,
   message,
   openComposer,
@@ -28,7 +29,7 @@ test('Kịch bản B — lọc nhóm học theo môn / lớp / giảng viên, v�
 
   await test.step('A đăng bài Find Study Group', async () => {
     const dialog = await openComposer(a.page);
-    await dialog.getByLabel('Loại bài viết').selectOption('FIND_STUDY_GROUP');
+    await choosePostType(dialog, 'Tìm nhóm học');
     await dialog.getByLabel('Nội dung bài viết').fill(`Tìm nhóm ôn thi Cơ sở dữ liệu lớp ${classCode}`);
     const subject = dialog.getByLabel(/^Môn học/);
     await expect(subject.locator('option', { hasText: 'Cơ sở dữ liệu' })).toHaveCount(1);
@@ -40,7 +41,7 @@ test('Kịch bản B — lọc nhóm học theo môn / lớp / giảng viên, v�
     await dialog.getByLabel('Học kỳ').selectOption('HK1');
     await dialog.getByLabel(/^Số bạn cần tìm/).fill('3');
     const created = a.page.waitForResponse((r) => r.url().endsWith('/posts') && r.request().method() === 'POST');
-    await dialog.getByRole('button', { name: 'Đăng' }).click();
+    await dialog.getByRole('button', { name: 'Đăng', exact: true }).click();
     expect((await created).status()).toBe(201);
     await expect(a.page.locator('article', { hasText: classCode }).first()).toBeVisible();
   });

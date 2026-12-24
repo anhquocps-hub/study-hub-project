@@ -154,6 +154,8 @@ model Profile {
   userId       String   @unique @map("user_id")
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   avatarUrl    String?  @map("avatar_url")
+  /// Ảnh bìa hồ sơ, phục vụ ở /files/profile/<tên file> (F02).
+  coverUrl     String?  @map("cover_url")
   majorId      String?  @map("major_id")
   major        Major?   @relation(fields: [majorId], references: [id], onDelete: SetNull)
   cohort       String?  @map("cohort")
