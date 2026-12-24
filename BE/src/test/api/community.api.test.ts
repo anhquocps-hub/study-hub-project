@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {an,binh,lan,newCommunity} from './helpers.js';
+import {an,binh,lan,newCommunity,newSchoolCommunity,verifySchool} from './helpers.js';
 
 test('tham gia ->200, tham gia lần 2 -> 409 và số thành viên giữ nguyên',async ()=>
 {
@@ -16,10 +16,20 @@ test('tham gia ->200, tham gia lần 2 -> 409 và số thành viên giữ nguyê
     assert.equal(view.json.memberCount,2);
 });
 
-test('SCHOOL_ONLY: sinh viên trường khác -> 403',async ()=>{
-    const id = await newCommunity('School',{visibility:'SCHOOL_ONLY',universityId:'hcmute'});
+test('SCHOOL_ONLY: trường khác -> 403, cùng trường chưa xác minh -> 403 SCHOOL_NOT_VERIFIED, xác minh xong -> 200 (BR-F14-05)',async ()=>{
+    const id = await newSchoolCommunity('School',{visibility:'SCHOOL_ONLY'});
     assert.equal((await binh.call('POST',`/communities/${id}/join`)).status,403);
-    assert.equal((await an.call('POST',`/communities/${id}/join`)).status,200);
+    assert.equal((await binh.call('GET',`/communities/${id}`)).json.joinBlocker,'OTHER_SCHOOL');
+
+    const notYet = await an.call('POST',`/communities/${id}/join`);
+    assert.equal(notYet.status,403);
+    assert.equal(notYet.json.code,'SCHOOL_NOT_VERIFIED');
+    assert.equal((await an.call('GET',`/communities/${id}`)).json.joinBlocker,'NOT_VERIFIED');
+
+    await verifySchool(an);
+    const joined = await an.call('POST',`/communities/${id}/join`);
+    assert.equal(joined.status,200,joined.text);
+    assert.equal(joined.json.joinBlocker,null);
 });
 
 test('moderator không kick được owner → 403', async () => {

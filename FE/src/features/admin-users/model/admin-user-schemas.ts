@@ -49,6 +49,8 @@ export const beUserSchema = z.object({
   profileCompleted: z.boolean(),
   createdAt: z.string(),
   university: z.object({ id: z.string(), name: z.string() }).nullable(),
+  /** F14: email trường đã xác minh (chỉ admin thấy); null = chưa xác minh trường đang chọn. */
+  schoolVerification: z.object({ email: z.string(), verifiedAt: z.string() }).nullable().optional(),
 });
 export type BeUser = z.infer<typeof beUserSchema>;
 

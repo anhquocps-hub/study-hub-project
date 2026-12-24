@@ -1,13 +1,21 @@
 import { Prisma, Role } from '@prisma/client';
 import { prisma } from '../db/client.js';
-import { canReadChat, communityJoinBlocker, membershipOf } from '../policies/community.policy.js';
+import {
+  canReadChat,
+  communityCreateRule,
+  communityJoinBlocker,
+  membershipOf,
+  type ViewerSchool,
+} from '../policies/community.policy.js';
 import { can, canManageMember } from '../policies/group.policy.js';
 import { ROOM_INCLUDE, toChatRoom } from '../utils/chat-room.js';
+import { notifyUser } from './notification.service.js';
 import { decodeCursor, parseLimit, toPage } from '../utils/cursor.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { normalizeSearch, nameKey } from '../utils/slug.js';
 import { CHANNEL_FIELDS } from './channel.service.js';
 import { reindexCommunity } from './search-index.js';
+import { isSchoolVerified, schoolOf, verificationSelect } from './school-verification.service.js';
 import type {
   CreateCommunityDto,
   ListCommunitiesQuery,
@@ -32,7 +40,7 @@ export function slugFor(c: { type: string; universityId?: string | null; name: s
 export function viewInclude(viewerId: string | null) {
   return {
     university: true,
-    members: { where: { userId: viewerId ?? '' }, select: { status: true } },
+    members: { where: { userId: viewerId ?? '' }, select: { status: true, role: true } },
     _count: { select: { members: { where: { status: 'ACTIVE' } }, posts: { where: { deletedAt: null } } } },
   } satisfies Prisma.CommunityInclude;
 }
@@ -40,8 +48,9 @@ export function viewInclude(viewerId: string | null) {
 export type CommunityRow = Prisma.CommunityGetPayload<{ include: ReturnType<typeof viewInclude> }>;
 
 /** Đúng shape communitySchema của FE, thêm status để người tạo biết còn chờ duyệt. */
-export function toCommunityView(row: CommunityRow, viewerUniversityId: string | null) {
+export function toCommunityView(row: CommunityRow, viewer: ViewerSchool, pendingCount = 0) {
   const status = row.members[0]?.status ?? null;
+  const joinBlocker = communityJoinBlocker(row, { ...viewer, status });
   return {
     id: row.id,
     name: row.name,
@@ -55,14 +64,14 @@ export function toCommunityView(row: CommunityRow, viewerUniversityId: string | 
     /** Số bài (không lộ nội dung): người chưa tham gia thấy ở màn khóa tab "Bài viết". */
     postCount: row._count.posts,
     membership: membershipOf(status),
-    canJoin: communityJoinBlocker(row, { universityId: viewerUniversityId, status }) === null,
+    canJoin: joinBlocker === null,
+    /** Lý do không tham gia được, để FE hiện đúng lời nhắc (ví dụ NOT_VERIFIED kèm nút "Xác minh ngay"). */
+    joinBlocker,
+    /** Vai trò của người xem khi đã là thành viên: FE dựa vào đây để hiện nút quản lý. */
+    myRole: status === 'ACTIVE' ? (row.members[0]?.role ?? null) : null,
+    /** Số yêu cầu đang chờ duyệt; chỉ người duyệt được mới nhận số thật, còn lại 0. */
+    pendingCount,
   };
-}
-
-async function universityOf(userId: string | null): Promise<string | null> {
-  if (!userId) return null;
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { universityId: true } });
-  return user?.universityId ?? null;
 }
 
 function findMember(communityId: string, userId: string) {
@@ -93,7 +102,7 @@ export class CommunityService {
   /** Lọc từ khóa trong bộ nhớ cho đơn giản; có hàng nghìn cộng đồng thì thêm cột searchText. */
   static async list(viewerId: string, query: ListCommunitiesQuery) {
     const mine = { userId: viewerId, status: 'ACTIVE' as const };
-    const [rows, universityId] = await Promise.all([
+    const [rows, school] = await Promise.all([
       prisma.community.findMany({
         where: {
           status: 'ACTIVE',
@@ -103,22 +112,30 @@ export class CommunityService {
         include: viewInclude(viewerId),
         orderBy: { name: 'asc' },
       }),
-      universityOf(viewerId),
+      schoolOf(viewerId),
     ]);
     const keyword = normalizeSearch(query.q);
     return rows
       .filter((r) => normalizeSearch(`${r.name} ${r.subjectCode ?? ''} ${r.university?.name ?? ''}`).includes(keyword))
       .slice(0, 100)
-      .map((r) => toCommunityView(r, universityId));
+      .map((r) => toCommunityView(r, school));
   }
 
   static async create(actor: Actor, dto: CreateCommunityDto) {
-    const needsApproval = dto.type === 'UNIVERSITY' && actor.role !== 'ADMIN';
+    const school = await schoolOf(actor.userId);
+    const rule = communityCreateRule(dto, { role: actor.role, ...school });
+    if ('blocker' in rule) {
+      throw rule.blocker === 'UNIVERSITY_ADMIN_ONLY'
+        ? new ForbiddenError('Cộng đồng chung của trường do quản trị viên tạo.').withCode('UNIVERSITY_ADMIN_ONLY')
+        : new ForbiddenError(
+            'Bạn cần xác minh là sinh viên của trường này để tạo cộng đồng gắn với trường.',
+          ).withCode('SCHOOL_NOT_VERIFIED');
+    }
     const community = await prisma.community.create({
       data: {
         ...dto,
         slug: slugFor(dto),
-        status: needsApproval ? 'PENDING_APPROVAL' : 'ACTIVE',
+        status: rule.status,
         createdById: actor.userId,
         members: { create: { userId: actor.userId, role: 'OWNER' } },
         channels: { create: { name: 'general', isDefault: true, createdById: actor.userId } },
@@ -131,15 +148,20 @@ export class CommunityService {
   /** Chưa duyệt thì chỉ người tạo và Admin xem được; người khác nhận 404. */
   static async getView(id: string, viewer: Actor | null) {
     const viewerId = viewer?.userId ?? null;
-    const [row, universityId] = await Promise.all([
+    const [row, school] = await Promise.all([
       prisma.community.findUnique({ where: { id }, include: viewInclude(viewerId) }),
-      universityOf(viewerId),
+      schoolOf(viewerId),
     ]);
     const isInsider = row?.createdById === viewerId || viewer?.role === 'ADMIN';
     if (!row || row.status === 'ARCHIVED' || (row.status !== 'ACTIVE' && !isInsider)) {
       throw new NotFoundError(NOT_FOUND);
     }
-    return toCommunityView(row, universityId);
+    const me = row.members[0];
+    const pendingCount =
+      me?.status === 'ACTIVE' && can(me.role, 'member.approve')
+        ? await prisma.communityMember.count({ where: { communityId: id, status: 'PENDING' } })
+        : 0;
+    return toCommunityView(row, school, pendingCount);
   }
 
   static async update(id: string, actor: Actor, dto: UpdateCommunityDto) {
@@ -199,20 +221,34 @@ export class CommunityService {
   }
 
   static async join(id: string, actor: Actor) {
-    const [community, member, universityId] = await Promise.all([
+    const [community, member, school] = await Promise.all([
       findOpen(id),
       findMember(id, actor.userId),
-      universityOf(actor.userId),
+      schoolOf(actor.userId),
     ]);
     if (community.status !== 'ACTIVE') throw new NotFoundError(NOT_FOUND);
     if (member && member.status !== 'BANNED') throw new ConflictError('Bạn đã tham gia hoặc đang chờ duyệt.');
 
-    const blocker = communityJoinBlocker(community, { universityId, status: member?.status ?? null });
+    const blocker = communityJoinBlocker(community, { ...school, status: member?.status ?? null });
     if (blocker === 'BANNED') throw new ForbiddenError('Bạn đã bị chặn khỏi cộng đồng này.');
     if (blocker === 'OTHER_SCHOOL') throw new ForbiddenError('Cộng đồng này chỉ dành cho sinh viên của trường.');
+    if (blocker === 'NOT_VERIFIED') {
+      throw new ForbiddenError('Hãy xác minh bạn là sinh viên của trường để tham gia cộng đồng này.').withCode(
+        'SCHOOL_NOT_VERIFIED',
+      );
+    }
 
     const status = community.visibility === 'PRIVATE' ? 'PENDING' : 'ACTIVE';
     await prisma.communityMember.create({ data: { communityId: id, userId: actor.userId, status } });
+    if (status === 'PENDING') {
+      // Báo cho người duyệt được (chủ, điều hành viên); chạy nền, lỗi không làm hỏng việc xin vào.
+      const managers = await prisma.communityMember.findMany({
+        where: { communityId: id, status: 'ACTIVE', role: { in: ['OWNER', 'MODERATOR'] } },
+        select: { userId: true },
+      });
+      for (const m of managers)
+        notifyUser(m.userId, 'COMMUNITY_JOIN_REQUESTED', actor.userId, { communityId: id, groupName: community.name });
+    }
     return CommunityService.getView(id, actor);
   }
 
@@ -250,7 +286,9 @@ export class CommunityService {
         ...(query.q && { user: { fullName: { contains: query.q, mode: 'insensitive' as const } } }),
         ...(cursor && at ? { OR: [{ joinedAt: { lt: at } }, { joinedAt: at, userId: { lt: cursor.id } }] } : {}),
       },
-      include: { user: { select: { fullName: true, profile: { select: { avatarUrl: true } } } } },
+      include: {
+        user: { select: { fullName: true, universityId: true, ...verificationSelect, profile: { select: { avatarUrl: true } } } },
+      },
       orderBy: [{ joinedAt: 'desc' }, { userId: 'desc' }],
       take: limit + 1,
     });
@@ -262,6 +300,7 @@ export class CommunityService {
         id: m.userId,
         fullName: m.user.fullName,
         avatarUrl: m.user.profile?.avatarUrl ?? null,
+        schoolVerified: isSchoolVerified(m.user),
         role: m.role,
         status: m.status,
         joinedAt: m.joinedAt,
@@ -271,7 +310,7 @@ export class CommunityService {
 
   /** { status: 'ACTIVE' } = duyệt người đang chờ · { role } = đổi vai trò (chỉ Owner). */
   static async updateMember(id: string, targetId: string, actor: Actor, dto: UpdateMemberDto) {
-    await findOpen(id);
+    const community = await findOpen(id);
     const role = await roleIn(id, actor.userId);
     if (!role || !can(role, dto.role ? 'member.changeRole' : 'member.approve')) throw new ForbiddenError();
 
@@ -284,6 +323,8 @@ export class CommunityService {
       where: { communityId_userId: { communityId: id, userId: targetId } },
       data: dto.role ? { role: dto.role } : { status: 'ACTIVE', joinedAt: new Date() },
     });
+    if (!dto.role)
+      notifyUser(targetId, 'COMMUNITY_JOIN_APPROVED', actor.userId, { communityId: id, groupName: community.name });
     return { id: updated.userId, role: updated.role, status: updated.status };
   }
 

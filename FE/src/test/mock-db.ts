@@ -100,6 +100,8 @@ const LOGIN_SEED: StoredAccount[] = [
       fullName: 'Sinh viên Demo',
       avatarUrl: null,
       coverUrl: null,
+
+      schoolVerified: false,
       studentId: '21110034',
       university: { id: 'hcmute', name: 'ĐH Sư phạm Kỹ thuật TP.HCM (HCMUTE)' },
       major: { id: 'se', name: 'Kỹ thuật phần mềm' },
@@ -126,6 +128,8 @@ const LOGIN_SEED: StoredAccount[] = [
       fullName: 'Lê Hoàng Yến Nhi',
       avatarUrl: null,
       coverUrl: null,
+
+      schoolVerified: false,
       studentId: '21110892',
       university: { id: 'hcmute', name: 'ĐH Sư phạm Kỹ thuật TP.HCM (HCMUTE)' },
       major: { id: 'se', name: 'Kỹ thuật phần mềm' },
@@ -150,6 +154,8 @@ const LOGIN_SEED: StoredAccount[] = [
       fullName: 'Quản trị viên UniSpace',
       avatarUrl: null,
       coverUrl: null,
+
+      schoolVerified: false,
       studentId: null,
       university: { id: 'hcmute', name: 'ĐH Sư phạm Kỹ thuật TP.HCM (HCMUTE)' },
       major: { id: 'se', name: 'Kỹ thuật phần mềm' },
@@ -164,6 +170,11 @@ const LOGIN_SEED: StoredAccount[] = [
 ];
 
 const SEED: StoredAccount[] = [...LOGIN_SEED, ...MOCK_DIRECTORY_ACCOUNTS];
+
+/** F14: tài khoản mẫu coi như đã xác minh trường gốc của mình (giống seed BE). */
+export function mockSeedUniversityOf(userId: string): string | null {
+  return SEED.find((account) => account.profile.userId === userId)?.profile.university?.id ?? null;
+}
 
 // Mật khẩu: chỉ trong bộ nhớ (xem ghi chú đầu file)
 const passwords = new Map<string, string>(LOGIN_SEED.map((account) => [account.profile.userId, MOCK_DEMO_PASSWORD]));
@@ -251,6 +262,8 @@ export const mockDb = {
         fullName: user.fullName,
         avatarUrl: null,
         coverUrl: null,
+
+        schoolVerified: false,
         studentId: null,
         university: null,
         major: null,

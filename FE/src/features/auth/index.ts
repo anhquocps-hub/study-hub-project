@@ -5,6 +5,7 @@ export { AuthLayout } from './components/AuthLayout';
 export { ForgotPasswordFlow } from './components/ForgotPasswordFlow';
 export { GuestOnly } from './components/GuestOnly';
 export { LoginForm } from './components/LoginForm';
+export { OtpInput } from './components/OtpInput';
 export { RegisterForm } from './components/RegisterForm';
 export { RequireAdmin } from './components/RequireAdmin';
 export { RequireAuth } from './components/RequireAuth';

@@ -1,6 +1,7 @@
 // Mock Profile API, dùng khi VITE_USE_MOCK_API=true. Dữ liệu nằm ở src/test/mock-db.ts.
 import { MOCK_MAJORS, MOCK_UNIVERSITIES, mockDb } from '../../../test/mock-db';
 import { ApiError } from '../../../services/http-client';
+import { mockSchool } from '../../../test/mock-school';
 import type { ProfileUpdate } from '../model/profile-form';
 import type { Profile } from '../model/profile-schemas';
 import type { ProfileImageKind } from './profile-api';
@@ -14,8 +15,9 @@ export async function getProfile(userId: string, signal?: AbortSignal): Promise<
   const isMe = userId === 'me' || userId === sessionUserId;
   const profile = mockDb.getProfile(isMe ? sessionUserId : userId);
   if (!profile) throw new ApiError(404, 'Không tìm thấy người dùng.');
+  const withBadge = { ...profile, schoolVerified: mockSchool.isVerified(profile.userId, profile.university?.id) };
   // Giống BE: không trả MSSV của người khác
-  return isMe ? profile : { ...profile, studentId: null };
+  return isMe ? withBadge : { ...withBadge, studentId: null };
 }
 
 export async function updateMyProfile(input: ProfileUpdate): Promise<Profile> {

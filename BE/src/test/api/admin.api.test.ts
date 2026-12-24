@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { prisma } from '../../db/client.js';
-import { an, binh, cuong, lan, newCommunity, RUN, send, signUp } from './helpers.js';
+import { an, binh, cuong, lan, newCommunity, RUN, send, signUp, verifySchool } from './helpers.js';
 
 // Tài khoản admin có sẵn sau `npm run db:seed`.
 const login = await send('POST', '/auth/login', { email: 'admin@studyhub.vn', password: 'demo1234' });
@@ -159,8 +159,10 @@ test('AC-F12-09: gỡ và khôi phục bài từ trang kiểm duyệt', async ()
   assert.equal((await lan.call('GET', `/posts/${postId}`)).status, 200);
 });
 
-test('AC-F12-10: duyệt và từ chối cộng đồng trường chờ duyệt', async () => {
-  const create = (name: string) => an.call('POST', '/communities', { name: `${name} ${RUN}`, type: 'UNIVERSITY', universityId: 'hcmute' });
+test('AC-F12-10: duyệt và từ chối cộng đồng gắn trường chờ duyệt', async () => {
+  // BR-F14-06: người dùng đã xác minh trường tạo cộng đồng môn học của trường → chờ admin duyệt.
+  await verifySchool(an);
+  const create = (name: string) => an.call('POST', '/communities', { name: `${name} ${RUN}`, type: 'SUBJECT', universityId: 'hcmute' });
   const first = await create('Trường đề xuất A');
   assert.equal(first.status, 201, first.text);
   assert.equal(first.json.status, 'PENDING_APPROVAL');

@@ -14,10 +14,17 @@ import { searchRouter } from './routes/search.routes.js';
 import { notificationRouter } from './routes/notification.routes.js';
 import { postRouter } from './routes/post.routes.js';
 import { profileRouter } from './routes/profile.routes.js';
+import { schoolVerificationRouter } from './routes/school-verification.routes.js';
 import { spaceRouter } from './routes/space.routes.js';
 import { userRouter } from './routes/user.routes.js';
 
 export const app = express();
+// Đứng sau reverse proxy thì đặt TRUST_PROXY (vd "1" hoặc "loopback") để req.ip là IP thật của người dùng
+// (giới hạn đăng nhập sai BR-F01-11 dựa vào đó).
+if (process.env.TRUST_PROXY) {
+  const value = process.env.TRUST_PROXY;
+  app.set('trust proxy', /^\d+$/.test(value) ? Number(value) : value);
+}
 
 app.use(
   cors({
@@ -32,6 +39,7 @@ app.use(express.json());
 app.use(healthRouter);
 app.use(authRouter);
 app.use(profileRouter);
+app.use(schoolVerificationRouter);
 app.use(academicRouter);
 app.use(userRouter);
 app.use(friendRouter);

@@ -23,13 +23,16 @@ enum ResetTokenType {
 }
 
 model University {
-  id          String             @id
-  name        String
-  majors      Major[]
-  users       User[]
-  communities Community[]
-  studyGroups StudyGroupDetail[]
-  subjects    Subject[]
+  id                  String               @id
+  name                String
+  /// F14: tên miền email sinh viên, ví dụ ["gm.uit.edu.vn"]. Rỗng = trường chưa hỗ trợ xác minh.
+  emailDomains        String[]             @default([]) @map("email_domains")
+  schoolVerifications SchoolVerification[]
+  majors              Major[]
+  users               User[]
+  communities         Community[]
+  studyGroups         StudyGroupDetail[]
+  subjects            Subject[]
 
   @@map("universities")
 }
@@ -111,9 +114,12 @@ model User {
   createdAt        DateTime    @default(now()) @map("created_at")
   updatedAt        DateTime    @updatedAt @map("updated_at")
 
-  profile        Profile?
-  refreshTokens  RefreshToken[]
-  passwordResets PasswordResetToken[]
+  profile               Profile?
+  refreshTokens         RefreshToken[]
+  passwordResets        PasswordResetToken[]
+  /// F14: xác minh trường bằng email trường. Chỉ có hiệu lực khi trùng với universityId hiện tại.
+  schoolVerification    SchoolVerification?
+  schoolEmailChallenges SchoolEmailChallenge[]
 
   createdCommunities     Community[]                @relation("CommunityCreator")
   communityMemberships   CommunityMember[]
@@ -179,6 +185,9 @@ model RefreshToken {
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime  @map("expires_at")
   revokedAt DateTime? @map("revoked_at")
+  /// Thu hồi do xoay vòng khi làm mới phiên: chỉ loại này được dùng lại trong khoảng ân hạn (nhiều tab làm mới cùng lúc).
+  /// Đăng xuất, đặt lại mật khẩu, khóa tài khoản thu hồi mà không đặt cột này → hết dùng ngay.
+  rotatedAt DateTime? @map("rotated_at")
   createdAt DateTime  @default(now()) @map("created_at")
 
   @@index([userId])
@@ -390,15 +399,15 @@ model Space {
 }
 
 model SpaceMember {
-  spaceId  String           @map("space_id")
-  space    Space            @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  userId   String           @map("user_id")
-  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role     GroupRole        @default(MEMBER)
-  status   MembershipStatus @default(ACTIVE)
-  joinedAt DateTime         @default(now()) @map("joined_at")
+  spaceId   String           @map("space_id")
+  space     Space            @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId    String           @map("user_id")
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      GroupRole        @default(MEMBER)
+  status    MembershipStatus @default(ACTIVE)
+  joinedAt  DateTime         @default(now()) @map("joined_at")
   /// Vào nhóm bằng đường nào. Chỉ RECRUITMENT chiếm chỗ của bài tuyển (BR-F05-04).
-  joinedVia SpaceJoinSource @default(RECRUITMENT) @map("joined_via")
+  joinedVia SpaceJoinSource  @default(RECRUITMENT) @map("joined_via")
 
   @@id([spaceId, userId])
   @@index([userId])
@@ -874,4 +883,36 @@ model DirectConversation {
   @@index([userAId, lastMessageAt])
   @@index([userBId, lastMessageAt])
   @@map("direct_conversations")
+}
+
+/// F14: người dùng đã chứng minh thuộc trường bằng cách nhận mã qua email trường.
+/// Có hiệu lực khi universityId trùng User.universityId; đổi trường thì huy hiệu ẩn đi.
+model SchoolVerification {
+  id           String     @id @default(uuid())
+  userId       String     @unique @map("user_id")
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  universityId String     @map("university_id")
+  university   University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  /// Email trường đã nhận mã. Unique: một hộp thư chỉ xác minh cho một tài khoản.
+  email        String     @unique
+  verifiedAt   DateTime   @map("verified_at")
+
+  @@index([universityId])
+  @@map("school_verifications")
+}
+
+/// F14: mã 6 số đang chờ nhập. Gửi mã mới thì mã cũ bị xóa.
+model SchoolEmailChallenge {
+  id           String   @id @default(uuid())
+  userId       String   @map("user_id")
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  universityId String   @map("university_id")
+  email        String
+  codeHash     String   @map("code_hash")
+  attempts     Int      @default(0)
+  expiresAt    DateTime @map("expires_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@map("school_email_challenges")
 }

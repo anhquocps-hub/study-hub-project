@@ -61,13 +61,19 @@ export class UserService {
           profileCompleted: true,
           createdAt: true,
           university: { select: { id: true, name: true } },
+          schoolVerification: { select: { universityId: true, email: true, verifiedAt: true } },
         },
         orderBy: { createdAt: 'desc' },
       }),
     ]);
 
     return {
-      items,
+      // F14: admin thấy email trường đã xác minh; xác minh cho trường cũ (đã đổi trường) coi như không có.
+      items: items.map(({ schoolVerification: v, ...u }) => ({
+        ...u,
+        schoolVerification:
+          v && v.universityId === u.university?.id ? { email: v.email, verifiedAt: v.verifiedAt } : null,
+      })),
       pagination: {
         page,
         limit,
@@ -115,6 +121,7 @@ export class UserService {
         createdAt: true,
         university: { select: { id: true, name: true } },
         profile: true,
+        schoolVerification: { select: { universityId: true, email: true, verifiedAt: true } },
       },
     });
 
@@ -122,7 +129,12 @@ export class UserService {
       throw new NotFoundError('Không tìm thấy người dùng này.');
     }
 
-    return user;
+    // F14: chỉ tính xác minh cho trường đang chọn.
+    const { schoolVerification: v, ...rest } = user;
+    return {
+      ...rest,
+      schoolVerification: v && v.universityId === user.university?.id ? { email: v.email, verifiedAt: v.verifiedAt } : null,
+    };
   }
 
   static async updateUserStatus(userId: string, status: UserStatus, actorId: string, durationDays?: number) {

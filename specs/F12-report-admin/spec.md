@@ -191,3 +191,4 @@ Q-F03-02 (admin duyệt cộng đồng trường) được giải quyết bằng
 | 23/12 | Triển khai BE, FE và test. AC-F12-10 sửa lại: người tạo vẫn thấy cộng đồng bị từ chối (giữ hành vi F03) | Trưởng nhóm |
 | 23/12 | Thêm US-F12-06, BR-F12-15..18, AC-F12-14..16: lọc theo trường, xuất CSV, tạm khóa 7 ngày. Ghi `GET /users`, `PATCH /users/{userId}/status` vào hợp đồng. Gỡ các nút chỉ có giao diện | Trưởng nhóm |
 | 23/12 | Đối chiếu PR #35 (BE của T46n, làm trước khi có spec): lấy thu hồi phiên khi khóa (BR-F12-19) và sửa `RUN` của API test theo `process.pid`; ghi `/me/reports`, `/admin/spaces` vào phần để sau; đóng PR #35 | Trưởng nhóm |
+| 24/12 | Thêm mục "6. Trường & xác minh" (tên miền email của trường) và thu hồi xác minh trường trong ngăn chi tiết người dùng — xem F14 (BR-F14-07, AC-F14-08) | Trưởng nhóm |
