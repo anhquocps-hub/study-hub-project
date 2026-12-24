@@ -73,6 +73,45 @@ describe('Tab Thành viên của cộng đồng', () => {
     await waitFor(() => expect(within(members).queryByText('Trần Thị Nga')).not.toBeInTheDocument());
   });
 
+  it('chủ chặn thành viên và người đang chờ (có hỏi lại), thấy họ ở mục Đã chặn, bỏ chặn được; người bị chặn thấy màn khóa', async () => {
+    const success = vi.spyOn(toast, 'success');
+    const { user } = renderAt('/communities/web-nang-cao?tab=members');
+    const members = await screen.findByRole('region', { name: /^Thành viên/ });
+    await within(members).findByText('Minh Tuấn');
+    const bannedList = screen.getByRole('region', { name: /^Đã chặn/ });
+    expect(await within(bannedList).findByText(/Bạn chưa chặn ai/)).toBeInTheDocument();
+
+    await user.click(within(members).getByRole('button', { name: 'Tùy chọn cho Minh Tuấn' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Chặn khỏi cộng đồng' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Chặn Minh Tuấn khỏi cộng đồng?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Chặn' }));
+    await waitFor(() => expect(within(members).queryByText('Minh Tuấn')).not.toBeInTheDocument());
+    expect(within(bannedList).getByRole('link', { name: 'Minh Tuấn' })).toBeInTheDocument();
+    expect(success).toHaveBeenCalledWith('Đã chặn Minh Tuấn khỏi cộng đồng.');
+
+    const pending = screen.getByRole('region', { name: /Yêu cầu tham gia/ });
+    await user.click(within(pending).getByRole('button', { name: 'Tùy chọn cho yêu cầu của Phạm H.' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Chặn khỏi cộng đồng' }));
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Chặn' }));
+    await waitFor(() => expect(within(pending).queryByText('Phạm H.')).not.toBeInTheDocument());
+    expect(within(bannedList).getByRole('link', { name: 'Phạm H.' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Thành viên\s*1 yêu cầu/ })).toBeInTheDocument();
+
+    await user.click(within(bannedList).getByRole('button', { name: 'Bỏ chặn Phạm H.' }));
+    await waitFor(() => expect(within(bannedList).queryByText('Phạm H.')).not.toBeInTheDocument());
+    expect(success).toHaveBeenCalledWith('Đã bỏ chặn Phạm H.. Người này có thể xin tham gia lại.');
+  });
+
+  it('người bị chặn: màn khóa nêu lý do, nút tham gia bị khóa', async () => {
+    mockDb.session.start('u-demo');
+    const { communitiesApi } = await import('../features/communities');
+    await communitiesApi.banMember('web-nang-cao', 'u-minh-tuan');
+    mockDb.session.start('u-minh-tuan');
+    renderAt('/communities/web-nang-cao');
+    expect(await screen.findByText(/Chủ cộng đồng đã chặn bạn/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Bạn đã bị chặn/ })).toBeDisabled();
+  });
+
   it('tìm thành viên theo tên; không khớp thì báo rõ', async () => {
     const { user } = renderAt('/communities/web-nang-cao?tab=members');
     const members = await screen.findByRole('region', { name: /^Thành viên/ });
@@ -91,6 +130,7 @@ describe('Tab Thành viên của cộng đồng', () => {
     const members = await screen.findByRole('region', { name: /^Thành viên/ });
     await waitFor(() => expect(within(members).queryByRole('status')).not.toBeInTheDocument());
     expect(screen.queryByRole('region', { name: /Yêu cầu tham gia/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /^Đã chặn/ })).not.toBeInTheDocument();
     expect(within(members).queryByRole('button', { name: /^Tùy chọn cho/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Cài đặt cộng đồng' })).not.toBeInTheDocument();
   });

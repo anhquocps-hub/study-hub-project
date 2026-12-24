@@ -107,3 +107,67 @@ test('AC-F03-17: cài đặt — chỉ chủ sửa được; đổi sang công k
   assert.equal(saved.json.description, 'Mô tả mới');
   assert.equal(saved.json.pendingCount, 1);
 });
+
+const ids = (res: { json: { items: { id: string }[] } }) => res.json.items.map((m) => m.id);
+
+test('AC-F03-19: chủ chặn thành viên — người đó mất quyền xem chat, không xin vào lại được, nằm trong danh sách "Đã chặn"', async () => {
+  const id = await newCommunity('Ban');
+  assert.equal((await an.call('POST', `/communities/${id}/join`)).status, 200);
+  assert.equal((await an.call('GET', `/communities/${id}/chat`)).status, 200);
+
+  const ban = await lan.call('POST', `/communities/${id}/members/${an.id}/ban`);
+  assert.equal(ban.status, 204, ban.text);
+  assert.equal((await lan.call('POST', `/communities/${id}/members/${an.id}/ban`)).status, 409, 'chặn lần hai');
+
+  const seen = await view(an, id);
+  assert.equal(seen.membership, 'NONE');
+  assert.equal(seen.joinBlocker, 'BANNED');
+  assert.equal(seen.memberCount, 1);
+  assert.equal((await an.call('GET', `/communities/${id}/chat`)).status, 403, 'mất quyền đọc chat dù cộng đồng công khai');
+  const again = await an.call('POST', `/communities/${id}/join`);
+  assert.equal(again.status, 403);
+
+  assert.deepEqual(ids(await lan.call('GET', `/communities/${id}/members`)), [lan.id]);
+  const banned = await lan.call('GET', `/communities/${id}/members?status=BANNED`);
+  assert.equal(banned.status, 200, banned.text);
+  assert.deepEqual(ids(banned), [an.id]);
+});
+
+test('AC-F03-20: quyền chặn — chỉ chủ; điều hành viên và thành viên bị 403, chủ không tự chặn; chặn được người đang chờ', async () => {
+  const id = await newCommunity('BanRule', { visibility: 'PRIVATE' });
+  for (const u of [an, cuong]) {
+    await u.call('POST', `/communities/${id}/join`);
+    await lan.call('PATCH', `/communities/${id}/members/${u.id}`, { status: 'ACTIVE' });
+  }
+  await lan.call('PATCH', `/communities/${id}/members/${an.id}`, { role: 'MODERATOR' });
+
+  assert.equal((await an.call('POST', `/communities/${id}/members/${cuong.id}/ban`)).status, 403, 'điều hành viên');
+  assert.equal((await cuong.call('GET', `/communities/${id}/members?status=BANNED`)).status, 403);
+  assert.equal((await an.call('GET', `/communities/${id}/members?status=BANNED`)).status, 403);
+  assert.equal((await lan.call('POST', `/communities/${id}/members/${lan.id}/ban`)).status, 400, 'tự chặn');
+
+  // Chặn điều hành viên: về MEMBER để bỏ chặn xong không còn quyền cũ.
+  assert.equal((await lan.call('POST', `/communities/${id}/members/${an.id}/ban`)).status, 204);
+  const banned = await lan.call('GET', `/communities/${id}/members?status=BANNED`);
+  assert.equal(banned.json.items[0].role, 'MEMBER');
+
+  await lan.call('DELETE', `/communities/${id}/members/${cuong.id}`);
+  assert.equal((await cuong.call('POST', `/communities/${id}/join`)).json.membership, 'PENDING');
+  assert.equal((await lan.call('POST', `/communities/${id}/members/${cuong.id}/ban`)).status, 204, 'chặn người đang chờ');
+  assert.equal((await view(lan, id)).pendingCount, 0);
+  assert.equal((await cuong.call('POST', `/communities/${id}/join`)).status, 403);
+});
+
+test('AC-F03-21: bỏ chặn — xóa khỏi danh sách chặn, người đó xin vào lại như người mới; bỏ chặn người không bị chặn → 404', async () => {
+  const id = await newCommunity('Unban');
+  await an.call('POST', `/communities/${id}/join`);
+  await lan.call('POST', `/communities/${id}/members/${an.id}/ban`);
+
+  assert.equal((await an.call('DELETE', `/communities/${id}/members/${an.id}/ban`)).status, 403, 'tự bỏ chặn');
+  assert.equal((await lan.call('DELETE', `/communities/${id}/members/${an.id}/ban`)).status, 204);
+  assert.equal((await lan.call('DELETE', `/communities/${id}/members/${an.id}/ban`)).status, 404);
+  assert.deepEqual(ids(await lan.call('GET', `/communities/${id}/members?status=BANNED`)), []);
+  assert.equal((await view(an, id)).joinBlocker, null);
+  assert.equal((await an.call('POST', `/communities/${id}/join`)).json.membership, 'MEMBER');
+  assert.equal((await lan.call('DELETE', `/communities/${id}/members/${cuong.id}/ban`)).status, 404);
+});

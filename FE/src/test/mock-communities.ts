@@ -156,6 +156,33 @@ export const mockMemberships = {
   },
 };
 
+const BAN_KEY = 'study-hub-mock-community-bans';
+/** Người bị chặn, theo cộng đồng (giống bản ghi BANNED của BE). */
+type BanStore = Record<string, string[]>;
+
+function loadBans(): BanStore {
+  try {
+    return JSON.parse(sessionStorage.getItem(BAN_KEY) ?? '{}') as BanStore;
+  } catch {
+    return {};
+  }
+}
+
+export const mockBans = {
+  list(communityId: string): string[] {
+    return loadBans()[communityId] ?? [];
+  },
+  has(communityId: string, userId: string) {
+    return mockBans.list(communityId).includes(userId);
+  },
+  set(communityId: string, userId: string, banned: boolean) {
+    const store = loadBans();
+    const rest = (store[communityId] ?? []).filter((id) => id !== userId);
+    store[communityId] = banned ? [...rest, userId] : rest;
+    sessionStorage.setItem(BAN_KEY, JSON.stringify(store));
+  },
+};
+
 const ROLE_KEY = 'study-hub-mock-community-roles';
 /** Vai trò khác MEMBER, theo cộng đồng → người. Không có trong bảng = MEMBER. */
 type RoleStore = Record<string, Record<string, CommunityRole>>;

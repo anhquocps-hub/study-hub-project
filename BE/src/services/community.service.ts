@@ -15,6 +15,7 @@ import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '.
 import { normalizeSearch, nameKey } from '../utils/slug.js';
 import { CHANNEL_FIELDS } from './channel.service.js';
 import { reindexCommunity } from './search-index.js';
+import { revokeChannels } from './realtime.js';
 import { isSchoolVerified, schoolOf, verificationSelect } from './school-verification.service.js';
 import type {
   CreateCommunityDto,
@@ -91,6 +92,12 @@ async function findOpen(id: string) {
     throw new NotFoundError(NOT_FOUND);
   }
   return community;
+}
+
+/** BR-F09-05: người mất quyền đọc chat cộng đồng bị đẩy khỏi mọi kênh đang mở. */
+async function revokeCommunityChat(communityId: string, userId: string, reason: 'KICKED' | 'BANNED') {
+  const channels = await prisma.channel.findMany({ where: { communityId }, select: { id: true } });
+  revokeChannels(userId, channels.map((c) => c.id), reason);
 }
 
 async function requireOwnerOrAdmin(communityId: string, actor: Actor) {
@@ -273,7 +280,12 @@ export class CommunityService {
   static async listMembers(id: string, actor: Actor, query: ListMembersQuery) {
     await findOpen(id);
     const role = await roleIn(id, actor.userId);
-    const allowed = query.status === 'PENDING' ? can(role, 'member.approve') : role !== null;
+    const allowed =
+      query.status === 'PENDING'
+        ? can(role, 'member.approve')
+        : query.status === 'BANNED'
+          ? can(role, 'member.ban')
+          : role !== null;
     if (!allowed && actor.role !== 'ADMIN') throw new ForbiddenError();
 
     const limit = parseLimit(query.limit);
@@ -330,7 +342,7 @@ export class CommunityService {
 
   /** Kick thành viên, hoặc từ chối người đang chờ. Không dùng để gỡ chặn (BANNED). */
   static async kickMember(id: string, targetId: string, actor: Actor) {
-    await findOpen(id);
+    const community = await findOpen(id);
     const role = await roleIn(id, actor.userId);
     if (!role || !can(role, 'member.kick')) throw new ForbiddenError();
 
@@ -338,5 +350,39 @@ export class CommunityService {
     if (!target || target.status === 'BANNED') throw new NotFoundError('Không tìm thấy thành viên phù hợp.');
     if (!canManageMember(role, target.role)) throw new ForbiddenError();
     await prisma.communityMember.delete({ where: { communityId_userId: { communityId: id, userId: targetId } } });
+    // Cộng đồng công khai vẫn cho người ngoài đọc chat, chỉ cộng đồng kín mới mất quyền.
+    if (community.visibility === 'PRIVATE' && target.status === 'ACTIVE') await revokeCommunityChat(id, targetId, 'KICKED');
+  }
+
+  /**
+   * BR-F03-16: chỉ chủ cộng đồng chặn được thành viên hoặc người đang chờ duyệt. Người bị chặn không thấy
+   * cộng đồng như thành viên, không xin vào lại được, và bị đẩy khỏi chat ngay.
+   */
+  static async banMember(id: string, targetId: string, actor: Actor) {
+    await findOpen(id);
+    const role = await roleIn(id, actor.userId);
+    if (!role || !can(role, 'member.ban')) throw new ForbiddenError('Chỉ chủ cộng đồng được chặn thành viên.');
+    if (targetId === actor.userId) throw new BadRequestError('Bạn không thể tự chặn chính mình.');
+
+    const target = await findMember(id, targetId);
+    if (!target) throw new NotFoundError('Không tìm thấy thành viên phù hợp.');
+    if (target.status === 'BANNED') throw new ConflictError('Người này đã bị chặn.');
+    if (target.status === 'ACTIVE' && !canManageMember(role, target.role)) throw new ForbiddenError();
+
+    await prisma.communityMember.update({
+      where: { communityId_userId: { communityId: id, userId: targetId } },
+      data: { status: 'BANNED', role: 'MEMBER' },
+    });
+    await revokeCommunityChat(id, targetId, 'BANNED');
+  }
+
+  /** Bỏ chặn = xóa bản ghi BANNED; người đó lại xin vào như người mới. */
+  static async unbanMember(id: string, targetId: string, actor: Actor) {
+    await findOpen(id);
+    if (!can(await roleIn(id, actor.userId), 'member.ban')) throw new ForbiddenError('Chỉ chủ cộng đồng được bỏ chặn.');
+    const { count } = await prisma.communityMember.deleteMany({
+      where: { communityId: id, userId: targetId, status: 'BANNED' },
+    });
+    if (count === 0) throw new NotFoundError('Người này không bị chặn.');
   }
 }

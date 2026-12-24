@@ -67,6 +67,12 @@ export function MembershipButton({ community, onChange, allowLeave = false, wide
         </button>
       </>
     );
+  } else if (community.joinBlocker === 'BANNED') {
+    content = (
+      <button type="button" className={styles.btnLocked} disabled>
+        <IconLock size={16} /> Bạn đã bị chặn
+      </button>
+    );
   } else if (community.joinBlocker === 'NOT_VERIFIED') {
     // F14: cùng trường nhưng chưa xác minh → dẫn tới trang xác minh, xong thì quay lại đây.
     content = (

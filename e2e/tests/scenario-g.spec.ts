@@ -9,7 +9,7 @@ async function shot(page: Page, name: string) {
 }
 
 /**
- * Kịch bản G — quản lý thành viên cộng đồng riêng tư:
+ * Kịch bản G — quản lý thành viên cộng đồng riêng tư (thêm: chặn rồi bỏ chặn ở cuối):
  * A tạo cộng đồng riêng tư → B gửi yêu cầu → A nhận thông báo, mở tab Thành viên và duyệt → B được báo và vào được
  * → A đặt B làm điều hành viên, rồi mời B ra → B quay về màn khóa.
  */
@@ -81,6 +81,35 @@ test('Kịch bản G — duyệt, phân quyền và mời ra khỏi cộng đồ
     await b.page.reload();
     await expect(b.page.getByRole('button', { name: 'Gửi yêu cầu tham gia' }).first()).toBeVisible();
     await expect(b.page.getByRole('tab', { name: /Thành viên/ })).toHaveCount(0);
+  });
+
+  await test.step('B xin vào lại, A chặn B từ yêu cầu đang chờ (BR-F03-16)', async () => {
+    await b.page.getByRole('button', { name: 'Gửi yêu cầu tham gia' }).first().click();
+    await expect(b.page.getByRole('status').filter({ hasText: 'Đang chờ duyệt' }).first()).toBeVisible();
+
+    await a.page.reload();
+    const pending = a.page.getByRole('region', { name: /Yêu cầu tham gia/ });
+    await pending.getByRole('button', { name: `Tùy chọn cho yêu cầu của ${b.name}` }).click();
+    await a.page.getByRole('menuitem', { name: 'Chặn khỏi cộng đồng' }).click();
+    const confirm = a.page.getByRole('alertdialog', { name: `Chặn ${b.name} khỏi cộng đồng?` });
+    await confirm.getByRole('button', { name: 'Chặn' }).click();
+    const banned = a.page.getByRole('region', { name: /^Đã chặn/ });
+    await expect(banned.getByRole('link', { name: b.name })).toBeVisible();
+    await expect(pending.getByText(/Chưa có ai xin tham gia/)).toBeVisible();
+    await shot(a.page, 'g3-banned');
+  });
+
+  await test.step('B bị chặn: màn khóa nêu lý do, không xin vào được; A bỏ chặn thì B xin lại được', async () => {
+    await b.page.reload();
+    await expect(b.page.getByText(/Chủ cộng đồng đã chặn bạn/)).toBeVisible();
+    await expect(b.page.getByRole('button', { name: /Bạn đã bị chặn/ }).first()).toBeDisabled();
+    await shot(b.page, 'g4-banned-gate');
+
+    const banned = a.page.getByRole('region', { name: /^Đã chặn/ });
+    await banned.getByRole('button', { name: `Bỏ chặn ${b.name}` }).click();
+    await expect(banned.getByText(/Bạn chưa chặn ai/)).toBeVisible();
+    await b.page.reload();
+    await expect(b.page.getByRole('button', { name: 'Gửi yêu cầu tham gia' }).first()).toBeEnabled();
   });
 
   expect(errors).toEqual([]);

@@ -70,6 +70,8 @@ export interface CreateCommunityInput {
 /** Người chưa tham gia có được xem nội dung không (giống nhóm Facebook). */
 export function canPreview(community: Community) {
   if (community.membership === 'MEMBER') return true;
+  // Giống BE canReadChat: người bị chặn không xem trước được, kể cả cộng đồng công khai.
+  if (community.joinBlocker === 'BANNED') return false;
   if (community.visibility === 'PUBLIC') return true;
   return community.visibility === 'SCHOOL_ONLY' && community.canJoin;
 }
@@ -87,12 +89,12 @@ export const communityMemberSchema = z.object({
 });
 export type CommunityMember = z.infer<typeof communityMemberSchema>;
 
-/** Một dòng trong tab Thành viên: thành viên đang hoạt động hoặc người đang xin vào. */
+/** Một dòng trong tab Thành viên: thành viên đang hoạt động, người đang xin vào, hoặc người bị chặn. */
 export const memberRowSchema = communityMemberSchema.extend({
   role: communityRoleSchema,
   /** F14: đã xác minh trường, hiện huy hiệu cạnh tên. */
   schoolVerified: z.boolean().default(false),
-  status: z.enum(['ACTIVE', 'PENDING']),
+  status: z.enum(['ACTIVE', 'PENDING', 'BANNED']),
   joinedAt: z.string(),
 });
 export type MemberRow = z.infer<typeof memberRowSchema>;
@@ -115,10 +117,11 @@ export const ROLE_LABELS: Record<CommunityRole, string> = {
 
 const RANK: Record<CommunityRole, number> = { OWNER: 3, MODERATOR: 2, MEMBER: 1 };
 
-/** Giống BE: duyệt / mời ra cần chủ hoặc điều hành viên; đổi vai trò chỉ chủ; chỉ tác động người cấp thấp hơn. */
+/** Giống BE: duyệt / mời ra cần chủ hoặc điều hành viên; đổi vai trò và chặn chỉ chủ; chỉ tác động người cấp thấp hơn. */
 export const communityPermissions = {
   canApprove: (role: CommunityRole | null) => role === 'OWNER' || role === 'MODERATOR',
   canChangeRole: (role: CommunityRole | null) => role === 'OWNER',
   canEditSettings: (role: CommunityRole | null) => role === 'OWNER',
+  canBan: (role: CommunityRole | null) => role === 'OWNER',
   canManage: (role: CommunityRole | null, target: CommunityRole) => role !== null && RANK[role] > RANK[target],
 };

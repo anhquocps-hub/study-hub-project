@@ -29,8 +29,8 @@ import styles from './CommunityMembers.module.css';
 const messageOf = (error: unknown) => (error instanceof ApiError ? error.message : GENERIC_ERROR);
 const joinedLabel = (iso: string) => new Date(iso).toLocaleDateString('vi-VN');
 
-/** Một danh sách thành viên (ACTIVE) hoặc yêu cầu (PENDING), có tìm theo tên và tải thêm. */
-function useMemberList(communityId: string, status: 'ACTIVE' | 'PENDING', q: string, enabled: boolean) {
+/** Một danh sách thành viên (ACTIVE), yêu cầu (PENDING) hoặc người bị chặn (BANNED), có tìm theo tên và tải thêm. */
+function useMemberList(communityId: string, status: MemberRow['status'], q: string, enabled: boolean) {
   const [items, setItems] = useState<MemberRow[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -100,16 +100,19 @@ interface Props {
   onChange: (community: Community) => void;
 }
 
-/** Tab "Thành viên": yêu cầu đang chờ (chủ / điều hành viên) và danh sách thành viên với thao tác theo vai trò. */
+/** Tab "Thành viên": yêu cầu đang chờ (chủ / điều hành viên), danh sách thành viên với thao tác theo vai trò, người bị chặn (chủ). */
 export function CommunityMembers({ community, onChange }: Props) {
   const { user } = useAuth();
   const myRole = community.myRole;
   const canApprove = perms.canApprove(myRole);
+  const canBan = perms.canBan(myRole);
   const [query, setQuery] = useState('');
   const [q, setQ] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [kickTarget, setKickTarget] = useState<MemberRow | null>(null);
   const [kickError, setKickError] = useState<string | null>(null);
+  const [banTarget, setBanTarget] = useState<MemberRow | null>(null);
+  const [banError, setBanError] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setQ(query.trim()), 300);
@@ -118,6 +121,7 @@ export function CommunityMembers({ community, onChange }: Props) {
 
   const pending = useMemberList(community.id, 'PENDING', '', canApprove);
   const members = useMemberList(community.id, 'ACTIVE', q, true);
+  const banned = useMemberList(community.id, 'BANNED', '', canBan);
 
   /** Người khác đã xử lý trước (404): bỏ dòng đó, báo nhẹ. */
   const handleGone = (err: unknown, row: MemberRow, list: typeof pending) => {
@@ -191,6 +195,45 @@ export function CommunityMembers({ community, onChange }: Props) {
     }
   };
 
+  /** Chặn người đang là thành viên hoặc đang chờ duyệt: bỏ khỏi danh sách cũ, đưa vào "Đã chặn". */
+  const ban = async () => {
+    if (!banTarget) return;
+    const row = banTarget;
+    const list = row.status === 'PENDING' ? pending : members;
+    setBusyId(row.id);
+    setBanError(null);
+    try {
+      await communitiesApi.banMember(community.id, row.id);
+      list.setItems((items) => items.filter((m) => m.id !== row.id));
+      banned.setItems((items) => [{ ...row, role: 'MEMBER', status: 'BANNED' }, ...items]);
+      onChange(
+        row.status === 'PENDING'
+          ? { ...community, pendingCount: Math.max(0, community.pendingCount - 1) }
+          : { ...community, memberCount: Math.max(0, community.memberCount - 1) },
+      );
+      toast.success(`Đã chặn ${row.fullName} khỏi cộng đồng.`);
+      setBanTarget(null);
+    } catch (err) {
+      if (handleGone(err, row, list)) setBanTarget(null);
+      else setBanError(messageOf(err));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const unban = async (row: MemberRow) => {
+    setBusyId(row.id);
+    try {
+      await communitiesApi.unbanMember(community.id, row.id);
+      banned.setItems((items) => items.filter((m) => m.id !== row.id));
+      toast.success(`Đã bỏ chặn ${row.fullName}. Người này có thể xin tham gia lại.`);
+    } catch (err) {
+      if (!handleGone(err, row, banned)) toast.error(messageOf(err));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   return (
     <div className={styles.page}>
       {canApprove && (
@@ -224,6 +267,25 @@ export function CommunityMembers({ community, onChange }: Props) {
                       <span className={styles.meta}>Gửi yêu cầu {joinedLabel(row.joinedAt)}</span>
                     </div>
                     <div className={styles.actions}>
+                      {canBan && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button
+                              type="button"
+                              className={styles.more}
+                              aria-label={`Tùy chọn cho yêu cầu của ${row.fullName}`}
+                              disabled={busyId === row.id}
+                            >
+                              <MoreHorizontal size={18} aria-hidden="true" />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem variant="destructive" onSelect={() => setBanTarget(row)}>
+                              Chặn khỏi cộng đồng
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
                       <Button
                         type="button"
                         variant="secondary"
@@ -291,6 +353,7 @@ export function CommunityMembers({ community, onChange }: Props) {
                 const isMe = row.id === user?.id;
                 const canRole = perms.canChangeRole(myRole) && row.role !== 'OWNER' && !isMe;
                 const canKick = perms.canApprove(myRole) && perms.canManage(myRole, row.role) && !isMe;
+                const canBanRow = canBan && row.role !== 'OWNER' && !isMe;
                 return (
                   <li key={row.id} className={styles.row}>
                     <Avatar name={row.fullName} src={row.avatarUrl} decorative />
@@ -305,7 +368,7 @@ export function CommunityMembers({ community, onChange }: Props) {
                       </span>
                       <span className={styles.meta}>Tham gia {joinedLabel(row.joinedAt)}</span>
                     </div>
-                    {(canRole || canKick) && (
+                    {(canRole || canKick || canBanRow) && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <button
@@ -331,6 +394,11 @@ export function CommunityMembers({ community, onChange }: Props) {
                               Mời ra khỏi cộng đồng
                             </DropdownMenuItem>
                           )}
+                          {canBanRow && (
+                            <DropdownMenuItem variant="destructive" onSelect={() => setBanTarget(row)}>
+                              Chặn khỏi cộng đồng
+                            </DropdownMenuItem>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     )}
@@ -345,6 +413,66 @@ export function CommunityMembers({ community, onChange }: Props) {
           </Button>
         )}
       </section>
+
+      {canBan && (
+        <section className={styles.section} aria-labelledby="banned-title">
+          <h2 id="banned-title" className={styles.heading}>
+            Đã chặn
+            {banned.phase === 'ready' && banned.items.length > 0 && <span className={styles.count}>{banned.items.length}</span>}
+          </h2>
+          {banned.phase === 'loading' && <ListSkeleton />}
+          {banned.phase === 'error' && (
+            <ErrorState title="Không tải được danh sách đã chặn" message={banned.error} onRetry={banned.retry} />
+          )}
+          {banned.phase === 'ready' &&
+            (banned.items.length === 0 ? (
+              <p className={styles.empty}>Bạn chưa chặn ai. Người bị chặn không xem được nội dung và không xin tham gia lại được.</p>
+            ) : (
+              <ul className={styles.list}>
+                {banned.items.map((row) => (
+                  <li key={row.id} className={styles.row}>
+                    <Avatar name={row.fullName} src={row.avatarUrl} decorative />
+                    <div className={styles.who}>
+                      <Link to={`/users/${row.id}`} className={styles.name}>
+                        {row.fullName}
+                      </Link>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => void unban(row)}
+                      isLoading={busyId === row.id}
+                      loadingText="Đang bỏ chặn…"
+                      aria-label={`Bỏ chặn ${row.fullName}`}
+                    >
+                      Bỏ chặn
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ))}
+          {banned.hasMore && (
+            <Button type="button" variant="ghost" onClick={() => void banned.loadMore()} isLoading={banned.loadingMore}>
+              Xem thêm
+            </Button>
+          )}
+        </section>
+      )}
+
+      {banTarget && (
+        <ConfirmDialog
+          title={`Chặn ${banTarget.fullName} khỏi cộng đồng?`}
+          message="Người này sẽ bị đưa ra khỏi cộng đồng, không xem được bài viết, chat và không xin tham gia lại được. Bạn có thể bỏ chặn sau ở mục Đã chặn."
+          confirmLabel="Chặn"
+          isBusy={busyId === banTarget.id}
+          error={banError}
+          onConfirm={() => void ban()}
+          onCancel={() => {
+            setBanTarget(null);
+            setBanError(null);
+          }}
+        />
+      )}
 
       {kickTarget && (
         <ConfirmDialog

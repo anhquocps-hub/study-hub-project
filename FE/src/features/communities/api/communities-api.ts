@@ -78,12 +78,12 @@ export async function searchMembers(communityId: string, q: string, signal?: Abo
 const base = (communityId: string) => `/communities/${encodeURIComponent(communityId)}`;
 
 export interface MemberQuery {
-  status: 'ACTIVE' | 'PENDING';
+  status: 'ACTIVE' | 'PENDING' | 'BANNED';
   q?: string;
   cursor?: string | null;
 }
 
-/** Danh sách thành viên hoặc yêu cầu đang chờ (PENDING chỉ chủ / điều hành viên xem được). */
+/** Danh sách thành viên, yêu cầu đang chờ (chủ / điều hành viên) hoặc người bị chặn (chỉ chủ). */
 export async function listMembers(communityId: string, query: MemberQuery, signal?: AbortSignal): Promise<MemberPage> {
   const params = new URLSearchParams({ status: query.status, limit: '20' });
   if (query.q?.trim()) params.set('q', query.q.trim());
@@ -101,6 +101,16 @@ export async function approveMember(communityId: string, userId: string): Promis
 /** Mời ra khỏi cộng đồng, hoặc từ chối người đang chờ duyệt (cùng một API). */
 export async function removeMember(communityId: string, userId: string): Promise<void> {
   await request(`${base(communityId)}/members/${encodeURIComponent(userId)}`, { method: 'DELETE' });
+}
+
+/** Chặn thành viên hoặc người đang chờ (chỉ chủ): mất quyền xem, không xin vào lại được. */
+export async function banMember(communityId: string, userId: string): Promise<void> {
+  await request(`${base(communityId)}/members/${encodeURIComponent(userId)}/ban`, { method: 'POST' });
+}
+
+/** Bỏ chặn: người đó xin vào lại như người mới. */
+export async function unbanMember(communityId: string, userId: string): Promise<void> {
+  await request(`${base(communityId)}/members/${encodeURIComponent(userId)}/ban`, { method: 'DELETE' });
 }
 
 export async function changeMemberRole(communityId: string, userId: string, role: Exclude<CommunityRole, 'OWNER'>): Promise<void> {

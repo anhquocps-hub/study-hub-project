@@ -48,7 +48,8 @@ export const listCommunitiesQuery = z.object({
 });
 
 export const listMembersQuery = z.object({
-  status: z.enum(['ACTIVE', 'PENDING']).default('ACTIVE'),
+  /** BANNED chỉ chủ cộng đồng xem được. */
+  status: z.enum(['ACTIVE', 'PENDING', 'BANNED']).default('ACTIVE'),
   limit: z.string().optional(),
   cursor: z.string().optional(),
   /** Tìm theo tên (gợi ý @ khi đăng bài trong cộng đồng). */
