@@ -61,8 +61,12 @@ export class ConflictError extends AppError {
 }
 
 export class TooManyRequestsError extends AppError {
-  constructor(message = 'Bạn thao tác quá nhanh, thử lại sau giây lát.') {
+  /** Số giây nên chờ: error middleware gửi kèm header Retry-After. */
+  retryAfterSeconds?: number;
+
+  constructor(message = 'Bạn thao tác quá nhanh, thử lại sau giây lát.', retryAfterSeconds?: number) {
     super(429, message);
     this.name = 'TooManyRequestsError';
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }

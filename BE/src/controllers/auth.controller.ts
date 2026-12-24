@@ -39,7 +39,7 @@ export class AuthController {
 
   static async login(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const result = await AuthService.login(req.body);
+      const result = await AuthService.login(req.body, req.ip);
 
       res.cookie('accessToken', result.accessToken, ACCESS_COOKIE_OPTIONS);
       res.cookie('refreshToken', result.refreshToken, REFRESH_COOKIE_OPTIONS);

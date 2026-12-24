@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { Prisma } from '@prisma/client';
 import { ZodError } from 'zod';
-import { AppError } from '../utils/errors.js';
+import { AppError, TooManyRequestsError } from '../utils/errors.js';
 
 interface HttpErrorLike {
   status?: number;
@@ -20,6 +20,7 @@ export function errorHandler(
   }
 
   if (err instanceof AppError) {
+    if (err instanceof TooManyRequestsError && err.retryAfterSeconds) res.setHeader('Retry-After', String(err.retryAfterSeconds));
     res.status(err.status).json({
       message: err.message,
       ...(err.code && { code: err.code }),
