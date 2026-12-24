@@ -1,6 +1,7 @@
 import { prisma } from '../db/client.js';
 import { NotFoundError } from '../utils/errors.js';
 import { reindexUser } from './search-index.js';
+import { isSchoolVerified, verificationSelect } from './school-verification.service.js';
 
 export interface UpdateProfileDto {
   fullName?: string;
@@ -28,6 +29,7 @@ export class ProfileService {
       where: { id: targetUserId },
       include: {
         university: { select: { id: true, name: true } },
+        ...verificationSelect,
         profile: {
           include: {
             major: { select: { id: true, name: true } },
@@ -61,6 +63,8 @@ export class ProfileService {
       coverUrl: profile?.coverUrl ?? null,
       studentId: isOwner ? user.studentId : null,
       university: user.university ? { id: user.university.id, name: user.university.name } : null,
+      /** F14: đã xác minh là sinh viên của trường đang hiện. */
+      schoolVerified: isSchoolVerified(user),
       major: profile?.major ? { id: profile.major.id, name: profile.major.name } : null,
       cohort: profile?.cohort ?? null,
       bio: profile?.bio ?? '',

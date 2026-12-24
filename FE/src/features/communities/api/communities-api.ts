@@ -9,6 +9,10 @@ import {
   type Community,
   type CommunityType,
   type CreateCommunityInput,
+  type CommunityRole,
+  type CommunitySettingsInput,
+  memberPageSchema,
+  type MemberPage,
 } from '../model/community-schemas';
 
 export interface CommunityQuery {
@@ -69,4 +73,62 @@ export async function searchMembers(communityId: string, q: string, signal?: Abo
   if (q.trim()) params.set('q', q.trim());
   const data = await request(`/communities/${encodeURIComponent(communityId)}/members?${params}`, { signal });
   return z.object({ items: z.array(communityMemberSchema) }).parse(data).items;
+}
+
+const base = (communityId: string) => `/communities/${encodeURIComponent(communityId)}`;
+
+export interface MemberQuery {
+  status: 'ACTIVE' | 'PENDING' | 'BANNED';
+  q?: string;
+  cursor?: string | null;
+}
+
+/** Danh sách thành viên, yêu cầu đang chờ (chủ / điều hành viên) hoặc người bị chặn (chỉ chủ). */
+export async function listMembers(communityId: string, query: MemberQuery, signal?: AbortSignal): Promise<MemberPage> {
+  const params = new URLSearchParams({ status: query.status, limit: '20' });
+  if (query.q?.trim()) params.set('q', query.q.trim());
+  if (query.cursor) params.set('cursor', query.cursor);
+  return memberPageSchema.parse(await request(`${base(communityId)}/members?${params}`, { signal }));
+}
+
+export async function approveMember(communityId: string, userId: string): Promise<void> {
+  await request(`${base(communityId)}/members/${encodeURIComponent(userId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status: 'ACTIVE' }),
+  });
+}
+
+/** Mời ra khỏi cộng đồng, hoặc từ chối người đang chờ duyệt (cùng một API). */
+export async function removeMember(communityId: string, userId: string): Promise<void> {
+  await request(`${base(communityId)}/members/${encodeURIComponent(userId)}`, { method: 'DELETE' });
+}
+
+/** Chặn thành viên hoặc người đang chờ (chỉ chủ): mất quyền xem, không xin vào lại được. */
+export async function banMember(communityId: string, userId: string): Promise<void> {
+  await request(`${base(communityId)}/members/${encodeURIComponent(userId)}/ban`, { method: 'POST' });
+}
+
+/** Bỏ chặn: người đó xin vào lại như người mới. */
+export async function unbanMember(communityId: string, userId: string): Promise<void> {
+  await request(`${base(communityId)}/members/${encodeURIComponent(userId)}/ban`, { method: 'DELETE' });
+}
+
+export async function changeMemberRole(communityId: string, userId: string, role: Exclude<CommunityRole, 'OWNER'>): Promise<void> {
+  await request(`${base(communityId)}/members/${encodeURIComponent(userId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ role }),
+  });
+}
+
+export async function updateCommunity(communityId: string, input: CommunitySettingsInput): Promise<Community> {
+  const data = await request(base(communityId), {
+    method: 'PATCH',
+    body: JSON.stringify({ name: input.name.trim(), description: input.description.trim(), visibility: input.visibility }),
+  });
+  return communitySchema.parse(data);
+}
+
+/** Lưu trữ: cộng đồng ẩn khỏi mọi danh sách, không xóa dữ liệu. */
+export async function archiveCommunity(communityId: string): Promise<void> {
+  await request(base(communityId), { method: 'DELETE' });
 }

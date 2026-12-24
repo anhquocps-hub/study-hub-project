@@ -12,6 +12,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const PASSWORD = 'demo1234';
 const STUDENT_PAGES = ['/', '/search?q=react', '/me/requests', '/me/requests?tab=friends', '/messages', '/communities', '/profile/me', '/profile/me?tab=saved'];
+const API = process.env.API_URL ?? 'http://localhost:3000';
 const ADMIN_PAGES = ['/admin', '/admin/users', '/admin/posts', '/admin/reports'];
 
 async function login(page: Page, email: string) {
@@ -20,6 +21,14 @@ async function login(page: Page, email: string) {
   await page.locator('input[name=password]').fill(PASSWORD);
   await page.getByRole('button', { name: 'Đăng nhập vào UniSpace' }).click();
   await page.waitForURL((url) => !url.pathname.startsWith('/login'));
+}
+
+/** Trang có id sinh lúc seed: tab Thành viên của cộng đồng đầu tiên demo đã tham gia. */
+async function studentPages(page: Page) {
+  const res = await page.request.get(`${API}/communities?scope=joined`);
+  expect(res.ok()).toBe(true);
+  const [first] = (await res.json()) as { id: string }[];
+  return [...STUDENT_PAGES, `/communities/${first.id}?tab=members`];
 }
 
 async function settle(page: Page, path: string) {
@@ -82,7 +91,7 @@ for (const theme of ['dark', 'light'] as const) {
 
     test('trang sinh viên: tương phản, kiểu chữ, không tràn ngang (1280px)', async ({ page }) => {
       await login(page, 'demo@studyhub.vn');
-      for (const path of STUDENT_PAGES) {
+      for (const path of await studentPages(page)) {
         await settle(page, path);
         expect.soft(await contrastViolations(page), `tương phản ${path}`).toEqual([]);
         expect.soft(await styleIssues(page), `kiểu chữ / tràn ${path}`).toEqual([]);
@@ -103,7 +112,7 @@ for (const theme of ['dark', 'light'] as const) {
 test('màn hẹp 360px: vùng chạm ≥ 44px, không tràn ngang', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await login(page, 'demo@studyhub.vn');
-  for (const path of STUDENT_PAGES) {
+  for (const path of await studentPages(page)) {
     await settle(page, path);
     expect.soft(await smallTargets(page), `vùng chạm ${path}`).toEqual([]);
     expect.soft(await styleIssues(page), `kiểu chữ / tràn ${path}`).toEqual([]);

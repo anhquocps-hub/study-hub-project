@@ -17,6 +17,8 @@ interface NotificationData {
   postId?: string;
   spaceId?: string | null;
   groupName?: string;
+  /** Thông báo của cộng đồng (xin vào / được duyệt): mở thẳng tab Thành viên hoặc trang cộng đồng. */
+  communityId?: string;
 }
 
 /** Đúng schema `Notification` trong openapi.yaml. */
@@ -29,6 +31,7 @@ function toView(row: Row) {
     postId: data.postId ?? null,
     spaceId: data.spaceId ?? null,
     groupName: data.groupName ?? '',
+    communityId: data.communityId ?? null,
     read: row.readAt !== null,
     createdAt: row.createdAt.toISOString(),
   };
@@ -65,10 +68,13 @@ export type UserNotificationType =
   | 'FRIEND_REQUEST_CREATED'
   | 'FRIEND_REQUEST_ACCEPTED'
   | 'SPACE_INVITE_CREATED'
-  | 'SPACE_INVITE_ACCEPTED';
+  | 'SPACE_INVITE_ACCEPTED'
+  | 'COMMUNITY_JOIN_REQUESTED'
+  | 'COMMUNITY_JOIN_APPROVED';
 
 /**
- * Thông báo không gắn với bài tuyển (kết bạn, lời mời vào Space). Lời mời Space gửi kèm `{ spaceId, groupName }`.
+ * Thông báo không gắn với bài tuyển (kết bạn, lời mời vào Space, xin vào cộng đồng). Lời mời Space gửi kèm
+ * `{ spaceId, groupName }`, cộng đồng gửi kèm `{ communityId, groupName }`.
  * Chạy nền: lỗi chỉ ghi log, không làm hỏng thao tác chính.
  */
 export function notifyUser(to: string, type: UserNotificationType, actorId: string, data: NotificationData = {}) {

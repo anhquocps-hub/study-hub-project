@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { ApiError, GENERIC_ERROR } from '../../../services/http-client';
 import { Button, Modal, SelectField, TextArea, TextField, toast } from '../../../shared/ui';
-import { useUniversities } from '../../academic';
 import { useProfile } from '../../profiles';
+import { schoolVerificationPath } from '../../school-verification';
 import { communitiesApi } from '../api';
 import { notifyMembershipChanged } from '../hooks/useCommunities';
 import {
@@ -15,15 +15,17 @@ import {
 } from '../model/community-schemas';
 import styles from './CreateCommunityDialog.module.css';
 
-const TYPE_HINTS: Record<CommunityType, string> = {
+/** Cộng đồng chung của trường (UNIVERSITY) do quản trị viên tạo, nên sinh viên chỉ chọn được hai loại này (BR-F14-06). */
+const CREATABLE_TYPES = ['INTEREST', 'SUBJECT'] as const satisfies readonly CommunityType[];
+
+const TYPE_HINTS: Record<(typeof CREATABLE_TYPES)[number], string> = {
   INTEREST: 'Nhóm theo sở thích, không cần gắn với trường.',
-  SUBJECT: 'Cộng đồng cho một môn học / học phần của trường.',
-  UNIVERSITY: 'Cộng đồng chung của cả trường — cần Admin duyệt trước khi hiện.',
+  SUBJECT: 'Cộng đồng cho một môn học của trường bạn. Cần quản trị viên duyệt trước khi hiện.',
 };
 
 const VISIBILITY_HINTS: Record<Visibility, string> = {
   PUBLIC: 'Ai cũng xem và tham gia được.',
-  SCHOOL_ONLY: 'Chỉ sinh viên cùng trường xem và tham gia được.',
+  SCHOOL_ONLY: 'Chỉ sinh viên đã xác minh cùng trường xem và tham gia được. Cần quản trị viên duyệt trước khi hiện.',
   PRIVATE: 'Người khác phải gửi yêu cầu, bạn duyệt mới vào được.',
 };
 
@@ -31,8 +33,8 @@ const VISIBILITY_HINTS: Record<Visibility, string> = {
 export function CreateCommunityDialog({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const { state: profile } = useProfile('me');
-  const { state: universities } = useUniversities();
-  const myUniversity = profile.status === 'success' ? (profile.data.university?.id ?? '') : '';
+  const me = profile.status === 'success' ? profile.data : null;
+  const myUniversity = me?.university?.id ?? '';
   const [values, setValues] = useState<CreateCommunityInput>({
     name: '',
     type: 'INTEREST',
@@ -45,8 +47,10 @@ export function CreateCommunityDialog({ onClose }: { onClose: () => void }) {
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // Mặc định là trường của mình cho tới khi người dùng chọn trường khác
-  const universityId = values.universityId || (values.type === 'INTEREST' ? '' : myUniversity);
+  // Cộng đồng gắn trường luôn là trường của mình (BR-F14-06): môn học, hoặc chỉ cho sinh viên cùng trường.
+  const tiedToSchool = values.type === 'SUBJECT' || values.visibility === 'SCHOOL_ONLY';
+  const universityId = tiedToSchool ? myUniversity : '';
+  const needsVerification = tiedToSchool && !!me && (!myUniversity || !me.schoolVerified);
   const set = <K extends keyof CreateCommunityInput>(key: K, value: CreateCommunityInput[K]) => {
     setValues((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: '' }));
@@ -57,8 +61,6 @@ export function CreateCommunityDialog({ onClose }: { onClose: () => void }) {
     const name = values.name.trim();
     if (name.length < 3) next.name = 'Tên cộng đồng cần ít nhất 3 ký tự.';
     else if (name.length > 80) next.name = 'Tên cộng đồng tối đa 80 ký tự.';
-    if (values.type !== 'INTEREST' && !universityId) next.universityId = 'Vui lòng chọn trường.';
-    if (values.visibility === 'SCHOOL_ONLY' && !universityId) next.visibility = 'Cộng đồng nội bộ trường cần chọn trường.';
     if (values.type === 'SUBJECT' && !values.subjectCode.trim()) next.subjectCode = 'Nhập mã môn, ví dụ IT204.';
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -66,14 +68,14 @@ export function CreateCommunityDialog({ onClose }: { onClose: () => void }) {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!validate()) return;
+    if (!validate() || needsVerification) return;
     setBusy(true);
     setFormError(null);
     try {
       const created = await communitiesApi.createCommunity({ ...values, universityId });
       notifyMembershipChanged();
       if (created.status === 'PENDING_APPROVAL') {
-        toast.success('Đã gửi yêu cầu tạo cộng đồng. Cộng đồng sẽ hiện sau khi Admin duyệt.');
+        toast.success('Đã gửi yêu cầu tạo cộng đồng. Cộng đồng sẽ hiện sau khi quản trị viên duyệt.');
         onClose();
         return;
       }
@@ -89,7 +91,6 @@ export function CreateCommunityDialog({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const universityOptions = universities.status === 'success' ? universities.data.map((u) => ({ value: u.id, label: u.name })) : [];
 
   return (
     <Modal title="Tạo cộng đồng" onClose={onClose} isBusy={busy}>
@@ -107,7 +108,7 @@ export function CreateCommunityDialog({ onClose }: { onClose: () => void }) {
 
         <fieldset className={styles.types}>
           <legend className={styles.legend}>Loại cộng đồng</legend>
-          {(['INTEREST', 'SUBJECT', 'UNIVERSITY'] as const).map((type) => (
+          {CREATABLE_TYPES.map((type) => (
             <label key={type} className={values.type === type ? `${styles.type} ${styles.typeActive}` : styles.type}>
               <input
                 type="radio"
@@ -121,31 +122,19 @@ export function CreateCommunityDialog({ onClose }: { onClose: () => void }) {
               <span className={styles.typeHint}>{TYPE_HINTS[type]}</span>
             </label>
           ))}
+          <p className={styles.typeNote}>Cộng đồng chung của cả trường do quản trị viên UniSpace tạo.</p>
         </fieldset>
 
-        {values.type !== 'INTEREST' && (
-          <div className={styles.row}>
-            <SelectField
-              label="Trường"
-              value={universityId}
-              onChange={(event) => set('universityId', event.target.value)}
-              options={universityOptions}
-              placeholder={universities.status === 'loading' ? 'Đang tải…' : 'Chọn trường'}
-              required
-              error={errors.universityId || undefined}
-            />
-            {values.type === 'SUBJECT' && (
-              <TextField
-                label="Mã môn"
-                value={values.subjectCode}
-                onChange={(event) => set('subjectCode', event.target.value)}
-                placeholder="vd: IT204"
-                maxLength={20}
-                required
-                error={errors.subjectCode || undefined}
-              />
-            )}
-          </div>
+        {values.type === 'SUBJECT' && (
+          <TextField
+            label="Mã môn"
+            value={values.subjectCode}
+            onChange={(event) => set('subjectCode', event.target.value)}
+            placeholder="vd: IT204"
+            maxLength={20}
+            required
+            error={errors.subjectCode || undefined}
+          />
         )}
 
         <SelectField
@@ -156,6 +145,28 @@ export function CreateCommunityDialog({ onClose }: { onClose: () => void }) {
           hint={VISIBILITY_HINTS[values.visibility]}
           error={errors.visibility || undefined}
         />
+
+        {tiedToSchool && me && (
+          <div className={needsVerification ? styles.schoolWarn : styles.schoolNote} role={needsVerification ? 'alert' : undefined}>
+            {!myUniversity ? (
+              <>
+                Cộng đồng này gắn với trường của bạn, nhưng hồ sơ chưa có trường.{' '}
+                <Link to="/profile/edit" onClick={onClose}>
+                  Cập nhật hồ sơ
+                </Link>
+              </>
+            ) : needsVerification ? (
+              <>
+                Cộng đồng gắn với {me.university?.name}. Bạn cần xác minh là sinh viên của trường trước khi tạo.{' '}
+                <Link to={schoolVerificationPath()} onClick={onClose}>
+                  Xác minh trường
+                </Link>
+              </>
+            ) : (
+              <>Cộng đồng gắn với {me.university?.name}, sẽ hiện sau khi quản trị viên duyệt.</>
+            )}
+          </div>
+        )}
 
         <TextArea
           label="Mô tả"
@@ -177,7 +188,7 @@ export function CreateCommunityDialog({ onClose }: { onClose: () => void }) {
           <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>
             Hủy
           </Button>
-          <Button type="submit" isLoading={busy} loadingText="Đang tạo…">
+          <Button type="submit" isLoading={busy} loadingText="Đang tạo…" disabled={needsVerification}>
             Tạo cộng đồng
           </Button>
         </div>

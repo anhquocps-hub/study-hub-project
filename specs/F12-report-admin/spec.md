@@ -61,7 +61,7 @@ Sinh viên báo cáo được nội dung xấu (bài viết, bình luận, ngư�
 
   | Loại | Hành động được chọn |
   |---|---|
-  | Người dùng | `NONE`, `BAN_USER` (khóa người đó) |
+  | Người dùng | `NONE`, `REMOVE_CONTENT` (gỡ ảnh đại diện và ảnh bìa, BR-F12-20), `BAN_USER` (khóa người đó) |
   | Bài viết, bình luận | `NONE`, `REMOVE_CONTENT` (gỡ nội dung), `BAN_USER` (khóa tác giả) |
   | Space | `NONE`, `CLOSE_SPACE` (đóng nhóm) |
 
@@ -91,6 +91,7 @@ Sinh viên báo cáo được nội dung xấu (bài viết, bình luận, ngư�
 - **BR-F12-17:** `GET /users` lọc thêm theo `universityId`. Xuất CSV xuất mọi người khớp bộ lọc hiện tại (không chỉ trang đang xem), các cột: họ tên, email, MSSV, trường, vai trò, trạng thái, khóa đến, ngày tạo.
 - **BR-F12-18:** Thao tác hàng loạt bỏ qua tài khoản của chính admin và báo lại số người đã khóa, số người bỏ qua.
 - **BR-F12-19:** Khóa tài khoản (vĩnh viễn, tạm thời hay qua `BAN_USER`) thu hồi mọi phiên đăng nhập của người đó, nên không làm mới phiên được nữa. Lấy từ PR #35.
+- **BR-F12-20:** Admin gỡ được ảnh đại diện hoặc ảnh bìa vi phạm của bất kỳ ai (`DELETE /admin/users/{userId}/avatar|cover`), ở ngăn chi tiết người dùng, có hỏi lại. File ảnh bị xóa hẳn, hồ sơ quay về ảnh mặc định, tài khoản vẫn hoạt động và người đó vẫn tải ảnh khác lên được. Xử lý báo cáo hồ sơ bằng `REMOVE_CONTENT` gỡ cả hai ảnh. Không có ảnh thì vẫn trả 204; người dùng không tồn tại → 404.
 
 ## 5. Dữ liệu
 
@@ -128,6 +129,9 @@ Sinh viên báo cáo được nội dung xấu (bài viết, bình luận, ngư�
 - **AC-F12-14:** *Given* admin *When* khóa B với `durationDays: 7` *Then* B nhận 403, có `bannedUntil` sau 7 ngày và mọi phiên đăng nhập của B bị thu hồi. *When* thời hạn đã qua *Then* B đăng nhập được và trạng thái về `ACTIVE`. `durationDays` ngoài 1–30, hoặc gửi kèm `ACTIVE` *Then* 400.
 - **AC-F12-15:** *Given* admin *When* gọi `GET /users?universityId=uit` *Then* chỉ ra người dùng của UIT.
 - **AC-F12-16 (FE):** Chọn trường ở bộ lọc thì bảng chỉ còn người của trường đó. **Xuất CSV** tải về tệp có đủ người khớp bộ lọc. Chọn nhiều hàng rồi **Khóa tạm thời 7 ngày** có hộp xác nhận, khóa mọi người đã chọn trừ chính mình.
+- **AC-F12-17:** *Given* B có ảnh đại diện và ảnh bìa *When* admin gỡ ảnh đại diện *Then* 204, hồ sơ B có `avatarUrl = null`, ảnh bìa giữ nguyên, file ảnh bị xóa khỏi đĩa. Người thường gọi → 403; người dùng không tồn tại → 404.
+- **AC-F12-18:** *Given* báo cáo hồ sơ B *When* admin xử lý bằng `REMOVE_CONTENT` *Then* báo cáo `RESOLVED`, B mất cả hai ảnh, tài khoản B vẫn đăng nhập được.
+- **AC-F12-19 (FE):** Ngăn chi tiết người dùng có khối "Ảnh hồ sơ" với nút "Gỡ ảnh" cho ảnh đang có (hỏi lại trước khi gỡ). Ở hàng chờ báo cáo, báo cáo hồ sơ có lựa chọn "Gỡ ảnh hồ sơ".
 - **AC-F12-13 (FE):** Mỗi trang admin có đủ trạng thái đang tải, rỗng, lỗi có nút thử lại. Mọi thao tác gỡ, khóa, đóng, từ chối, lưu trữ đều có hộp xác nhận.
 
 ## 8. API
@@ -151,6 +155,7 @@ Endpoint trong [`specs/api/openapi.yaml`](../api/openapi.yaml), tag `F12`:
 | POST | `/admin/communities/{communityId}/archive` | Lưu trữ |
 | POST | `/admin/communities/{communityId}/restore` | Khôi phục |
 | GET | `/admin/users/{userId}/activity` | Số liệu, Space và bài gần nhất của một người |
+| DELETE | `/admin/users/{userId}/avatar`, `/admin/users/{userId}/cover` | Gỡ ảnh hồ sơ vi phạm (BR-F12-20) |
 | GET | `/users` | Danh sách người dùng (đã có từ trước, nay ghi vào hợp đồng): `page`, `limit`, `search`, `role`, `status`, thêm `universityId` |
 | PATCH | `/users/{userId}/status` | Khóa, mở khóa (đã có): `{ status, durationDays? }`, trả thêm `bannedUntil` |
 
@@ -191,3 +196,5 @@ Q-F03-02 (admin duyệt cộng đồng trường) được giải quyết bằng
 | 23/12 | Triển khai BE, FE và test. AC-F12-10 sửa lại: người tạo vẫn thấy cộng đồng bị từ chối (giữ hành vi F03) | Trưởng nhóm |
 | 23/12 | Thêm US-F12-06, BR-F12-15..18, AC-F12-14..16: lọc theo trường, xuất CSV, tạm khóa 7 ngày. Ghi `GET /users`, `PATCH /users/{userId}/status` vào hợp đồng. Gỡ các nút chỉ có giao diện | Trưởng nhóm |
 | 23/12 | Đối chiếu PR #35 (BE của T46n, làm trước khi có spec): lấy thu hồi phiên khi khóa (BR-F12-19) và sửa `RUN` của API test theo `process.pid`; ghi `/me/reports`, `/admin/spaces` vào phần để sau; đóng PR #35 | Trưởng nhóm |
+| 24/12 | Thêm mục "6. Trường & xác minh" (tên miền email của trường) và thu hồi xác minh trường trong ngăn chi tiết người dùng — xem F14 (BR-F14-07, AC-F14-08) | Trưởng nhóm |
+| 24/12 | Admin gỡ ảnh hồ sơ vi phạm: endpoint riêng và `REMOVE_CONTENT` cho báo cáo hồ sơ (BR-F12-06, BR-F12-20, AC-F12-17 → 19) | Trưởng nhóm |

@@ -50,6 +50,8 @@
   flex: 1;
   align-items: center;
   gap: 8px;
+  /* Cho ô tìm kiếm co lại khi header chật (768px), thay vì đẩy trang rộng ra. */
+  min-width: 0;
   max-width: 640px;
   margin-left: 44px;
 }
@@ -182,6 +184,17 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  /* Tên hoặc ngành dài bị cắt bằng dấu …, không làm header tràn. */
+  max-width: 200px;
+  min-width: 0;
+}
+
+.userName,
+.userSub {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .userName {
@@ -520,6 +533,27 @@
 
   .search {
     margin-left: 8px;
+  }
+}
+
+/* Màn vừa (641–1023px): nhường chỗ cho ô tìm kiếm. Gửi tìm kiếm bằng Enter / phím tìm của bàn phím ảo. */
+@media (max-width: 1023px) {
+  .header {
+    gap: 8px;
+    padding: 0 16px 1px;
+  }
+
+  .headerRight {
+    gap: 8px;
+    padding-right: 0;
+  }
+
+  .searchSubmit {
+    display: none;
+  }
+
+  .userText {
+    max-width: 120px;
   }
 }
 

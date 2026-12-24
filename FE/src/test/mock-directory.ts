@@ -34,6 +34,8 @@ function account(input: {
       fullName: input.fullName,
       avatarUrl: null,
       coverUrl: null,
+
+      schoolVerified: false,
       studentId: input.studentId,
       university: input.university,
       major: null,

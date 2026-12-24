@@ -356,3 +356,78 @@
   color: var(--ui-text);
   text-decoration: underline;
 }
+
+/* F14: xác minh trường */
+.verifyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ui-border);
+}
+
+.verifyLabel {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--ui-text-2);
+}
+
+.verifyValue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--ui-text);
+  overflow-wrap: anywhere;
+}
+
+/* BR-F12-20: ảnh hồ sơ, admin gỡ được */
+.mediaList {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mediaRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mediaText {
+  flex: 1;
+  min-width: 0;
+}
+
+.mediaAvatar,
+.mediaCover {
+  flex-shrink: 0;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-chip);
+  object-fit: cover;
+}
+
+.mediaAvatar {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+}
+
+.mediaCover {
+  width: 72px;
+  height: 40px;
+  border-radius: var(--ui-radius-xs);
+}
+
+@media (max-width: 640px) {
+  .action {
+    min-height: 44px;
+  }
+}

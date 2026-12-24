@@ -6,7 +6,7 @@ import { adminApi } from '../api';
 import { notifyAdminChanged } from '../hooks/admin-refresh';
 import { useCursorList } from '../hooks/useCursorList';
 import {
-  ACTION_LABELS,
+  actionLabel,
   REASON_LABELS,
   REPORT_STATUS_LABELS,
   REPORT_TARGET_TYPES,
@@ -177,6 +177,12 @@ const CONFIRM: Record<ModerationAction | 'reject', { title: string; message: str
   reject: { title: 'Bác bỏ báo cáo?', message: 'Báo cáo này được đóng, không có hành động nào. Các báo cáo khác của cùng nội dung vẫn mở.', label: 'Bác bỏ' },
 };
 
+const REMOVE_PROFILE_IMAGES = {
+  title: 'Gỡ ảnh hồ sơ?',
+  message: 'Ảnh đại diện và ảnh bìa của người này bị xóa hẳn, hồ sơ quay về ảnh mặc định. Tài khoản vẫn hoạt động.',
+  label: 'Gỡ ảnh hồ sơ',
+};
+
 function ReportDetail({ report, onChanged, onClose }: { report: AdminReport; onChanged: (r: AdminReport) => void; onClose: () => void }) {
   const [action, setAction] = useState<ModerationAction>(report.allowedActions[1] ?? 'NONE');
   const [note, setNote] = useState('');
@@ -205,7 +211,11 @@ function ReportDetail({ report, onChanged, onClose }: { report: AdminReport; onC
     if (!pending) return;
     void run(() => (pending.kind === 'reject' ? adminApi.rejectReport(report.id, note) : adminApi.resolveReport(report.id, pending.action, note)));
   };
-  const text = pending && CONFIRM[pending.kind === 'reject' ? 'reject' : pending.action];
+  const text =
+    pending &&
+    (pending.kind === 'resolve' && pending.action === 'REMOVE_CONTENT' && report.targetType === 'USER'
+      ? REMOVE_PROFILE_IMAGES
+      : CONFIRM[pending.kind === 'reject' ? 'reject' : pending.action]);
 
   return (
     <aside className={styles.detail} aria-labelledby="report-detail-title">
@@ -285,7 +295,7 @@ function ReportDetail({ report, onChanged, onClose }: { report: AdminReport; onC
         {report.action && (
           <>
             <dt>Hành động</dt>
-            <dd>{ACTION_LABELS[report.action]}</dd>
+            <dd>{actionLabel(report.action, report.targetType)}</dd>
           </>
         )}
         {report.resolutionNote && (
@@ -303,7 +313,7 @@ function ReportDetail({ report, onChanged, onClose }: { report: AdminReport; onC
             {report.allowedActions.map((a) => (
               <label key={a} className={styles.radio}>
                 <input type="radio" name={`action-${report.id}`} value={a} checked={action === a} onChange={() => setAction(a)} />
-                {ACTION_LABELS[a]}
+                {actionLabel(a, report.targetType)}
               </label>
             ))}
           </fieldset>

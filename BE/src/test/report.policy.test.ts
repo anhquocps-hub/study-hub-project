@@ -12,7 +12,7 @@ test('chuyển trạng thái report', () => {
 });
 
 test('hành động xử lý phải hợp với loại đối tượng', () => {
-  assert.deepEqual(allowedActions('USER'), ['NONE', 'BAN_USER']);
+  assert.deepEqual(allowedActions('USER'), ['NONE', 'REMOVE_CONTENT', 'BAN_USER']);
   assert.deepEqual(allowedActions('POST'), ['NONE', 'REMOVE_CONTENT', 'BAN_USER']);
   assert.deepEqual(allowedActions('COMMENT'), ['NONE', 'REMOVE_CONTENT', 'BAN_USER']);
   assert.deepEqual(allowedActions('SPACE'), ['NONE', 'CLOSE_SPACE']);

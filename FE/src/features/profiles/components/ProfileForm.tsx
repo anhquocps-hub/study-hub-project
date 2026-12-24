@@ -169,6 +169,11 @@ export function ProfileForm({ profile, email, isOnboarding }: ProfileFormProps) 
                   placeholder={universities.status === 'loading' ? 'Đang tải danh sách trường…' : 'Chọn trường theo học…'}
                   options={universityOptions}
                   leadingIcon={<IconSchool />}
+                  hint={
+                    profile.schoolVerified && universityField.value !== profile.university?.id
+                      ? 'Đổi trường sẽ mất huy hiệu “Đã xác minh”. Bạn cần xác minh lại bằng email của trường mới.'
+                      : undefined
+                  }
                   labelAside={
                     universities.status === 'error' && (
                       <button type="button" className={styles.retry} onClick={retryUniversities}>

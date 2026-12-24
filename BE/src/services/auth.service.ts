@@ -7,8 +7,10 @@ import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
+  TooManyRequestsError,
   UnauthorizedError,
 } from '../utils/errors.js';
+import { LoginThrottle, throttleConfigFromEnv } from '../policies/login-throttle.js';
 import { comparePassword, hashPassword } from '../utils/hash.js';
 import { hashToken, signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/jwt.js';
 import { sendResetOtpEmail } from '../utils/mailer.js';
@@ -46,6 +48,20 @@ const REFRESH_GRACE_PERIOD_MS = 15_000;
 // Serialize reset operations for one account, including concurrent requests.
 async function lockResetAccount(tx: Prisma.TransactionClient, userId: string) {
   await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
+}
+
+const throttleConfig = throttleConfigFromEnv();
+const LOCK_MINUTES = Math.round(throttleConfig.lockMs / 60_000);
+/** Bộ đếm đăng nhập sai (BR-F01-11), dùng chung cho cả tiến trình. */
+export const loginThrottle = new LoginThrottle(throttleConfig);
+setInterval(() => loginThrottle.sweep(), 60_000).unref();
+
+function lockedError(ms: number) {
+  const minutes = Math.max(1, Math.ceil(ms / 60_000));
+  return new TooManyRequestsError(
+    `Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau ${minutes} phút hoặc dùng "Quên mật khẩu".`,
+    Math.ceil(ms / 1000),
+  ).withCode("LOGIN_LOCKED");
 }
 
 export class AuthService {
@@ -135,8 +151,12 @@ export class AuthService {
     };
   }
 
-  static async login(dto: LoginDto): Promise<AuthResult> {
+  static async login(dto: LoginDto, ip = 'unknown'): Promise<AuthResult> {
     const normalizedEmail = dto.email.trim().toLowerCase();
+
+    // BR-F01-11: đang bị khóa thì từ chối luôn, kể cả khi mật khẩu đúng (không cho dò tiếp).
+    const lockedMs = loginThrottle.lockedFor(normalizedEmail, ip);
+    if (lockedMs > 0) throw lockedError(lockedMs);
 
     const user = await prisma.user.findUnique({
       where: { email: normalizedEmail },
@@ -152,8 +172,17 @@ export class AuthService {
     const isMatch = await comparePassword(dto.password, hashToCompare);
 
     if (!user || !isMatch) {
-      throw new UnauthorizedError('Email hoặc mật khẩu không chính xác.');
+      loginThrottle.recordFailure(normalizedEmail, ip);
+      const lockedNow = loginThrottle.lockedFor(normalizedEmail, ip);
+      if (lockedNow > 0) throw lockedError(lockedNow);
+      const left = loginThrottle.remaining(normalizedEmail, ip);
+      throw new UnauthorizedError(
+        left <= 2
+          ? `Email hoặc mật khẩu không chính xác. Còn ${left} lần thử trước khi bị tạm khóa ${LOCK_MINUTES} phút.`
+          : 'Email hoặc mật khẩu không chính xác.',
+      );
     }
+    loginThrottle.recordSuccess(normalizedEmail, ip);
 
     // Chỉ kiểm tra status sau khi mật khẩu đã khớp đúng. Khóa tạm thời đã hết hạn thì được mở ở đây (BR-F12-16).
     const { status, bannedUntil } = await liftIfExpired(user);
@@ -213,7 +242,11 @@ export class AuthService {
 
     // Nếu token đã bị thu hồi trước đó
     if (tokenRecord.revokedAt !== null) {
-      const revokedElapsed = Date.now() - tokenRecord.revokedAt.getTime();
+      // Đăng xuất / đặt lại mật khẩu / khóa: thu hồi thật, không có ân hạn.
+      if (tokenRecord.rotatedAt === null) {
+        throw new UnauthorizedError('Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');
+      }
+      const revokedElapsed = Date.now() - tokenRecord.rotatedAt.getTime();
       // Nếu thời gian thu hồi vượt quá khoảng ân hạn (grace period) -> Tấn công tái sử dụng (Token Reuse Attack)
       if (revokedElapsed > REFRESH_GRACE_PERIOD_MS) {
         await prisma.refreshToken.updateMany({
@@ -225,15 +258,16 @@ export class AuthService {
       // Nếu trong khoảng ân hạn (do nhiều tab trình duyệt refresh đồng thời), tiếp tục cấp token
     } else {
       // Thực hiện thu hồi atomic: chỉ update nếu revokedAt vẫn đang là null
+      const rotatedAt = new Date();
       const updated = await prisma.refreshToken.updateMany({
         where: { id: tokenRecord.id, revokedAt: null },
-        data: { revokedAt: new Date() },
+        data: { revokedAt: rotatedAt, rotatedAt },
       });
 
       if (updated.count === 0) {
         // Có request khác vừa claim token này ngay trước tích tắc
         const reloaded = await prisma.refreshToken.findUnique({ where: { id: tokenRecord.id } });
-        if (!reloaded || (reloaded.revokedAt && Date.now() - reloaded.revokedAt.getTime() > REFRESH_GRACE_PERIOD_MS)) {
+        if (!reloaded?.rotatedAt || Date.now() - reloaded.rotatedAt.getTime() > REFRESH_GRACE_PERIOD_MS) {
           throw new UnauthorizedError('Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');
         }
       }

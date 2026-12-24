@@ -4,7 +4,7 @@ import { unlink } from 'node:fs/promises';
 import path from 'node:path';
 import multer from 'multer';
 import { prisma } from '../db/client.js';
-import { BadRequestError } from '../utils/errors.js';
+import { BadRequestError, NotFoundError } from '../utils/errors.js';
 import { UPLOAD_DIR } from './upload.service.js';
 
 /**
@@ -51,7 +51,7 @@ export function toProfileImageError(error: unknown): unknown {
 }
 
 /** Chỉ xóa file do chính tính năng này lưu (ảnh seed có thể là URL ngoài). */
-async function removeStored(url: string | null | undefined) {
+export async function removeStored(url: string | null | undefined) {
   if (!url?.startsWith(PUBLIC_PREFIX)) return;
   const name = path.basename(url);
   await unlink(path.join(PROFILE_DIR, name)).catch(() => undefined);
@@ -73,13 +73,21 @@ export class ProfileMediaService {
     }
   }
 
-  /** Gỡ ảnh: quay về ảnh mặc định (chữ cái đầu tên / dải màu). */
-  static async remove(userId: string, kind: ProfileImageKind) {
+  /** Gỡ ảnh: quay về ảnh mặc định (chữ cái đầu tên / dải màu). Trả false nếu vốn không có ảnh. */
+  static async remove(userId: string, kind: ProfileImageKind): Promise<boolean> {
     const field = FIELD[kind];
     const before = await prisma.profile.findUnique({ where: { userId }, select: { [field]: true } });
     const current = (before as Record<string, string | null> | null)?.[field];
-    if (!current) return;
+    if (!current) return false;
     await prisma.profile.update({ where: { userId }, data: { [field]: null } });
     await removeStored(current);
+    return true;
+  }
+
+  /** BR-F12-20: Admin gỡ ảnh vi phạm của người khác. Người dùng không tồn tại → 404. */
+  static async adminRemove(userId: string, kind: ProfileImageKind) {
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
+    if (!user) throw new NotFoundError('Không tìm thấy người dùng.');
+    await ProfileMediaService.remove(userId, kind);
   }
 }

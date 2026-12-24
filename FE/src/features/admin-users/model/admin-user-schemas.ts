@@ -49,6 +49,8 @@ export const beUserSchema = z.object({
   profileCompleted: z.boolean(),
   createdAt: z.string(),
   university: z.object({ id: z.string(), name: z.string() }).nullable(),
+  /** F14: email trường đã xác minh (chỉ admin thấy); null = chưa xác minh trường đang chọn. */
+  schoolVerification: z.object({ email: z.string(), verifiedAt: z.string() }).nullable().optional(),
 });
 export type BeUser = z.infer<typeof beUserSchema>;
 
@@ -57,6 +59,7 @@ export const beUserDetailSchema = beUserSchema.extend({
   profile: z
     .object({
       avatarUrl: z.string().nullable().optional(),
+      coverUrl: z.string().nullable().optional(),
       cohort: z.string().nullable().optional(),
       skills: z.array(z.object({ name: z.string() })).nullable().optional(),
     })
@@ -80,7 +83,11 @@ export type UserPatchResult = z.infer<typeof userPatchResultSchema>;
 
 export type AdminUser = BeUser & AdminUserExtras;
 
+export type ProfileImageKind = 'avatar' | 'cover';
+
 export interface AdminUserDetail extends AdminUser {
+  /** Ảnh bìa hồ sơ; admin gỡ được khi vi phạm (BR-F12-20). */
+  coverUrl: string | null;
   stats: { spaces: number; posts: number; reports: number } | null;
   verification: { label: string; value: string }[] | null;
   spaces: { id: string; name: string; role: string; members: number; tag: string }[] | null;

@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { fileUrl } from '../../../services/http-client';
 import { Avatar, ButtonLink, IconPencil, IconSchool } from '../../../shared/ui';
+import { schoolVerificationPath, VerifiedBadge } from '../../school-verification';
 import type { Profile } from '../model/profile-schemas';
 import { ProfileImageButton } from './ProfileImageButton';
 import styles from './ProfileView.module.css';
@@ -42,6 +43,12 @@ export function ProfileHero({ profile, isOwner }: ProfileHeroProps) {
             <p className={styles.academic}>
               <IconSchool size={16} />
               <span>{academic}</span>
+              {profile.schoolVerified && <VerifiedBadge university={profile.university?.name} />}
+              {isOwner && profile.university && !profile.schoolVerified && (
+                <Link to={schoolVerificationPath()} className={styles.verifyLink}>
+                  Xác minh trường
+                </Link>
+              )}
             </p>
           )}
         </div>

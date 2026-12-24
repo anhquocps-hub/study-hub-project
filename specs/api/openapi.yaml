@@ -7,8 +7,7 @@ info:
     Quy ước chung xem `specs/constitution.md` mục 3. Mỗi nhóm endpoint gắn tag theo mã feature (F05, F07…)
     và trỏ về spec tương ứng trong `specs/`.
 
-    Các endpoint đã có code trước khi áp dụng spec-driven (F01 Auth, F02 Profile, F03 Community)
-    chưa có trong file này. Endpoint mới của F02 (môn học, hồ sơ học thuật) đã được thêm.
+    Một số endpoint F02 Profile có từ trước khi áp dụng spec-driven chưa có trong file này.
   license:
     name: Private
     identifier: LicenseRef-Private
@@ -19,8 +18,14 @@ security:
   - cookieAuth: []
   - bearerAuth: []
 tags:
+  - name: F01
+    description: Đăng ký, đăng nhập, phiên (cookie httpOnly), quên mật khẩu — specs/F01-authentication/spec.md
   - name: F02
     description: Dữ liệu học thuật (môn học, hồ sơ học thuật cho onboarding). Chưa có spec riêng, xem specs/lotrinh.md tuần 1
+  - name: F03
+    description: Cộng đồng (trường, môn, sở thích), tham gia / xin tham gia, quản lý thành viên, cài đặt — specs/F03-community/spec.md
+  - name: F14
+    description: Xác minh trường bằng mã gửi vào email trường — specs/F14-school-verification/spec.md
   - name: F04
     description: Bài viết, feed, bình luận, like, upload — specs/F04-post-feed-comment/spec.md
   - name: F05
@@ -46,6 +51,253 @@ tags:
     description: Báo cáo vi phạm và khu quản trị (thống kê, báo cáo, kiểm duyệt bài, cộng đồng). `/admin/*` chỉ cho ADMIN — specs/F12-report-admin/spec.md
 
 paths:
+  /auth/register:
+    post:
+      tags: [F01]
+      operationId: register
+      summary: Đăng ký và đăng nhập luôn (BR-F01-01 → 03)
+      description: |
+        Thành công thì đặt hai cookie `httpOnly`: `accessToken` (15 phút) và `refreshToken` (7 ngày).
+        Mật khẩu 8–72 ký tự, có chữ cái và chữ số. MSSV tối đa 20 ký tự, chỉ chữ không dấu và số; chuỗi rỗng lưu `null`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, email, password, universityId, acceptTerms]
+              properties:
+                fullName: { type: string, minLength: 2, maxLength: 50 }
+                email: { type: string, format: email, description: 'Không phân biệt hoa thường, được cắt khoảng trắng' }
+                password: { type: string, minLength: 8, maxLength: 72, description: Có ít nhất một chữ cái và một chữ số }
+                universityId: { type: string, examples: [uit] }
+                studentId: { type: [string, 'null'], maxLength: 20, pattern: '^[A-Za-z0-9]*$' }
+                acceptTerms: { type: boolean, const: true }
+      responses:
+        '201':
+          description: Đã tạo tài khoản và đặt cookie phiên
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SessionCookies'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUser'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Email đã có tài khoản (`fieldErrors.email`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/login:
+    post:
+      tags: [F01]
+      operationId: login
+      summary: Đăng nhập (BR-F01-04, 08, 11)
+      description: |
+        Sai email hay sai mật khẩu đều trả cùng một câu (401). Sai 5 lần trong 15 phút cho cùng email thì khóa
+        đăng nhập 15 phút: trả 429 `LOGIN_LOCKED` kèm `Retry-After`, kể cả khi nhập đúng trong lúc khóa.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: Đăng nhập thành công, đặt cookie phiên
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SessionCookies'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUser'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Email hoặc mật khẩu không chính xác. Từ lần sai thứ 3 câu báo có số lần còn lại.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Tài khoản bị khóa (`BANNED`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Đăng nhập sai quá nhiều lần (`code = LOGIN_LOCKED`)
+          headers:
+            Retry-After:
+              description: Số giây còn phải chờ
+              schema: { type: integer }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/refresh:
+    post:
+      tags: [F01]
+      operationId: refreshSession
+      summary: Đổi refresh token lấy cặp token mới (BR-F01-06)
+      description: |
+        Đọc `refreshToken` từ cookie, hoặc từ body khi không có cookie. Mỗi token chỉ dùng một lần; token đã xoay
+        còn được ân hạn 15 giây cho các tab gọi cùng lúc. Dùng lại token cũ quá hạn đó thì mọi phiên của người dùng bị thu hồi.
+        Token của phiên đã đăng xuất hay đã đặt lại mật khẩu bị từ chối ngay.
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken: { type: string }
+      responses:
+        '200':
+          description: Phiên mới, đặt lại hai cookie
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SessionCookies'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Tài khoản bị khóa (`BANNED`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/logout:
+    post:
+      tags: [F01]
+      operationId: logout
+      summary: Thu hồi refresh token hiện tại và xóa cookie phiên
+      security: []
+      responses:
+        '204':
+          description: Đã đăng xuất. Không có token cũng trả 204.
+
+  /auth/me:
+    get:
+      tags: [F01]
+      operationId: getMe
+      summary: Người dùng đang đăng nhập
+      responses:
+        '200':
+          description: Người dùng hiện tại
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Tài khoản bị khóa (`BANNED`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/forgot-password:
+    post:
+      tags: [F01]
+      operationId: forgotPassword
+      summary: Gửi mã OTP 6 số đặt lại mật khẩu qua email (BR-F01-09)
+      description: Luôn trả cùng một câu dù email có tài khoản hay không. Gửi lại trong 60 giây thì không gửi mã mới.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '200':
+          description: Đã nhận yêu cầu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InfoMessage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /auth/verify-reset-otp:
+    post:
+      tags: [F01]
+      operationId: verifyResetOtp
+      summary: Đổi mã OTP lấy `resetToken` (BR-F01-09)
+      description: Mã sống 10 phút. Nhập sai 5 lần thì mã bị hủy.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, otp]
+              properties:
+                email: { type: string, format: email }
+                otp: { type: string, pattern: '^\d{6}$' }
+      responses:
+        '200':
+          description: Mã đúng
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [resetToken]
+                properties:
+                  resetToken: { type: string, pattern: '^[a-f0-9]{64}$' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /auth/reset-password:
+    post:
+      tags: [F01]
+      operationId: resetPassword
+      summary: Đặt mật khẩu mới bằng `resetToken`
+      description: Mật khẩu mới theo luật như lúc đăng ký. Đổi xong thì mọi phiên cũ bị thu hồi, mã không dùng lại được.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, newPassword]
+              properties:
+                token: { type: string, pattern: '^[a-f0-9]{64}$' }
+                newPassword: { type: string, minLength: 8, maxLength: 72, description: Có ít nhất một chữ cái và một chữ số }
+      responses:
+        '200':
+          description: Đã đặt lại
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InfoMessage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
   /subjects:
     get:
       tags: [F02]
@@ -2393,6 +2645,40 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /admin/users/{userId}/avatar:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    delete:
+      tags: [F12]
+      operationId: adminRemoveAvatar
+      summary: Gỡ ảnh đại diện vi phạm (BR-F12-20). File bị xóa, hồ sơ về ảnh mặc định; không có ảnh vẫn 204
+      responses:
+        '204':
+          description: Đã gỡ
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/users/{userId}/cover:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    delete:
+      tags: [F12]
+      operationId: adminRemoveCover
+      summary: Gỡ ảnh bìa vi phạm (BR-F12-20)
+      responses:
+        '204':
+          description: Đã gỡ
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /admin/users/{userId}/activity:
     get:
       tags: [F12]
@@ -2407,6 +2693,491 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminUserActivity'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /me/school-verification:
+    get:
+      tags: [F14]
+      operationId: getSchoolVerification
+      summary: Trạng thái xác minh trường của người đang đăng nhập
+      responses:
+        '200':
+          description: Trạng thái
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchoolVerification'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags: [F14]
+      operationId: removeSchoolVerification
+      summary: Gỡ xác minh; email trường được giải phóng
+      responses:
+        '204':
+          description: Đã gỡ
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /me/school-verification/email:
+    post:
+      tags: [F14]
+      operationId: sendSchoolCode
+      summary: Gửi mã 6 số (10 phút) tới email trường. Đuôi phải khớp đúng tên miền của trường đang chọn (BR-F14-02, 03)
+      description: |
+        Lỗi có `code`: NO_UNIVERSITY, SCHOOL_UNSUPPORTED (400); RESEND_COOLDOWN, TOO_MANY_CODES (429, có Retry-After);
+        MAIL_FAILED (400). Email đã dùng cho tài khoản khác hoặc đã xác minh rồi → 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '200':
+          description: Đã gửi, trạng thái PENDING
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchoolVerification'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /me/school-verification/confirm:
+    post:
+      tags: [F14]
+      operationId: confirmSchoolCode
+      summary: Nhập mã. Sai thì báo số lần còn lại; sai 5 lần hoặc hết hạn → 400 CODE_EXPIRED
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, pattern: '^\d{6}$' }
+      responses:
+        '200':
+          description: Đã xác minh
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchoolVerification'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /admin/universities:
+    get:
+      tags: [F14]
+      operationId: listAdminUniversities
+      summary: Admin — danh sách trường, tên miền email và số người đã xác minh
+      responses:
+        '200':
+          description: Danh sách
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminUniversity'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /admin/universities/{universityId}:
+    parameters:
+      - name: universityId
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      tags: [F14]
+      operationId: setUniversityDomains
+      summary: Admin — sửa tên miền email sinh viên (tối đa 5; rỗng = tạm ngừng xác minh)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [emailDomains]
+              properties:
+                emailDomains:
+                  type: array
+                  maxItems: 5
+                  items: { type: string, example: gm.uit.edu.vn }
+      responses:
+        '200':
+          description: Đã lưu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUniversity'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/users/{userId}/school-verification:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    delete:
+      tags: [F14]
+      operationId: revokeSchoolVerification
+      summary: Admin thu hồi xác minh trường của một người dùng (BR-F14-07)
+      responses:
+        '204':
+          description: Đã thu hồi
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /communities:
+    get:
+      tags: [F03]
+      operationId: listCommunities
+      summary: Cộng đồng đã tham gia (joined) hoặc để khám phá (discover), tối đa 100
+      parameters:
+        - name: scope
+          in: query
+          schema: { type: string, enum: [joined, discover], default: discover }
+        - name: type
+          in: query
+          schema:
+            $ref: '#/components/schemas/CommunityType'
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 100 }
+      responses:
+        '200':
+          description: Danh sách
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CommunityView'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [F03]
+      operationId: createCommunity
+      summary: Tạo cộng đồng; người tạo là OWNER. Loại UNIVERSITY do người thường tạo phải chờ Admin duyệt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCommunityRequest'
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /communities/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [F03]
+      operationId: getCommunity
+      summary: Chi tiết cộng đồng (không cần đăng nhập). Cộng đồng chưa duyệt / đã lưu trữ trả 404 với người ngoài
+      security: [{}, { bearerAuth: [] }]
+      responses:
+        '200':
+          description: Chi tiết
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityView'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [F03]
+      operationId: updateCommunity
+      summary: Chủ cộng đồng (hoặc Admin) sửa tên, mô tả, quyền riêng tư, ảnh. Chuyển PRIVATE sang mở vẫn giữ các yêu cầu đang chờ (BR-F03-15)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCommunityRequest'
+      responses:
+        '200':
+          description: Đã lưu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [F03]
+      operationId: archiveCommunity
+      summary: Chủ cộng đồng (hoặc Admin) lưu trữ cộng đồng; sau đó mọi API của cộng đồng trả 404
+      responses:
+        '204':
+          description: Đã lưu trữ
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /communities/{id}/join:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [F03]
+      operationId: joinCommunity
+      summary: Tham gia ngay (PUBLIC, SCHOOL_ONLY đúng trường) hoặc gửi yêu cầu (PRIVATE). Khi gửi yêu cầu, chủ và điều hành viên nhận COMMUNITY_JOIN_REQUESTED
+      responses:
+        '200':
+          description: Trạng thái mới (`membership` = MEMBER hoặc PENDING)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /communities/{id}/join-request:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      tags: [F03]
+      operationId: cancelCommunityJoinRequest
+      summary: Rút yêu cầu tham gia đang chờ
+      responses:
+        '200':
+          description: Đã rút
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /communities/{id}/membership:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      tags: [F03]
+      operationId: leaveCommunity
+      summary: Rời cộng đồng. Chủ cộng đồng không rời được
+      responses:
+        '200':
+          description: Đã rời
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /communities/{id}/members:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [F03]
+      operationId: listCommunityMembers
+      summary: |
+        Thành viên (ACTIVE, mọi thành viên xem được), yêu cầu đang chờ (PENDING, chỉ chủ và điều hành viên)
+        hoặc người bị chặn (BANNED, chỉ chủ). Mới tham gia trước
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [ACTIVE, PENDING, BANNED], default: ACTIVE }
+        - name: q
+          in: query
+          description: Tìm theo tên, không phân biệt hoa thường
+          schema: { type: string, maxLength: 50 }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Một trang
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityMemberPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /communities/{id}/members/{userId}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - $ref: '#/components/parameters/UserId'
+    patch:
+      tags: [F03]
+      operationId: updateCommunityMember
+      summary: |
+        Gửi đúng một trong hai. `{ status: ACTIVE }` duyệt người đang chờ (chủ, điều hành viên; người được duyệt nhận COMMUNITY_JOIN_APPROVED).
+        `{ role }` đổi MEMBER ↔ MODERATOR (chỉ chủ). Chỉ tác động được lên người có vai trò thấp hơn mình
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCommunityMemberRequest'
+      responses:
+        '200':
+          description: Đã cập nhật
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, role, status]
+                properties:
+                  id: { type: string, format: uuid }
+                  role:
+                    $ref: '#/components/schemas/GroupRole'
+                  status: { type: string, enum: [ACTIVE] }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [F03]
+      operationId: removeCommunityMember
+      summary: Mời thành viên ra, hoặc từ chối người đang chờ (không gửi thông báo). Chủ, điều hành viên; chỉ với người có vai trò thấp hơn
+      responses:
+        '204':
+          description: Đã mời ra / đã từ chối
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /communities/{id}/members/{userId}/ban:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - $ref: '#/components/parameters/UserId'
+    post:
+      tags: [F03]
+      operationId: banCommunityMember
+      summary: Chặn thành viên hoặc người đang chờ (chỉ chủ, BR-F03-16)
+      description: |
+        Người bị chặn về vai trò MEMBER, trạng thái BANNED: không còn tính là thành viên, `joinBlocker = BANNED`,
+        không đọc được chat (kể cả cộng đồng công khai), xin vào lại → 403. Socket của họ nhận
+        `CHANNEL_ACCESS_REVOKED { reason: BANNED }` cho mọi kênh của cộng đồng.
+      responses:
+        '204':
+          description: Đã chặn
+        '400':
+          description: Tự chặn chính mình
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Người này không phải thành viên và không đang chờ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [F03]
+      operationId: unbanCommunityMember
+      summary: Bỏ chặn (chỉ chủ). Bản ghi bị xóa, người đó xin vào lại như người mới
+      responses:
+        '204':
+          description: Đã bỏ chặn
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -2738,6 +3509,14 @@ components:
         maximum: 50
         default: 20
 
+  headers:
+    SessionCookies:
+      description: |
+        Hai cookie `httpOnly`: `accessToken` (15 phút) và `refreshToken` (7 ngày, path `/`).
+        `SameSite` theo biến `COOKIE_SAME_SITE` (mặc định `lax` khi chạy máy, `none` + `Secure` khi production).
+      schema:
+        type: string
+
   responses:
     BadRequest:
       description: Dữ liệu không hợp lệ. `fieldErrors` chỉ ra từng trường lỗi.
@@ -2777,6 +3556,22 @@ components:
             $ref: '#/components/schemas/Error'
 
   schemas:
+    AuthUser:
+      type: object
+      required: [id, email, fullName, role, profileCompleted]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        fullName: { type: string }
+        role: { type: string, enum: [USER, ADMIN] }
+        profileCompleted:
+          type: boolean
+          description: Đúng khi đã có cả trường và ngành (BR-F01-07). Chưa đủ thì FE đưa về /onboarding.
+    InfoMessage:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
     Subject:
       type: object
       required: [id, code, name, credits]
@@ -3493,12 +4288,12 @@ components:
 
     Notification:
       type: object
-      required: [id, type, actor, postId, spaceId, groupName, read, createdAt]
+      required: [id, type, actor, postId, spaceId, communityId, groupName, read, createdAt]
       properties:
         id: { type: string, format: uuid }
         type:
           type: string
-          enum: [JOIN_REQUEST_CREATED, JOIN_REQUEST_ACCEPTED, JOIN_REQUEST_REJECTED, INVITATION_CREATED, INVITATION_ACCEPTED, FRIEND_REQUEST_CREATED, FRIEND_REQUEST_ACCEPTED, SPACE_INVITE_CREATED, SPACE_INVITE_ACCEPTED]
+          enum: [JOIN_REQUEST_CREATED, JOIN_REQUEST_ACCEPTED, JOIN_REQUEST_REJECTED, INVITATION_CREATED, INVITATION_ACCEPTED, FRIEND_REQUEST_CREATED, FRIEND_REQUEST_ACCEPTED, SPACE_INVITE_CREATED, SPACE_INVITE_ACCEPTED, COMMUNITY_JOIN_REQUESTED, COMMUNITY_JOIN_APPROVED]
         actor:
           description: Người gây ra sự kiện; null nếu tài khoản đã bị xóa
           type: [object, 'null']
@@ -3511,6 +4306,9 @@ components:
         spaceId:
           type: [string, 'null']
           description: Có khi sự kiện tạo / thêm vào Space (được nhận, lời mời được chấp nhận)
+        communityId:
+          type: [string, 'null']
+          description: Có với COMMUNITY_JOIN_REQUESTED (mở tab Thành viên) và COMMUNITY_JOIN_APPROVED
         groupName:
           type: string
           description: Tên nhóm lúc tạo thông báo (tên project, hoặc môn · lớp)
@@ -4398,11 +5196,152 @@ components:
 
     ModerationAction:
       type: string
+      description: |
+        Theo loại đối tượng (BR-F12-06): USER → NONE, REMOVE_CONTENT (gỡ ảnh đại diện và ảnh bìa), BAN_USER;
+        POST, COMMENT → NONE, REMOVE_CONTENT, BAN_USER (khóa tác giả); SPACE → NONE, CLOSE_SPACE.
       enum: [NONE, REMOVE_CONTENT, BAN_USER, CLOSE_SPACE]
 
     CommunityStatus:
       type: string
       enum: [ACTIVE, PENDING_APPROVAL, REJECTED, ARCHIVED]
+
+    CommunityType:
+      type: string
+      enum: [UNIVERSITY, SUBJECT, INTEREST]
+
+    CommunityVisibility:
+      type: string
+      enum: [PUBLIC, SCHOOL_ONLY, PRIVATE]
+
+    CommunityView:
+      type: object
+      required: [id, name, type, visibility, status, university, subjectCode, description, memberCount, postCount, membership, canJoin, joinBlocker, myRole, pendingCount]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        type:
+          $ref: '#/components/schemas/CommunityType'
+        visibility:
+          $ref: '#/components/schemas/CommunityVisibility'
+        status:
+          $ref: '#/components/schemas/CommunityStatus'
+        university:
+          type: [object, 'null']
+          required: [id, shortName]
+          properties:
+            id: { type: string }
+            shortName: { type: string }
+        subjectCode: { type: [string, 'null'] }
+        description: { type: string }
+        memberCount: { type: integer }
+        postCount:
+          type: integer
+          description: Chỉ là số đếm; người chưa tham gia thấy ở màn khóa
+        membership:
+          type: string
+          enum: [NONE, PENDING, MEMBER]
+        canJoin: { type: boolean }
+        joinBlocker:
+          description: Lý do không tham gia được; NOT_VERIFIED = cùng trường nhưng chưa xác minh trường (F14)
+          type: [string, 'null']
+          enum: [BANNED, OTHER_SCHOOL, NOT_VERIFIED, null]
+        myRole:
+          description: Vai trò của người xem khi đã là thành viên (ACTIVE); null nếu chưa
+          oneOf:
+            - $ref: '#/components/schemas/GroupRole'
+            - type: 'null'
+        pendingCount:
+          type: integer
+          description: Số yêu cầu đang chờ; chỉ chủ và điều hành viên nhận số thật, còn lại 0
+
+    CreateCommunityRequest:
+      type: object
+      required: [name, type]
+      properties:
+        name: { type: string, minLength: 3, maxLength: 80 }
+        description: { type: string, maxLength: 1000, default: '' }
+        type:
+          $ref: '#/components/schemas/CommunityType'
+        visibility:
+          $ref: '#/components/schemas/CommunityVisibility'
+        universityId:
+          type: string
+          description: Bắt buộc khi type khác INTEREST hoặc visibility = SCHOOL_ONLY
+        subjectCode: { type: string, maxLength: 20 }
+        avatarUrl: { type: string, format: uri }
+
+    UpdateCommunityRequest:
+      type: object
+      properties:
+        name: { type: string, minLength: 3, maxLength: 80 }
+        description: { type: string, maxLength: 1000 }
+        visibility:
+          $ref: '#/components/schemas/CommunityVisibility'
+        avatarUrl: { type: [string, 'null'], format: uri }
+
+    UpdateCommunityMemberRequest:
+      type: object
+      description: Đúng một trong hai trường
+      oneOf:
+        - required: [status]
+          properties:
+            status: { type: string, enum: [ACTIVE] }
+        - required: [role]
+          properties:
+            role: { type: string, enum: [MODERATOR, MEMBER] }
+
+    CommunityMember:
+      type: object
+      required: [id, fullName, avatarUrl, schoolVerified, role, status, joinedAt]
+      properties:
+        id: { type: string, format: uuid }
+        fullName: { type: string }
+        avatarUrl: { type: [string, 'null'] }
+        schoolVerified: { type: boolean, description: 'F14: đã xác minh trường đang chọn' }
+        role:
+          $ref: '#/components/schemas/GroupRole'
+        status: { type: string, enum: [ACTIVE, PENDING, BANNED] }
+        joinedAt:
+          type: string
+          format: date-time
+          description: Lúc tham gia, hoặc lúc gửi yêu cầu nếu đang chờ
+
+    SchoolVerification:
+      type: object
+      required: [status, university, domains, supported, email, verifiedAt, codeExpiresAt, resendAvailableAt]
+      properties:
+        status: { type: string, enum: [NONE, PENDING, VERIFIED] }
+        university:
+          type: [object, 'null']
+          required: [id, name]
+          properties:
+            id: { type: string }
+            name: { type: string }
+        domains: { type: array, items: { type: string } }
+        supported: { type: boolean, description: Trường đã có tên miền email }
+        email: { type: [string, 'null'], description: 'Email đã che, ví dụ a***@gm.uit.edu.vn' }
+        verifiedAt: { type: [string, 'null'], format: date-time }
+        codeExpiresAt: { type: [string, 'null'], format: date-time }
+        resendAvailableAt: { type: [string, 'null'], format: date-time }
+
+    AdminUniversity:
+      type: object
+      required: [id, name, emailDomains, verifiedCount]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        emailDomains: { type: array, items: { type: string } }
+        verifiedCount: { type: integer }
+
+    CommunityMemberPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommunityMember'
+        nextCursor: { type: [string, 'null'] }
 
     CreateReportRequest:
       type: object

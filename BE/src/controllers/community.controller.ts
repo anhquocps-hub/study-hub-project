@@ -110,6 +110,24 @@ export class CommunityController {
     }
   }
 
+  static async banMember(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      await CommunityService.banMember(getParamId(req.params.id), getParamId(req.params.userId), requireUser(req));
+      res.status(204).send();
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async unbanMember(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      await CommunityService.unbanMember(getParamId(req.params.id), getParamId(req.params.userId), requireUser(req));
+      res.status(204).send();
+    } catch (error) {
+      next(error);
+    }
+  }
+
   static async kickMember(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       await CommunityService.kickMember(getParamId(req.params.id), getParamId(req.params.userId), requireUser(req));

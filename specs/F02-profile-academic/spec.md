@@ -93,6 +93,7 @@ Mỗi sinh viên có hồ sơ cho biết học trường nào, ngành gì, đang
 - **AC-F02-09:** *Given* ảnh GIF, PDF, đuôi file không khớp loại, hoặc trên 5 MB *When* tải lên *Then* nhận 400 và hồ sơ không đổi. Chưa đăng nhập thì 401.
 - **AC-F02-10:** *Given* A đổi ảnh đại diện *Then* avatar trên header đổi ngay, không cần tải lại trang (kịch bản F).
 - **AC-F02-11:** *Given* B xem hồ sơ A *Then* không có tab "Đã lưu" và không có nút đổi ảnh. A mở `/saved` thì vào tab "Đã lưu" trong hồ sơ.
+- **AC-F02-12:** *Given* người dùng thường (kể cả xem chính mình) *When* `GET /users/:id` *Then* nhận 403, không lộ email hay MSSV. Chưa đăng nhập thì 401. Admin nhận 200 kèm email (trang quản trị).
 
 ## 8. API
 
@@ -122,7 +123,7 @@ Endpoint của trường, ngành, môn và thông tin học thuật đã có tro
 
 ## 10. Câu hỏi còn mở
 
-- **Q-F02-01 (bảo mật):** `GET /users/:id` chỉ cần đăng nhập mà không cần quyền Admin. Endpoint trả email, MSSV và toàn bộ hồ sơ của bất kỳ ai, trái BR-F02-03. Chỉ trang quản trị dùng endpoint này. — *Đề xuất:* thêm `authorize(ADMIN)` vào route và viết test 403 cho người dùng thường. — *Chặn:* có, nên sửa trước khi demo hay triển khai thật.
+- ~~**Q-F02-01 (bảo mật):**~~ Đã sửa 24/12: `GET /users/:id` thêm `authorize(ADMIN)`, test AC-F02-12.
 - ~~**Q-F02-02:** Không đặt được ảnh đại diện.~~ — *Đã xử lý 24/12:* BR-F02-10.
 - **Q-F02-03:** `PATCH /profiles/me` nhận `universityId` / `majorId` nhưng không kiểm tra chúng có tồn tại và ngành có thuộc trường không. Onboarding (`PUT /profiles/me/academic`) thì có kiểm. — *Đề xuất:* dùng chung phần kiểm tra của `AcademicService`. — *Chặn:* không.
 - **Q-F02-04:** Nhóm `/profiles/*` và `/universities`, `/majors` chưa có trong `openapi.yaml`. — *Chặn:* không.
@@ -133,4 +134,5 @@ Endpoint của trường, ngành, môn và thông tin học thuật đã có tro
 | Ngày | Thay đổi | Người |
 |---|---|---|
 | 22/12 | Viết bù theo code hiện tại | Trưởng nhóm |
+| 24/12 | Đóng Q-F02-01: `GET /users/:id` chỉ Admin (AC-F02-12) | Trưởng nhóm |
 | 24/12 | Ảnh đại diện, ảnh bìa (BR-F02-10); tab Bài viết / Đã lưu trên hồ sơ (BR-F02-09); AC-F02-08 → 11 | Trưởng nhóm |

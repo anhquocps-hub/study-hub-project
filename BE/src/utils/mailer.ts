@@ -60,3 +60,37 @@ export async function sendResetOtpEmail(toEmail: string, otp: string): Promise<v
     `,
   });
 }
+
+/** F14: mã xác minh trường. Dev chưa cấu hình SMTP thì in mã ra terminal BE. */
+export async function sendSchoolCodeEmail(toEmail: string, code: string, universityName: string): Promise<void> {
+  if (!isSmtpConfigured()) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`[DEV MAILER] Mã xác minh trường (${universityName}) cho ${toEmail}: ${code} (hiệu lực 10 phút)`);
+      return;
+    }
+    throw new Error('Cấu hình SMTP chưa đầy đủ.');
+  }
+
+  const port = Number(process.env.SMTP_PORT);
+  const transporter = nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    port,
+    secure: port === 465,
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+  });
+  await transporter.sendMail({
+    from: process.env.SMTP_FROM,
+    to: toEmail,
+    subject: 'UniSpace - Mã xác minh trường',
+    text: `Mã xác minh bạn là sinh viên ${universityName}: ${code}. Mã có hiệu lực trong 10 phút. Nếu bạn không yêu cầu, hãy bỏ qua email này.`,
+    html: `
+      <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #0f172a;">
+        <h2>Xác minh sinh viên ${universityName}</h2>
+        <p>Mã xác minh của bạn là:</p>
+        <p style="font-size: 24px; font-weight: bold; letter-spacing: 4px; color: #0891b2;">${code}</p>
+        <p>Mã này có hiệu lực trong <strong>10 phút</strong>.</p>
+        <p>Nếu bạn không yêu cầu xác minh trên UniSpace, hãy bỏ qua email này.</p>
+      </div>
+    `,
+  });
+}

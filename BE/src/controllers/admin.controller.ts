@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { AdminService } from '../services/admin.service.js';
 import { ReportService } from '../services/report.service.js';
+import { ProfileMediaService, type ProfileImageKind } from '../services/profile-media.service.js';
 import { getParamId } from '../utils/params.js';
 import {
   communityAdminActionParam,
@@ -55,4 +56,9 @@ export const AdminController = {
   userActivity: handle(async (req, res) => {
     res.status(200).json(await AdminService.userActivity(getParamId(req.params.userId)));
   }),
+  removeProfileImage: (kind: ProfileImageKind) =>
+    handle(async (req, res) => {
+      await ProfileMediaService.adminRemove(getParamId(req.params.userId), kind);
+      res.status(204).send();
+    }),
 };

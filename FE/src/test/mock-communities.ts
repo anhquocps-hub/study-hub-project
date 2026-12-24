@@ -2,10 +2,10 @@
  * Cộng đồng mẫu dùng chung cho communities-api.mock.ts và chat-api.mock.ts.
  * Trạng thái tham gia của từng người lưu trong sessionStorage (F5 vẫn còn, đóng tab là về mặc định).
  */
-import type { Community, Membership } from '../features/communities';
+import type { Community, CommunityRole, Membership } from '../features/communities';
 
 /** postCount tính từ kho bài mock lúc xem (communities-api.mock). */
-export type CommunitySeed = Omit<Community, 'membership' | 'canJoin' | 'postCount'>;
+export type CommunitySeed = Omit<Community, 'membership' | 'canJoin' | 'joinBlocker' | 'postCount' | 'myRole' | 'pendingCount'>;
 
 const HCMUTE = { id: 'hcmute', shortName: 'HCMUTE' };
 const UIT = { id: 'uit', shortName: 'UIT' };
@@ -124,6 +124,14 @@ const DEMO_DEFAULT: Record<string, Membership> = {
   'nckh-cntt': 'PENDING',
 };
 
+/** Người khác trong cộng đồng demo làm chủ (web-nang-cao): 2 thành viên, 2 người đang xin vào — đủ để thử tab Thành viên. */
+const SEED_MEMBERSHIPS: Record<string, Record<string, Membership>> = {
+  'u-minh-tuan': { 'web-nang-cao': 'MEMBER' },
+  'u-tran-thi-nga': { 'web-nang-cao': 'MEMBER' },
+  'u-le-van-t': { 'web-nang-cao': 'PENDING' },
+  'u-pham-h': { 'web-nang-cao': 'PENDING' },
+};
+
 type Store = Record<string, Record<string, Membership>>;
 
 function load(): Store {
@@ -136,7 +144,7 @@ function load(): Store {
 
 export const mockMemberships = {
   of(userId: string): Record<string, Membership> {
-    return load()[userId] ?? (userId === 'u-demo' ? { ...DEMO_DEFAULT } : {});
+    return load()[userId] ?? (userId === 'u-demo' ? { ...DEMO_DEFAULT } : { ...(SEED_MEMBERSHIPS[userId] ?? {}) });
   },
   set(userId: string, communityId: string, membership: Membership) {
     const store = load();
@@ -145,5 +153,58 @@ export const mockMemberships = {
     else mine[communityId] = membership;
     store[userId] = mine;
     sessionStorage.setItem(KEY, JSON.stringify(store));
+  },
+};
+
+const BAN_KEY = 'study-hub-mock-community-bans';
+/** Người bị chặn, theo cộng đồng (giống bản ghi BANNED của BE). */
+type BanStore = Record<string, string[]>;
+
+function loadBans(): BanStore {
+  try {
+    return JSON.parse(sessionStorage.getItem(BAN_KEY) ?? '{}') as BanStore;
+  } catch {
+    return {};
+  }
+}
+
+export const mockBans = {
+  list(communityId: string): string[] {
+    return loadBans()[communityId] ?? [];
+  },
+  has(communityId: string, userId: string) {
+    return mockBans.list(communityId).includes(userId);
+  },
+  set(communityId: string, userId: string, banned: boolean) {
+    const store = loadBans();
+    const rest = (store[communityId] ?? []).filter((id) => id !== userId);
+    store[communityId] = banned ? [...rest, userId] : rest;
+    sessionStorage.setItem(BAN_KEY, JSON.stringify(store));
+  },
+};
+
+const ROLE_KEY = 'study-hub-mock-community-roles';
+/** Vai trò khác MEMBER, theo cộng đồng → người. Không có trong bảng = MEMBER. */
+type RoleStore = Record<string, Record<string, CommunityRole>>;
+const ROLE_DEFAULT: RoleStore = { 'web-nang-cao': { 'u-demo': 'OWNER' } };
+
+function loadRoles(): RoleStore {
+  try {
+    return (JSON.parse(sessionStorage.getItem(ROLE_KEY) ?? 'null') as RoleStore | null) ?? structuredClone(ROLE_DEFAULT);
+  } catch {
+    return structuredClone(ROLE_DEFAULT);
+  }
+}
+
+export const mockRoles = {
+  of(communityId: string, userId: string): CommunityRole {
+    return loadRoles()[communityId]?.[userId] ?? 'MEMBER';
+  },
+  set(communityId: string, userId: string, role: CommunityRole) {
+    const store = loadRoles();
+    const roles = (store[communityId] ??= {});
+    if (role === 'MEMBER') delete roles[userId];
+    else roles[userId] = role;
+    sessionStorage.setItem(ROLE_KEY, JSON.stringify(store));
   },
 };

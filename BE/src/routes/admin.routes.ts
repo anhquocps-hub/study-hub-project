@@ -27,3 +27,6 @@ adminRouter.get('/admin/communities', AdminController.listCommunities);
 adminRouter.post('/admin/communities/:communityId/:action', AdminController.changeCommunityStatus);
 
 adminRouter.get('/admin/users/:userId/activity', AdminController.userActivity);
+// BR-F12-20: gỡ ảnh hồ sơ vi phạm.
+adminRouter.delete('/admin/users/:userId/avatar', AdminController.removeProfileImage('avatar'));
+adminRouter.delete('/admin/users/:userId/cover', AdminController.removeProfileImage('cover'));

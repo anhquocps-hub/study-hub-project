@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ApiError, GENERIC_ERROR } from '../../../services/http-client';
+import { Link } from 'react-router';
 import { IconCheck, IconLock } from '../../../shared/ui';
+import { schoolVerificationPath } from '../../school-verification';
 import { useMembershipAction, type MembershipAction } from '../hooks/useCommunities';
 import type { Community } from '../model/community-schemas';
 import styles from './Communities.module.css';
@@ -64,6 +66,19 @@ export function MembershipButton({ community, onChange, allowLeave = false, wide
           {busy === 'cancel' ? 'Đang hủy…' : 'Hủy yêu cầu'}
         </button>
       </>
+    );
+  } else if (community.joinBlocker === 'BANNED') {
+    content = (
+      <button type="button" className={styles.btnLocked} disabled>
+        <IconLock size={16} /> Bạn đã bị chặn
+      </button>
+    );
+  } else if (community.joinBlocker === 'NOT_VERIFIED') {
+    // F14: cùng trường nhưng chưa xác minh → dẫn tới trang xác minh, xong thì quay lại đây.
+    content = (
+      <Link to={schoolVerificationPath(`/communities/${community.id}`)} className={styles.btnPrimary}>
+        <IconLock size={16} /> Xác minh trường để tham gia
+      </Link>
     );
   } else if (!community.canJoin) {
     content = (

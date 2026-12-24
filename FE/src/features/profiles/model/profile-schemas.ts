@@ -21,6 +21,8 @@ export const profileSchema = z.object({
   /** MSSV: BE chỉ trả cho chính chủ, hồ sơ người khác luôn là null. */
   studentId: z.string().nullable(),
   university: namedRef.nullable(),
+  /** F14: đã xác minh là sinh viên của trường đang hiện. */
+  schoolVerified: z.boolean().default(false),
   major: namedRef.nullable(),
   /** Khóa, ví dụ "K21". */
   cohort: z.string().nullable(),
