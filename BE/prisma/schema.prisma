@@ -101,6 +101,8 @@ model User {
   university       University? @relation(fields: [universityId], references: [id], onDelete: SetNull)
   role             Role        @default(USER)
   status           UserStatus  @default(ACTIVE)
+  /// F12 (BR-F12-15): hạn của khóa tạm thời; null khi không khóa hoặc khóa vĩnh viễn.
+  bannedUntil      DateTime?   @map("banned_until")
   profileCompleted Boolean     @default(false) @map("profile_completed")
   /// F06: tên, trường, ngành, kỹ năng, giới thiệu, đã bỏ dấu và viết thường (search-index.ts).
   searchText       String      @default("") @map("search_text")
@@ -113,24 +115,29 @@ model User {
   refreshTokens  RefreshToken[]
   passwordResets PasswordResetToken[]
 
-  createdCommunities   Community[]       @relation("CommunityCreator")
-  communityMemberships CommunityMember[]
-  ownedSpaces          Space[]           @relation("SpaceOwner")
-  spaceMemberships     SpaceMember[]
-  recruitments         Recruitment[]     @relation("RecruitmentOwner")
-  joinRequests         JoinRequest[]     @relation("JoinRequestUser")
-  sentInvitations      Invitation[]      @relation("InvitationInviter")
-  receivedInvitations  Invitation[]      @relation("InvitationInvitee")
-  reports              Report[]          @relation("ReportReporter")
-  subjects             UserSubject[]
-  posts                Post[]            @relation("PostAuthor")
-  postLikes            PostLike[]
-  comments             Comment[]         @relation("CommentAuthor")
-  uploads              Upload[]          @relation("UploadOwner")
-  postMentions         PostMention[]
-  messages             Message[]         @relation("MessageAuthor")
-  notifications        Notification[]    @relation("NotificationRecipient")
-  causedNotifications  Notification[]    @relation("NotificationActor")
+  createdCommunities     Community[]          @relation("CommunityCreator")
+  communityMemberships   CommunityMember[]
+  ownedSpaces            Space[]              @relation("SpaceOwner")
+  spaceMemberships       SpaceMember[]
+  recruitments           Recruitment[]        @relation("RecruitmentOwner")
+  joinRequests           JoinRequest[]        @relation("JoinRequestUser")
+  sentInvitations        Invitation[]         @relation("InvitationInviter")
+  receivedInvitations    Invitation[]         @relation("InvitationInvitee")
+  reports                Report[]             @relation("ReportReporter")
+  handledReports         Report[]             @relation("ReportHandler")
+  subjects               UserSubject[]
+  posts                  Post[]               @relation("PostAuthor")
+  postLikes              PostLike[]
+  comments               Comment[]            @relation("CommentAuthor")
+  uploads                Upload[]             @relation("UploadOwner")
+  postMentions           PostMention[]
+  messages               Message[]            @relation("MessageAuthor")
+  notifications          Notification[]       @relation("NotificationRecipient")
+  causedNotifications    Notification[]       @relation("NotificationActor")
+  sentFriendRequests     Friendship[]         @relation("FriendRequester")
+  receivedFriendRequests Friendship[]         @relation("FriendAddressee")
+  directsAsA             DirectConversation[] @relation("DirectUserA")
+  directsAsB             DirectConversation[] @relation("DirectUserB")
 
   @@index([universityId])
   @@map("users")
@@ -287,6 +294,14 @@ enum ReportStatus {
   REJECTED
 }
 
+/// Hành động admin chọn khi xử lý báo cáo (BR-F12-06).
+enum ModerationAction {
+  NONE
+  REMOVE_CONTENT
+  BAN_USER
+  CLOSE_SPACE
+}
+
 model Community {
   id           String              @id @default(uuid())
   slug         String              @unique
@@ -364,7 +379,7 @@ model SpaceMember {
   @@map("space_members")
 }
 
-/// Thuộc đúng một trong hai: Space hoặc Community (kiểm tra ở service).
+/// Thuộc đúng một trong ba: Space, Community, hoặc cuộc trò chuyện 1-1 (kiểm tra ở service).
 model Channel {
   id          String     @id @default(uuid())
   name        String
@@ -378,6 +393,8 @@ model Channel {
   createdAt   DateTime   @default(now()) @map("created_at")
 
   messages Message[]
+  /// Kênh riêng của một cuộc trò chuyện 1-1 (không thuộc Space hay community).
+  direct   DirectConversation?
 
   @@unique([spaceId, name])
   @@unique([communityId, name])
@@ -485,19 +502,21 @@ model Invitation {
 }
 
 model Report {
-  id             String           @id @default(uuid())
-  reporterId     String           @map("reporter_id")
-  reporter       User             @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
-  targetType     ReportTargetType @map("target_type")
-  targetId       String           @map("target_id")
+  id             String            @id @default(uuid())
+  reporterId     String            @map("reporter_id")
+  reporter       User              @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetType     ReportTargetType  @map("target_type")
+  targetId       String            @map("target_id")
   reason         ReportReason
-  description    String           @default("")
-  status         ReportStatus     @default(PENDING)
-  resolutionNote String?          @map("resolution_note")
-  handledById    String?          @map("handled_by_id")
-  handledAt      DateTime?        @map("handled_at")
-  createdAt      DateTime         @default(now()) @map("created_at")
-  updatedAt      DateTime         @updatedAt @map("updated_at")
+  description    String            @default("")
+  status         ReportStatus      @default(PENDING)
+  action         ModerationAction?
+  resolutionNote String?           @map("resolution_note")
+  handledById    String?           @map("handled_by_id")
+  handledBy      User?             @relation("ReportHandler", fields: [handledById], references: [id], onDelete: SetNull)
+  handledAt      DateTime?         @map("handled_at")
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
 
   @@index([status, createdAt])
   @@index([targetType, targetId])
@@ -596,11 +615,14 @@ model Comment {
   content   String
   editedAt  DateTime? @map("edited_at")
   deletedAt DateTime? @map("deleted_at")
+  /// Tác giả bài ghim lên đầu (tối đa 3 bình luận gốc mỗi bài). null = không ghim.
+  pinnedAt  DateTime? @map("pinned_at")
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
 
   @@index([postId, parentId, createdAt])
   @@index([parentId])
+  @@index([postId, pinnedAt])
   @@map("comments")
 }
 
@@ -644,29 +666,32 @@ model ProjectSeeking {
 
 /// Tin nhắn trong kênh của Space hoặc community (F09).
 model Message {
-  id          String    @id @default(uuid())
+  id        String    @id @default(uuid())
   /// Thứ tự server lưu (BR-F09-11); dùng cho before / after, không lộ ra API.
-  seq         Int       @unique @default(autoincrement())
-  channelId   String    @map("channel_id")
-  channel     Channel   @relation(fields: [channelId], references: [id], onDelete: Cascade)
-  authorId    String    @map("author_id")
-  author      User      @relation("MessageAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  seq       Int       @unique @default(autoincrement())
+  channelId String    @map("channel_id")
+  channel   Channel   @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  authorId  String    @map("author_id")
+  author    User      @relation("MessageAuthor", fields: [authorId], references: [id], onDelete: Cascade)
   /// Do FE tạo; gửi lại cùng giá trị không tạo tin mới (BR-F09-10).
-  clientId    String    @map("client_id")
-  content     String    @default("")
-  replyToId   String?   @map("reply_to_id")
-  replyTo     Message?  @relation("MessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
-  replies     Message[] @relation("MessageReply")
-  editedAt    DateTime? @map("edited_at")
+  clientId  String    @map("client_id")
+  content   String    @default("")
+  replyToId String?   @map("reply_to_id")
+  replyTo   Message?  @relation("MessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies   Message[] @relation("MessageReply")
+  editedAt  DateTime? @map("edited_at")
   /// Xóa mềm (BR-F09-04).
-  deletedAt   DateTime? @map("deleted_at")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  /// Owner / Moderator ghim lên đầu kênh (tối đa 3 tin mỗi kênh). null = không ghim.
+  pinnedAt  DateTime? @map("pinned_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
 
   attachments Upload[]
 
   @@unique([authorId, clientId])
   @@index([channelId, seq])
+  @@index([channelId, pinnedAt])
   @@map("messages")
 }
 
@@ -676,6 +701,7 @@ model Notification {
   userId    String    @map("user_id")
   user      User      @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
   /// JOIN_REQUEST_CREATED | JOIN_REQUEST_ACCEPTED | JOIN_REQUEST_REJECTED | INVITATION_CREATED | INVITATION_ACCEPTED
+  /// | FRIEND_REQUEST_CREATED | FRIEND_REQUEST_ACCEPTED (data rỗng, chỉ có actor)
   type      String
   actorId   String?   @map("actor_id")
   actor     User?     @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
@@ -686,4 +712,49 @@ model Notification {
 
   @@index([userId, createdAt])
   @@map("notifications")
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+}
+
+/// Kết bạn. Mỗi cặp người dùng tối đa một bản ghi: pairKey = "<id nhỏ>:<id lớn>".
+/// Từ chối / hủy / hủy kết bạn = xóa bản ghi, để hai người gửi lại được.
+model Friendship {
+  id          String           @id @default(uuid())
+  pairKey     String           @unique @map("pair_key")
+  requesterId String           @map("requester_id")
+  requester   User             @relation("FriendRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  addresseeId String           @map("addressee_id")
+  addressee   User             @relation("FriendAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+  status      FriendshipStatus @default(PENDING)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  acceptedAt  DateTime?        @map("accepted_at")
+
+  @@index([addresseeId, status])
+  @@index([requesterId, status])
+  @@map("friendships")
+}
+
+/// Nhắn tin riêng giữa hai người bạn. Tin nhắn nằm trong một Channel riêng nên dùng lại toàn bộ Chat API (F09).
+/// userA là id nhỏ hơn trong cặp (cùng quy ước với pairKey).
+model DirectConversation {
+  id            String    @id @default(uuid())
+  pairKey       String    @unique @map("pair_key")
+  userAId       String    @map("user_a_id")
+  userA         User      @relation("DirectUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userBId       String    @map("user_b_id")
+  userB         User      @relation("DirectUserB", fields: [userBId], references: [id], onDelete: Cascade)
+  channelId     String    @unique @map("channel_id")
+  channel       Channel   @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  lastMessageAt DateTime? @map("last_message_at")
+  /// Lần cuối mỗi bên mở cuộc trò chuyện, để tính "có tin chưa đọc".
+  readAtA       DateTime? @map("read_at_a")
+  readAtB       DateTime? @map("read_at_b")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@index([userAId, lastMessageAt])
+  @@index([userBId, lastMessageAt])
+  @@map("direct_conversations")
 }

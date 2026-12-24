@@ -1,0 +1,95 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.types {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--ui-text);
+}
+
+.type {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-bg-lowest);
+  cursor: pointer;
+}
+
+.type:hover {
+  border-color: var(--ui-accent);
+}
+
+.typeActive {
+  border-color: var(--ui-accent);
+  background: var(--color-primary-dim);
+}
+
+.type:has(.radio:focus-visible) {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
+/* Ô chọn thật vẫn nằm đó cho bàn phím / trình đọc màn hình, chỉ ẩn về mặt hiển thị */
+.radio {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.typeName {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--ui-text);
+}
+
+.typeHint {
+  font-size: var(--font-size-xs);
+  line-height: 16px;
+  color: var(--ui-text-2);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.row > :only-child {
+  grid-column: 1 / -1;
+}
+
+.error {
+  font-size: var(--font-size-sm);
+  color: var(--ui-red-text);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .types,
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

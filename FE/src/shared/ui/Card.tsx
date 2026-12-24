@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import styles from './Card.module.css';
+import { cn } from '@/shared/lib/utils';
 
 interface CardProps {
   title: string;
@@ -11,16 +11,22 @@ interface CardProps {
   className?: string;
 }
 
-/** Thẻ nội dung có tiêu đề (header → content), dùng cho các khối trong trang. */
+/** Thẻ nội dung có tiêu đề (header → content), dùng cho các khối trong trang. Kiểu theo Card của shadcn/ui. */
 export function Card({ title, icon, aside, children, className }: CardProps) {
   return (
-    <section className={[styles.card, className].filter(Boolean).join(' ')}>
-      <header className={styles.header}>
-        <h2 className={styles.title}>
-          {icon && <span className={styles.icon}>{icon}</span>}
+    <section
+      data-slot="card"
+      className={cn(
+        'tw:grid tw:min-w-0 tw:content-start tw:gap-4 tw:rounded-lg tw:border tw:border-border tw:bg-card tw:p-5 tw:text-card-foreground',
+        className,
+      )}
+    >
+      <header className="tw:flex tw:items-center tw:justify-between tw:gap-3">
+        <h2 className="tw:flex tw:items-center tw:gap-2 tw:text-base tw:leading-6 tw:font-semibold">
+          {icon && <span className="tw:flex tw:text-primary">{icon}</span>}
           {title}
         </h2>
-        {aside && <div className={styles.aside}>{aside}</div>}
+        {aside && <div className="tw:font-mono tw:text-xs tw:text-muted-foreground">{aside}</div>}
       </header>
       {children}
     </section>

@@ -22,6 +22,15 @@ export const MessageController = {
     const { content } = updateMessageSchema.parse(req.body ?? {});
     res.status(200).json(await MessageService.update(getParamId(req.params.messageId), requireUser(req), content));
   }),
+  listPins: handle(async (req, res) => {
+    res.status(200).json(await MessageService.listPins(getParamId(req.params.channelId), requireUser(req)));
+  }),
+  pin: handle(async (req, res) => {
+    res.status(200).json(await MessageService.setPinned(getParamId(req.params.messageId), requireUser(req), true));
+  }),
+  unpin: handle(async (req, res) => {
+    res.status(200).json(await MessageService.setPinned(getParamId(req.params.messageId), requireUser(req), false));
+  }),
   remove: handle(async (req, res) => {
     await MessageService.remove(getParamId(req.params.messageId), requireUser(req));
     res.status(204).end();

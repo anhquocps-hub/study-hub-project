@@ -72,7 +72,7 @@
 }
 
 .error {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 16px;
   color: var(--color-danger-text);
 }

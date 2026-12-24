@@ -4,12 +4,13 @@ import { getErrorMessage } from '../../../services/http-client';
 import { useAsyncData } from '../../../shared/hooks/use-async-data';
 import { notifyRoomsChanged } from '../../../shared/lib/rooms-events';
 import { Avatar, Button, ConfirmDialog, ErrorState, Modal, Skeleton } from '../../../shared/ui';
+import { ReportDialog } from '../../reports';
 import { spaceApi } from '../api';
 import { ROLE_LABELS, type ChatRoom } from '../model/chat-schemas';
 import { canManage, channelNameSchema, type SpaceChannel, type SpaceMember } from '../model/space-schemas';
 import styles from './SpaceSettings.module.css';
 
-type Panel = 'members' | 'channels' | 'leave' | 'close' | null;
+type Panel = 'members' | 'channels' | 'leave' | 'close' | 'report' | null;
 
 interface SpaceSettingsProps {
   room: ChatRoom;
@@ -54,6 +55,11 @@ export function SpaceSettings({ room, onChanged }: SpaceSettingsProps) {
           </button>
         )}
         {role !== 'OWNER' && (
+          <button type="button" role="menuitem" onClick={() => setPanel('report')}>
+            Báo cáo nhóm
+          </button>
+        )}
+        {role !== 'OWNER' && (
           <button type="button" role="menuitem" className={styles.danger} onClick={() => setPanel('leave')}>
             Rời nhóm
           </button>
@@ -61,6 +67,7 @@ export function SpaceSettings({ room, onChanged }: SpaceSettingsProps) {
       </div>
 
       {panel === 'members' && <MembersModal room={room} onClose={() => setPanel(null)} />}
+      {panel === 'report' && <ReportDialog target={{ type: 'SPACE', id: room.id, name: room.name }} onClose={() => setPanel(null)} />}
       {panel === 'channels' && (
         <ChannelsModal
           room={room}

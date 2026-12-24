@@ -35,6 +35,10 @@ tags:
     description: Thông báo (bản tối thiểu, sự kiện F07; socket `NOTIFICATION_CREATED`) — specs/F11-notifications/spec.md
   - name: F09
     description: Realtime chat (REST; sự kiện socket mô tả trong spec mục 8.2) — specs/F09-realtime-chat/spec.md
+  - name: SOCIAL
+    description: Kết bạn và nhắn tin riêng 1-1 (chỉ giữa bạn bè). Tin nhắn đọc / gửi qua Chat API F09 bằng `channelId` của cuộc trò chuyện. Socket `user:<id>` nhận `FRIENDSHIP_CHANGED { userId }` và `DIRECT_UPDATED { conversationId }`.
+  - name: F12
+    description: Báo cáo vi phạm và khu quản trị (thống kê, báo cáo, kiểm duyệt bài, cộng đồng). `/admin/*` chỉ cho ADMIN — specs/F12-report-admin/spec.md
 
 paths:
   /subjects:
@@ -103,6 +107,58 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+
+  /users:
+    get:
+      tags: [F12]
+      operationId: listUsers
+      summary: Danh sách người dùng cho admin (trang Quản lý người dùng)
+      description: Phân trang theo số trang (có từ trước F12). BR-F12-16 mở các khóa đã hết hạn trước khi trả.
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: search, in: query, description: 'Tìm trong họ tên, email, MSSV', schema: { type: string } }
+        - { name: role, in: query, schema: { type: string, enum: [USER, ADMIN] } }
+        - { name: status, in: query, schema: { type: string, enum: [ACTIVE, BANNED] } }
+        - { name: universityId, in: query, description: BR-F12-17, schema: { type: string } }
+      responses:
+        '200':
+          description: Một trang người dùng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /users/{userId}/status:
+    patch:
+      tags: [F12]
+      operationId: updateUserStatus
+      summary: Khóa, tạm khóa hoặc mở khóa tài khoản
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserStatusRequest'
+      responses:
+        '200':
+          description: Trạng thái mới
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserStatusResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /users/search:
     get:
@@ -301,7 +357,10 @@ paths:
       tags: [F04]
       operationId: listComments
       summary: Danh sách bình luận gốc, hoặc phản hồi của một bình luận
-      description: Bình luận gốc mới nhất trước; phản hồi cũ nhất trước (BR-F04-12).
+      description: |
+        Bình luận gốc mới nhất trước; phản hồi cũ nhất trước (BR-F04-12).
+        Bình luận đã ghim không nằm trong `items`: trang đầu của bình luận gốc (không `parentId`, không `cursor`)
+        trả thêm `pinned`, xếp theo thứ tự ghim.
       parameters:
         - name: parentId
           in: query
@@ -384,6 +443,53 @@ paths:
       responses:
         '204':
           description: Đã xóa
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /comments/{commentId}/pin:
+    parameters:
+      - $ref: '#/components/parameters/CommentId'
+    put:
+      tags: [F04]
+      operationId: pinComment
+      summary: Tác giả bài ghim bình luận gốc lên đầu
+      description: |
+        Chỉ tác giả bài, chỉ bình luận gốc còn hiện. Tối đa 3 bình luận ghim mỗi bài; ghim lại bình luận
+        đang ghim không đổi gì. Xóa bình luận đang ghim thì bỏ ghim.
+      responses:
+        '200':
+          description: Đã ghim (hoặc đã ghim từ trước)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [F04]
+      operationId: unpinComment
+      summary: Tác giả bài bỏ ghim bình luận
+      responses:
+        '200':
+          description: Đã bỏ ghim
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -869,10 +975,84 @@ paths:
       tags: [F09]
       operationId: deleteMessage
       summary: Người gửi, Owner hoặc Moderator xóa tin nhắn
-      description: Xóa mềm, phát `MESSAGE_DELETED` sau khi lưu (BR-F09-04).
+      description: Xóa mềm, phát `MESSAGE_DELETED` sau khi lưu (BR-F09-04). Tin đang ghim thì bỏ ghim.
       responses:
         '204':
           description: Đã xóa
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /channels/{channelId}/pins:
+    parameters:
+      - $ref: '#/components/parameters/ChannelId'
+    get:
+      tags: [F09]
+      operationId: listPinnedMessages
+      summary: Tin đã ghim của kênh (tối đa 3), ghim trước đứng trước
+      description: Ai đọc được kênh thì đọc được danh sách ghim.
+      responses:
+        '200':
+          description: Danh sách tin ghim
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Message'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /messages/{messageId}/pin:
+    parameters:
+      - $ref: '#/components/parameters/MessageId'
+    put:
+      tags: [F09]
+      operationId: pinMessage
+      summary: Owner / Moderator ghim tin lên đầu kênh
+      description: |
+        Kênh Space hoặc cộng đồng, không có ở tin nhắn riêng. Tối đa 3 tin ghim mỗi kênh; ghim lại tin đang ghim
+        không đổi gì. Phát `MESSAGE_UPDATED` (tin có `pinnedAt`) để mọi người cập nhật thanh tin ghim.
+      responses:
+        '200':
+          description: Đã ghim (hoặc đã ghim từ trước)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [F09]
+      operationId: unpinMessage
+      summary: Owner / Moderator bỏ ghim tin
+      description: Phát `MESSAGE_UPDATED` (tin có `pinnedAt = null`).
+      responses:
+        '200':
+          description: Đã bỏ ghim
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1334,6 +1514,563 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /reports:
+    post:
+      tags: [F12]
+      operationId: createReport
+      summary: Gửi báo cáo vi phạm (BR-F12-01 đến 04)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReportRequest'
+      responses:
+        '201':
+          description: Đã gửi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /admin/stats:
+    get:
+      tags: [F12]
+      operationId: getAdminStats
+      summary: Số liệu tổng quan hệ thống
+      responses:
+        '200':
+          description: Số liệu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminStats'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /admin/reports:
+    get:
+      tags: [F12]
+      operationId: listAdminReports
+      summary: Danh sách báo cáo, mới nhất trước
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: '`OPEN` = `PENDING` + `REVIEWED`. Bỏ trống = tất cả.'
+          schema:
+            type: string
+            enum: [OPEN, PENDING, REVIEWED, RESOLVED, REJECTED]
+        - name: targetType
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ReportTargetType'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Một trang báo cáo và số đếm theo trạng thái
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReportPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /admin/reports/{reportId}/review:
+    post:
+      tags: [F12]
+      operationId: reviewReport
+      summary: Đánh dấu đã xem (PENDING → REVIEWED)
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+      responses:
+        '200':
+          description: Báo cáo sau khi đổi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReport'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /admin/reports/{reportId}/resolve:
+    post:
+      tags: [F12]
+      operationId: resolveReport
+      summary: Xử lý báo cáo kèm hành động (BR-F12-06, 07)
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveReportRequest'
+      responses:
+        '200':
+          description: Báo cáo sau khi xử lý
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /admin/reports/{reportId}/reject:
+    post:
+      tags: [F12]
+      operationId: rejectReport
+      summary: Bác bỏ báo cáo (chỉ báo cáo này)
+      parameters:
+        - $ref: '#/components/parameters/ReportId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportNoteRequest'
+      responses:
+        '200':
+          description: Báo cáo sau khi bác bỏ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /admin/posts:
+    get:
+      tags: [F12]
+      operationId: listAdminPosts
+      summary: Danh sách bài cho kiểm duyệt, kể cả bài đã gỡ
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Tìm trong tiêu đề, nội dung và tên tác giả (không phân biệt hoa thường)
+          schema: { type: string, maxLength: 100 }
+        - name: type
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PostType'
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [VISIBLE, REMOVED]
+        - name: reported
+          in: query
+          required: false
+          description: '`true` = chỉ bài đang có báo cáo mở'
+          schema: { type: boolean }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Một trang bài
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPostPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /admin/posts/{postId}/remove:
+    post:
+      tags: [F12]
+      operationId: removePost
+      summary: Gỡ bài (xóa mềm, BR-F12-10)
+      parameters:
+        - $ref: '#/components/parameters/PostId'
+      responses:
+        '200':
+          description: Bài sau khi gỡ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPost'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /admin/posts/{postId}/restore:
+    post:
+      tags: [F12]
+      operationId: restorePost
+      summary: Khôi phục bài đã gỡ
+      parameters:
+        - $ref: '#/components/parameters/PostId'
+      responses:
+        '200':
+          description: Bài sau khi khôi phục
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPost'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /admin/communities:
+    get:
+      tags: [F12]
+      operationId: listAdminCommunities
+      summary: Mọi cộng đồng theo trạng thái, mới nhất trước
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema: { type: string, maxLength: 100 }
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [UNIVERSITY, SUBJECT, INTEREST]
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/CommunityStatus'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Một trang cộng đồng và số đếm theo trạng thái
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCommunityPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /admin/communities/{communityId}/{action}:
+    post:
+      tags: [F12]
+      operationId: changeCommunityStatus
+      summary: Duyệt, từ chối, lưu trữ hoặc khôi phục cộng đồng (BR-F12-11, 12)
+      parameters:
+        - name: communityId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: action
+          in: path
+          required: true
+          description: '`approve`, `reject`: từ PENDING_APPROVAL. `archive`: từ ACTIVE. `restore`: từ ARCHIVED.'
+          schema:
+            type: string
+            enum: [approve, reject, archive, restore]
+      responses:
+        '200':
+          description: Cộng đồng sau khi đổi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCommunity'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /admin/users/{userId}/activity:
+    get:
+      tags: [F12]
+      operationId: getAdminUserActivity
+      summary: Hoạt động của một người dùng (ô chi tiết ở trang quản lý người dùng)
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Số liệu, Space đang tham gia và bài gần nhất
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserActivity'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /communities/{id}/channels:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [F08]
+      operationId: createCommunityChannel
+      summary: Chủ / điều hành viên cộng đồng tạo kênh chat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChannelNameRequest'
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceChannel'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /users/{userId}/friendship:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [SOCIAL]
+      operationId: getFriendship
+      summary: Quan hệ của tôi với người này
+      responses:
+        '200':
+          description: Trạng thái nhìn từ phía tôi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Friendship'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags: [SOCIAL]
+      operationId: unfriend
+      summary: Hủy kết bạn (cuộc trò chuyện còn, nhưng chỉ đọc)
+      responses:
+        '204':
+          description: Đã hủy
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /users/{userId}/friend-request:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    post:
+      tags: [SOCIAL]
+      operationId: sendFriendRequest
+      summary: Gửi lời mời kết bạn; nếu người kia đã mời tôi thì thành bạn bè luôn
+      responses:
+        '201':
+          description: Trạng thái mới (OUTGOING hoặc FRIENDS)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Friendship'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /friend-requests/{requestId}/accept:
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [SOCIAL]
+      operationId: acceptFriendRequest
+      summary: Người nhận chấp nhận lời mời
+      responses:
+        '200':
+          description: Đã là bạn bè
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Friendship'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /friend-requests/{requestId}:
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      tags: [SOCIAL]
+      operationId: removeFriendRequest
+      summary: Người nhận từ chối, hoặc người gửi hủy lời mời (xóa hẳn, gửi lại được)
+      responses:
+        '204':
+          description: Đã xóa
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /me/friends:
+    get:
+      tags: [SOCIAL]
+      operationId: listFriends
+      summary: Bạn bè của tôi, mới kết bạn trước
+      responses:
+        '200':
+          description: Danh sách bạn bè
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [user, since]
+                  properties:
+                    user: { $ref: '#/components/schemas/UserSummary' }
+                    since: { type: string, format: date-time }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /me/friend-requests:
+    get:
+      tags: [SOCIAL]
+      operationId: listFriendRequests
+      summary: Lời mời kết bạn đang chờ (nhận được và đã gửi)
+      responses:
+        '200':
+          description: Hai danh sách
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [incoming, outgoing]
+                properties:
+                  incoming:
+                    type: array
+                    items: { $ref: '#/components/schemas/FriendRequest' }
+                  outgoing:
+                    type: array
+                    items: { $ref: '#/components/schemas/FriendRequest' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /me/conversations:
+    get:
+      tags: [SOCIAL]
+      operationId: listConversations
+      summary: Cuộc trò chuyện 1-1 của tôi, mới nhắn gần nhất trước
+      responses:
+        '200':
+          description: Danh sách
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Conversation' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /me/conversations/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [SOCIAL]
+      operationId: getConversation
+      summary: Một cuộc trò chuyện của tôi
+      responses:
+        '200':
+          description: Cuộc trò chuyện
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /me/conversations/{id}/read:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [SOCIAL]
+      operationId: markConversationRead
+      summary: Đánh dấu đã đọc tới thời điểm hiện tại
+      responses:
+        '204':
+          description: Đã đánh dấu
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /users/{userId}/conversation:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    post:
+      tags: [SOCIAL]
+      operationId: openConversation
+      summary: Mở (hoặc tạo lần đầu) cuộc trò chuyện với một người bạn
+      responses:
+        '200':
+          description: Cuộc trò chuyện
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
 components:
   securitySchemes:
     cookieAuth:
@@ -1399,6 +2136,13 @@ components:
         format: uuid
     MessageId:
       name: messageId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ReportId:
+      name: reportId
       in: path
       required: true
       schema:
@@ -2148,7 +2892,7 @@ components:
         id: { type: string, format: uuid }
         type:
           type: string
-          enum: [JOIN_REQUEST_CREATED, JOIN_REQUEST_ACCEPTED, JOIN_REQUEST_REJECTED, INVITATION_CREATED, INVITATION_ACCEPTED]
+          enum: [JOIN_REQUEST_CREATED, JOIN_REQUEST_ACCEPTED, JOIN_REQUEST_REJECTED, INVITATION_CREATED, INVITATION_ACCEPTED, FRIEND_REQUEST_CREATED, FRIEND_REQUEST_ACCEPTED]
         actor:
           description: Người gây ra sự kiện; null nếu tài khoản đã bị xóa
           type: [object, 'null']
@@ -2211,7 +2955,7 @@ components:
 
     Comment:
       type: object
-      required: [id, postId, parentId, author, content, isDeleted, isEdited, replyCount, createdAt, updatedAt]
+      required: [id, postId, parentId, author, content, isDeleted, isEdited, pinnedAt, replyCount, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -2231,6 +2975,10 @@ components:
           type: boolean
         isEdited:
           type: boolean
+        pinnedAt:
+          type: [string, 'null']
+          format: date-time
+          description: Thời điểm tác giả bài ghim; null = không ghim
         replyCount:
           type: integer
           description: Số phản hồi chưa xóa; luôn 0 với phản hồi
@@ -2251,6 +2999,11 @@ components:
             $ref: '#/components/schemas/Comment'
         nextCursor:
           type: [string, 'null']
+        pinned:
+          type: array
+          description: Chỉ có ở trang đầu của bình luận gốc; tối đa 3, theo thứ tự ghim
+          items:
+            $ref: '#/components/schemas/Comment'
 
     RoomSummary:
       type: object
@@ -2375,6 +3128,45 @@ components:
           type: boolean
           description: Kênh general tạo cùng Space, không xóa được
 
+    Friendship:
+      type: object
+      required: [status, requestId]
+      properties:
+        status:
+          type: string
+          enum: [NONE, OUTGOING, INCOMING, FRIENDS]
+          description: OUTGOING = tôi đã mời; INCOMING = người kia mời tôi
+        requestId:
+          type: [string, 'null']
+          description: Id lời mời đang chờ (để chấp nhận / từ chối / hủy)
+    FriendRequest:
+      type: object
+      required: [id, user, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        user: { $ref: '#/components/schemas/UserSummary' }
+        createdAt: { type: string, format: date-time }
+    Conversation:
+      type: object
+      required: [id, channelId, user, lastMessage, unread, canMessage]
+      properties:
+        id: { type: string, format: uuid }
+        channelId:
+          type: string
+          format: uuid
+          description: Dùng với /channels/{channelId}/messages và socket channel:join
+        user: { $ref: '#/components/schemas/UserSummary' }
+        lastMessage:
+          type: [object, 'null']
+          required: [content, fromMe, createdAt]
+          properties:
+            content: { type: string }
+            fromMe: { type: boolean }
+            createdAt: { type: string, format: date-time }
+        unread: { type: boolean }
+        canMessage:
+          type: boolean
+          description: false khi hai người không còn là bạn bè (chỉ đọc lại tin cũ)
     ChannelNameRequest:
       type: object
       required: [name]
@@ -2469,7 +3261,7 @@ components:
 
     Message:
       type: object
-      required: [id, channelId, clientId, author, authorRole, content, attachments, replyTo, isEdited, isDeleted, createdAt, updatedAt]
+      required: [id, channelId, clientId, author, authorRole, content, attachments, replyTo, isEdited, isDeleted, pinnedAt, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -2504,6 +3296,10 @@ components:
           type: boolean
         isDeleted:
           type: boolean
+        pinnedAt:
+          type: [string, 'null']
+          format: date-time
+          description: Thời điểm Owner / Moderator ghim; null = không ghim
         createdAt:
           type: string
           format: date-time
@@ -2626,6 +3422,373 @@ components:
             $ref: '#/components/schemas/Invitation'
         nextCursor:
           type: [string, 'null']
+
+    ReportTargetType:
+      type: string
+      enum: [USER, POST, COMMENT, SPACE]
+
+    ReportReason:
+      type: string
+      enum: [SPAM, HARASSMENT, INAPPROPRIATE, SCAM, OTHER]
+
+    ReportStatus:
+      type: string
+      enum: [PENDING, REVIEWED, RESOLVED, REJECTED]
+
+    ModerationAction:
+      type: string
+      enum: [NONE, REMOVE_CONTENT, BAN_USER, CLOSE_SPACE]
+
+    CommunityStatus:
+      type: string
+      enum: [ACTIVE, PENDING_APPROVAL, REJECTED, ARCHIVED]
+
+    CreateReportRequest:
+      type: object
+      required: [targetType, targetId, reason]
+      properties:
+        targetType:
+          $ref: '#/components/schemas/ReportTargetType'
+        targetId: { type: string, format: uuid }
+        reason:
+          $ref: '#/components/schemas/ReportReason'
+        description:
+          type: string
+          maxLength: 500
+          description: Bắt buộc khi `reason = OTHER`
+
+    ReportReceipt:
+      type: object
+      required: [id, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        status:
+          $ref: '#/components/schemas/ReportStatus'
+        createdAt: { type: string, format: date-time }
+
+    ResolveReportRequest:
+      type: object
+      required: [action]
+      properties:
+        action:
+          $ref: '#/components/schemas/ModerationAction'
+        note: { type: string, maxLength: 500 }
+
+    ReportNoteRequest:
+      type: object
+      properties:
+        note: { type: string, maxLength: 500 }
+
+    ReportTarget:
+      type: object
+      description: Ảnh chụp đối tượng lúc đọc. `exists = false` khi đối tượng đã bị xóa hẳn.
+      required: [exists, removed, label, excerpt, author, link]
+      properties:
+        exists: { type: boolean }
+        removed:
+          type: boolean
+          description: Bài / bình luận đã gỡ, người dùng đã bị khóa, Space đã đóng
+        label:
+          type: string
+          description: Tiêu đề bài, tên người, tên Space; với bình luận là "Bình luận ở bài …"
+        excerpt: { type: string }
+        author:
+          description: Tác giả nội dung (với USER là chính người đó, với SPACE là chủ nhóm)
+          oneOf:
+            - $ref: '#/components/schemas/UserSummary'
+            - type: 'null'
+        link:
+          type: [string, 'null']
+          description: Đường dẫn FE để mở đối tượng, ví dụ `/posts/<id>`
+
+    AdminReport:
+      type: object
+      required: [id, targetType, targetId, reason, description, status, action, resolutionNote, reporter, handledBy, handledAt, createdAt, target, openReportsOnTarget]
+      properties:
+        id: { type: string, format: uuid }
+        targetType:
+          $ref: '#/components/schemas/ReportTargetType'
+        targetId: { type: string, format: uuid }
+        reason:
+          $ref: '#/components/schemas/ReportReason'
+        description: { type: string }
+        status:
+          $ref: '#/components/schemas/ReportStatus'
+        action:
+          oneOf:
+            - $ref: '#/components/schemas/ModerationAction'
+            - type: 'null'
+        resolutionNote: { type: [string, 'null'] }
+        reporter:
+          $ref: '#/components/schemas/UserSummary'
+        handledBy:
+          oneOf:
+            - $ref: '#/components/schemas/UserSummary'
+            - type: 'null'
+        handledAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+        target:
+          $ref: '#/components/schemas/ReportTarget'
+        openReportsOnTarget:
+          type: integer
+          description: Số báo cáo đang mở của cùng đối tượng, tính cả báo cáo này nếu nó đang mở
+        allowedActions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModerationAction'
+
+    AdminReportPage:
+      type: object
+      required: [items, nextCursor, counts]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminReport'
+        nextCursor: { type: [string, 'null'] }
+        counts:
+          type: object
+          description: Số báo cáo theo trạng thái (theo bộ lọc `targetType`, không theo `status`)
+          required: [PENDING, REVIEWED, RESOLVED, REJECTED]
+          properties:
+            PENDING: { type: integer }
+            REVIEWED: { type: integer }
+            RESOLVED: { type: integer }
+            REJECTED: { type: integer }
+
+    AdminStats:
+      type: object
+      required: [users, posts, communities, spaces, reports, postsByDay]
+      properties:
+        users:
+          type: object
+          required: [total, active7d, new7d, banned, admins, reported]
+          properties:
+            total: { type: integer }
+            active7d: { type: integer, description: BR-F12-14 }
+            new7d: { type: integer }
+            banned: { type: integer }
+            admins: { type: integer }
+            reported:
+              type: integer
+              description: Số người đang bị ít nhất 2 báo cáo mở (nhắm vào họ hoặc nội dung của họ)
+        posts:
+          type: object
+          required: [total, new7d, removed]
+          properties:
+            total: { type: integer, description: Bài chưa gỡ }
+            new7d: { type: integer }
+            removed: { type: integer }
+        communities:
+          type: object
+          required: [total, pending]
+          properties:
+            total: { type: integer, description: Cộng đồng ACTIVE }
+            pending: { type: integer }
+        spaces:
+          type: object
+          required: [total]
+          properties:
+            total: { type: integer, description: Space ACTIVE }
+        reports:
+          type: object
+          required: [pending, open]
+          properties:
+            pending: { type: integer }
+            open: { type: integer, description: PENDING + REVIEWED }
+        postsByDay:
+          type: array
+          description: 7 phần tử, ngày cũ nhất trước, theo giờ Việt Nam
+          items:
+            type: object
+            required: [date, count]
+            properties:
+              date: { type: string, format: date }
+              count: { type: integer }
+
+    AdminPost:
+      type: object
+      required: [id, type, title, content, tags, author, authorStatus, community, likeCount, commentCount, openReportCount, createdAt, removedAt]
+      properties:
+        id: { type: string, format: uuid }
+        type:
+          $ref: '#/components/schemas/PostType'
+        title: { type: [string, 'null'] }
+        content: { type: string }
+        tags:
+          type: array
+          items: { type: string }
+        author:
+          $ref: '#/components/schemas/UserSummary'
+        authorStatus:
+          type: string
+          enum: [ACTIVE, BANNED]
+        community:
+          type: [object, 'null']
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        likeCount: { type: integer }
+        commentCount: { type: integer }
+        openReportCount: { type: integer }
+        createdAt: { type: string, format: date-time }
+        removedAt: { type: [string, 'null'], format: date-time }
+
+    AdminPostPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminPost'
+        nextCursor: { type: [string, 'null'] }
+
+    AdminCommunity:
+      type: object
+      required: [id, name, description, type, visibility, status, university, subjectCode, memberCount, postCount, createdBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string }
+        type:
+          type: string
+          enum: [UNIVERSITY, SUBJECT, INTEREST]
+        visibility:
+          type: string
+          enum: [PUBLIC, SCHOOL_ONLY, PRIVATE]
+        status:
+          $ref: '#/components/schemas/CommunityStatus'
+        university:
+          type: [object, 'null']
+          required: [id, name]
+          properties:
+            id: { type: string }
+            name: { type: string }
+        subjectCode: { type: [string, 'null'] }
+        memberCount: { type: integer, description: Thành viên ACTIVE }
+        postCount: { type: integer }
+        createdBy:
+          $ref: '#/components/schemas/UserSummary'
+        createdAt: { type: string, format: date-time }
+
+    AdminCommunityPage:
+      type: object
+      required: [items, nextCursor, counts]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminCommunity'
+        nextCursor: { type: [string, 'null'] }
+        counts:
+          type: object
+          required: [ACTIVE, PENDING_APPROVAL, REJECTED, ARCHIVED]
+          properties:
+            ACTIVE: { type: integer }
+            PENDING_APPROVAL: { type: integer }
+            REJECTED: { type: integer }
+            ARCHIVED: { type: integer }
+
+    UpdateUserStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ACTIVE, BANNED] }
+        durationDays:
+          type: integer
+          minimum: 1
+          maximum: 30
+          description: Chỉ đi cùng BANNED. Bỏ trống là khóa vĩnh viễn (BR-F12-15).
+
+    UserStatusResult:
+      type: object
+      required: [id, email, fullName, role, status, bannedUntil]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        fullName: { type: string }
+        role: { type: string, enum: [USER, ADMIN] }
+        status: { type: string, enum: [ACTIVE, BANNED] }
+        bannedUntil: { type: [string, 'null'], format: date-time, description: 'null là không khóa hoặc khóa vĩnh viễn' }
+
+    AdminUserRow:
+      type: object
+      required: [id, email, fullName, studentId, role, status, bannedUntil, profileCompleted, createdAt, university]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        fullName: { type: string }
+        studentId: { type: [string, 'null'] }
+        role: { type: string, enum: [USER, ADMIN] }
+        status: { type: string, enum: [ACTIVE, BANNED] }
+        bannedUntil: { type: [string, 'null'], format: date-time }
+        profileCompleted: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        university:
+          type: [object, 'null']
+          properties:
+            id: { type: string }
+            name: { type: string }
+
+    AdminUserPage:
+      type: object
+      required: [items, pagination]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminUserRow'
+        pagination:
+          type: object
+          required: [page, limit, total, totalPages]
+          properties:
+            page: { type: integer }
+            limit: { type: integer }
+            total: { type: integer }
+            totalPages: { type: integer }
+
+    AdminUserActivity:
+      type: object
+      required: [stats, spaces, recentPosts]
+      properties:
+        stats:
+          type: object
+          required: [posts, spaces, reports]
+          properties:
+            posts: { type: integer, description: Bài chưa gỡ }
+            spaces: { type: integer, description: Space ACTIVE đang tham gia }
+            reports: { type: integer, description: Báo cáo đang mở nhắm vào người này hoặc nội dung của họ }
+        spaces:
+          type: array
+          maxItems: 5
+          items:
+            type: object
+            required: [id, name, role, memberCount, status]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              role:
+                $ref: '#/components/schemas/GroupRole'
+              memberCount: { type: integer }
+              status:
+                type: string
+                enum: [ACTIVE, CLOSED]
+        recentPosts:
+          type: array
+          maxItems: 5
+          items:
+            type: object
+            required: [id, title, excerpt, createdAt, likeCount, commentCount, removed]
+            properties:
+              id: { type: string, format: uuid }
+              title: { type: string }
+              excerpt: { type: string }
+              createdAt: { type: string, format: date-time }
+              likeCount: { type: integer }
+              commentCount: { type: integer }
+              removed: { type: boolean }
 
     MembershipResult:
       type: object

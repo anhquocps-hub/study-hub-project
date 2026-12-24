@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { PostCard, PostFormModal, usePost, useViewer } from '../features/posts';
-import { ErrorState, Skeleton } from '../shared/ui';
+import { ErrorState, Skeleton, toast } from '../shared/ui';
 import styles from './PostDetailPage.module.css';
 
 /** Chi tiết bài viết: thẻ bài + toàn bộ bình luận (mở sẵn). */
@@ -14,6 +14,7 @@ export function PostDetailPage() {
 
   const handleDelete = async () => {
     await remove();
+    toast.success('Đã xóa bài viết.');
     void navigate('/', { replace: true });
   };
 
@@ -59,7 +60,10 @@ export function PostDetailPage() {
       )}
 
       {post && isEditing && (
-        <PostFormModal post={post} author={composerAuthor} onSubmit={update} onClose={() => setIsEditing(false)} />
+        <PostFormModal post={post} author={composerAuthor} onSubmit={async (input) => {
+            await update(input);
+            toast.success('Đã lưu thay đổi.');
+          }} onClose={() => setIsEditing(false)} />
       )}
     </div>
   );

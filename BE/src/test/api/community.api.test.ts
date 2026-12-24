@@ -37,3 +37,14 @@ test('danh sách thành viên không lộ email và mật khẩu', async () => {
   assert.equal(res.text.includes('@example.com'), false);
   assert.equal(res.text.toLowerCase().includes('password'), false);
 });
+test('tạo kênh cộng đồng: chủ → 201, thành viên thường → 403, tên trùng → 409', async () => {
+  const id = await newCommunity('Channel');
+  await an.call('POST', `/communities/${id}/join`);
+  const created = await lan.call('POST', `/communities/${id}/channels`, { name: 'tai-lieu' });
+  assert.equal(created.status, 201, created.text);
+  assert.equal(created.json.name, 'tai-lieu');
+  assert.equal((await an.call('POST', `/communities/${id}/channels`, { name: 'hoi-dap' })).status, 403);
+  assert.equal((await lan.call('POST', `/communities/${id}/channels`, { name: 'tai-lieu' })).status, 409);
+  const room = await an.call('GET', `/communities/${id}/chat`);
+  assert.ok(room.json.channelGroups[0].channels.some((c: { name: string }) => c.name === 'tai-lieu'));
+});

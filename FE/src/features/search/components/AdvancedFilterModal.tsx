@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import iconApply from '../../../assets/figma/filter-apply.svg';
 import iconClose from '../../../assets/figma/filter-close.svg';
 import iconHeader from '../../../assets/figma/filter-header.svg';
@@ -7,6 +7,7 @@ import iconReset from '../../../assets/figma/filter-reset.svg';
 import iconArrows from '../../../assets/figma/filter-select-arrows.svg';
 import iconSubject from '../../../assets/figma/filter-subject.svg';
 import iconUniversity from '../../../assets/figma/filter-university.svg';
+import { DialogFrame, DialogFrameTitle } from '../../../shared/ui';
 import { useMajors, useUniversities } from '../../academic';
 import { postTypeSchema } from '../../posts/model/post-schemas';
 import {
@@ -80,18 +81,11 @@ function Field({ label, htmlFor, children }: { label: string; htmlFor: string; c
 
 /** Popup "Bộ lọc tìm kiếm chi tiết" (Figma 9:3290). Phần Dự án và Loại bài bổ sung theo PRD mục 27. */
 export function AdvancedFilterModal({ tab, value, onApply, onClose }: AdvancedFilterModalProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState<SearchFilters>(value);
   const { state: universities } = useUniversities();
   const { state: majors } = useMajors(draft.universityId ?? '');
   const allowed = new Set<FilterKey>(TAB_FILTERS[tab]);
   const show = (...keys: FilterKey[]) => keys.some((key) => allowed.has(key));
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    dialog?.showModal(); // modal thật: khóa nền, Esc để đóng, focus nằm trong popup
-    return () => dialog?.close();
-  }, []);
 
   const set = <K extends FilterKey>(key: K, next: SearchFilters[K] | undefined) =>
     setDraft((current) => {
@@ -116,19 +110,7 @@ export function AdvancedFilterModal({ tab, value, onApply, onClose }: AdvancedFi
   };
 
   return (
-    <dialog
-      ref={dialogRef}
-      className={styles.dialog}
-      aria-labelledby="filter-title"
-      aria-describedby="filter-desc"
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      onClick={(event) => {
-        if (event.target === dialogRef.current) onClose(); // bấm ra nền tối để đóng
-      }}
-    >
+    <DialogFrame className={styles.dialog} onClose={onClose} describedBy="filter-desc">
       <form
         className={styles.panel}
         onSubmit={(event) => {
@@ -142,9 +124,11 @@ export function AdvancedFilterModal({ tab, value, onApply, onClose }: AdvancedFi
               <img src={iconHeader} alt="" />
             </span>
             <div className={styles.headerText}>
-              <h2 id="filter-title" className={styles.title}>
-                Bộ lọc tìm kiếm chi tiết
-              </h2>
+              <DialogFrameTitle asChild>
+                <h2 id="filter-title" className={styles.title}>
+                  Bộ lọc tìm kiếm chi tiết
+                </h2>
+              </DialogFrameTitle>
               <p id="filter-desc" className={styles.desc}>
                 Tùy chỉnh tiêu chí tìm kiếm theo môn học, trường đại học, vai trò dự án và hình thức học tập.
               </p>
@@ -300,6 +284,6 @@ export function AdvancedFilterModal({ tab, value, onApply, onClose }: AdvancedFi
           </div>
         </footer>
       </form>
-    </dialog>
+    </DialogFrame>
   );
 }

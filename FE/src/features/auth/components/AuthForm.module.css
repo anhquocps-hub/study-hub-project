@@ -27,8 +27,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   line-height: 16px;
   color: var(--color-success);
 }
@@ -45,9 +44,9 @@
   padding: 0;
   border: 0;
   background: none;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 16px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-accent);
   cursor: pointer;
 }
@@ -56,94 +55,8 @@
   text-decoration: underline;
 }
 
-/* ——— Đăng nhập (Figma 38:1459) ——— */
-.sso {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  padding: var(--space-3) var(--space-4);
-  border: var(--border-default);
-  border-radius: var(--radius-xs);
-  background: var(--ui-card);
-  color: inherit;
-  text-align: left;
-  cursor: default;
-}
-
-.ssoIcon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--ui-accent) 10%, transparent);
-  color: var(--ui-accent);
-}
-
-.ssoText {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-}
-
-.ssoTitle {
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.ssoSub {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 15px;
-  color: var(--text-secondary);
-}
-
-.ssoBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  flex: none;
-  padding: 2px var(--space-2);
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--ui-green) 20%, transparent);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 15px;
-  color: var(--ui-green);
-}
-
-.divider {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 16px;
-  letter-spacing: 0.05em;
-  color: var(--text-muted);
-}
-
-.divider::before,
-.divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--ui-chip-high);
-}
-
-.labelHint {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 16px;
-  color: color-mix(in srgb, var(--ui-accent) 70%, transparent);
-}
-
 .forgotLink {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 16px;
   font-weight: 500;
   color: var(--ui-accent);

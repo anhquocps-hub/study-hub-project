@@ -6,6 +6,7 @@ import { ROOM_INCLUDE, toChatRoom } from '../utils/chat-room.js';
 import { decodeCursor, parseLimit, toPage } from '../utils/cursor.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { normalizeSearch, nameKey } from '../utils/slug.js';
+import { CHANNEL_FIELDS } from './channel.service.js';
 import { reindexCommunity } from './search-index.js';
 import type {
   CreateCommunityDto,
@@ -23,7 +24,7 @@ export interface Actor {
 const NOT_FOUND = 'Không tìm thấy cộng đồng.';
 
 /** Khóa chống trùng: cùng loại + cùng trường + cùng tên = cùng slug → database từ chối (409). */
-function slugFor(c: { type: string; universityId?: string | null; name: string }): string {
+export function slugFor(c: { type: string; universityId?: string | null; name: string }): string {
   return `${c.type}:${c.universityId ?? ''}:${nameKey(c.name)}`;
 }
 
@@ -174,6 +175,17 @@ export class CommunityService {
       members: community.members,
       viewerRole,
       canPost: viewerRole !== null && view.status === 'ACTIVE',
+    });
+  }
+
+  /** Chủ và điều hành viên thêm kênh chat; tên trùng trong cùng cộng đồng → 409 (unique communityId + name). */
+  static async createChannel(id: string, actor: Actor, name: string) {
+    const community = await findOpen(id);
+    if (community.status !== 'ACTIVE') throw new BadRequestError('Cộng đồng này chưa hoạt động.');
+    if (!can(await roleIn(id, actor.userId), 'channel.create')) throw new ForbiddenError('Chỉ chủ hoặc điều hành viên được tạo kênh.');
+    return prisma.channel.create({
+      data: { communityId: id, name, createdById: actor.userId },
+      select: CHANNEL_FIELDS,
     });
   }
 

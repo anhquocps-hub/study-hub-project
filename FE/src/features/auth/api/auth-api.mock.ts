@@ -65,3 +65,18 @@ export async function requestPasswordReset(email: string): Promise<void> {
   void email;
   await mockDb.delay(500);
 }
+
+/** Mock: mã OTP đúng luôn là 123456. */
+export const MOCK_RESET_OTP = '123456';
+
+export async function verifyResetOtp(email: string, otp: string): Promise<string> {
+  await mockDb.delay(400);
+  if (otp !== MOCK_RESET_OTP) throw new ApiError(400, 'Mã OTP không hợp lệ hoặc đã hết hạn.');
+  return `mock-reset-${email}`;
+}
+
+export async function resetPassword(token: string, newPassword: string): Promise<void> {
+  void token;
+  void newPassword;
+  await mockDb.delay(400);
+}

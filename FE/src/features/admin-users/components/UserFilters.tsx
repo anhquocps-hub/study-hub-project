@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { IconChevronDown, IconSearch, INERT_PROPS } from '../../../shared/ui';
+import { IconChevronDown, IconSearch } from '../../../shared/ui';
+import { useUniversities } from '../../academic';
 import type { UserListQuery, UserRole, UserStatus } from '../model/admin-user-schemas';
 import styles from './UserDirectory.module.css';
 
@@ -13,6 +14,7 @@ interface UserFiltersProps {
 
 export function UserFilters({ query, onChange }: UserFiltersProps) {
   const [search, setSearch] = useState(query.search);
+  const { state: universities } = useUniversities();
   // Giá trị gần nhất ô này đã gửi lên URL. URL đổi vì chính ô này thì không ghi đè lại ô nhập,
   // để không mất dấu cách cuối hay chữ vừa gõ thêm trong lúc URL đang cập nhật.
   const lastSentRef = useRef(query.search);
@@ -47,11 +49,23 @@ export function UserFilters({ query, onChange }: UserFiltersProps) {
       </label>
 
       <div className={styles.filterCluster}>
-        {/* BE chưa lọc được theo trường: hiển thị nhưng không hoạt động. */}
-        <button type="button" className={`${styles.select} ${styles.schoolFilter}`} aria-label="Lọc theo trường" {...INERT_PROPS}>
-          <span>Tất cả trường</span>
+        <label className={styles.selectWrap}>
+          <select
+            className={`${styles.select} ${styles.schoolFilter}`}
+            aria-label="Lọc theo trường"
+            value={query.universityId}
+            onChange={(event) => onChange({ universityId: event.target.value })}
+          >
+            <option value="">{universities.status === 'loading' ? 'Đang tải trường…' : 'Tất cả trường'}</option>
+            {universities.status === 'success' &&
+              universities.data.map((university) => (
+                <option key={university.id} value={university.id}>
+                  {university.name}
+                </option>
+              ))}
+          </select>
           <IconChevronDown size={16} />
-        </button>
+        </label>
 
         <label className={styles.selectWrap}>
           <select

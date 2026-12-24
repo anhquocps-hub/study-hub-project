@@ -38,9 +38,9 @@
 }
 
 .name {
-  font-size: 24px;
+  font-size: var(--font-size-3xl);
   line-height: 32px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
@@ -49,8 +49,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 16px;
   color: var(--text-secondary);
 }
@@ -107,7 +106,7 @@
 .notice a,
 .bio a,
 .empty a {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-accent);
 }
 
@@ -120,7 +119,7 @@
 }
 
 .bioLabel {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-accent);
 }
 
@@ -190,7 +189,7 @@
 }
 
 .linkLabel {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 16px;
   color: var(--text-secondary);
 }
@@ -242,7 +241,7 @@
 }
 
 .skillName {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
@@ -289,7 +288,7 @@
 }
 
 .projectName {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-primary);
 }
 

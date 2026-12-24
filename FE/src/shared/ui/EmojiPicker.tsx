@@ -58,7 +58,7 @@ export function EmojiPicker({ onPick, trigger, triggerClassName, label = 'Chèn 
         {trigger}
       </button>
       {open && (
-        <div id={panelId} className={styles.panel} role="group" aria-label="Chọn emoji">
+        <div id={panelId} className={styles.panel} role="group" aria-label="Chọn emoji" data-escape-captures="">
           {COMMON_EMOJIS.map((emoji) => (
             <button key={emoji} type="button" className={styles.emoji} onClick={() => onPick(emoji)} aria-label={`Chèn ${emoji}`}>
               {emoji}

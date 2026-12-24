@@ -1,4 +1,5 @@
 import type { AdminUser, ModerationKind } from '../model/admin-user-schemas';
+import { formatDateTime } from '../model/format';
 import styles from './UserDirectory.module.css';
 
 const TONE: Record<ModerationKind, string> = {
@@ -11,10 +12,25 @@ const TONE: Record<ModerationKind, string> = {
 
 /**
  * Trạng thái hiển thị của một người dùng.
- * `status` của BE luôn quyết định: BANNED → "Đã khóa" (bỏ qua nhãn kiểm duyệt), để khóa/mở khóa đổi ngay trên bảng.
+ * `status` của BE luôn quyết định: BANNED → "Đã khóa", hoặc "Tạm khóa" kèm hạn nếu có `bannedUntil` (bỏ qua nhãn kiểm duyệt),
+ * để khóa/mở khóa đổi ngay trên bảng.
  * ACTIVE → nhãn kiểm duyệt nếu có (dữ liệu mở rộng), không có thì "Đang hoạt động".
  */
-export function UserStatusBadge({ user }: { user: Pick<AdminUser, 'status' | 'moderation'> }) {
+export function UserStatusBadge({ user }: { user: Pick<AdminUser, 'status' | 'moderation' | 'bannedUntil'> }) {
+  if (user.status === 'BANNED' && user.bannedUntil) {
+    const until = formatDateTime(user.bannedUntil);
+    return (
+      <span className={styles.statusStack}>
+        <span className={`${styles.status} ${styles.toneDanger}`}>
+          <span className={styles.statusDot} aria-hidden="true" />
+          Tạm khóa
+        </span>
+        <span className={styles.statusDetail}>
+          Đến {until.date} {until.time.slice(0, 5)}
+        </span>
+      </span>
+    );
+  }
   if (user.status === 'BANNED') {
     return (
       <span className={`${styles.status} ${styles.toneDanger}`}>

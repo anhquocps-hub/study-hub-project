@@ -67,7 +67,15 @@ describe('PostDetailPage', () => {
     const { user } = renderAt(`/posts/${created.id}`);
     await screen.findByText('Bài viết của demo để thử xóa');
 
-    await user.click(screen.getByRole('button', { name: 'Xóa' }));
+    const more = screen.getByRole('button', { name: 'Tùy chọn bài viết' });
+    await user.click(more);
+    await user.click(screen.getByRole('menuitem', { name: 'Xóa bài viết' }));
+    const dialog = screen.getByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Hủy' }));
+    expect(more).toHaveFocus(); // đóng hộp thoại thì focus về lại nút ⋯
+
+    await user.click(more);
+    await user.click(screen.getByRole('menuitem', { name: 'Xóa bài viết' }));
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Xóa bài viết' }));
 
     expect(await screen.findByText('Trang bảng tin')).toBeInTheDocument();

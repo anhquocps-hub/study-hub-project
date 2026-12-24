@@ -177,7 +177,7 @@ function seedComment(
   hours: number,
 ): Comment {
   const at = hoursAgo(hours);
-  return { id, postId, parentId, author, content, isDeleted: false, isEdited: false, replyCount: 0, createdAt: at, updatedAt: at };
+  return { id, postId, parentId, author, content, isDeleted: false, isEdited: false, pinnedAt: null, replyCount: 0, createdAt: at, updatedAt: at };
 }
 
 function buildSeed(): { posts: Post[]; comments: Comment[] } {

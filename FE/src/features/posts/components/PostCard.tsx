@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import iconBookmark from '../../../assets/figma/post-bookmark.svg';
 import iconClock from '../../../assets/figma/post-clock.svg';
@@ -13,7 +13,17 @@ import iconStack from '../../../assets/figma/post-stack.svg';
 import iconSubject from '../../../assets/figma/post-subject.svg';
 import iconTimeline from '../../../assets/figma/post-timeline.svg';
 import { getErrorMessage } from '../../../services/http-client';
-import { Avatar, ConfirmDialog } from '../../../shared/ui';
+import {
+  Avatar,
+  ConfirmDialog,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  IconMoreHorizontal,
+} from '../../../shared/ui';
+import { ReportDialog } from '../../reports';
 import { shortUniversityName, type Post } from '../model/post-schemas';
 import {
   LEARNING_MODE_LABELS,
@@ -95,14 +105,14 @@ function ProjectBox({ recruitment }: { recruitment: Recruitment }) {
   const project = recruitment.project;
   if (!project) return null;
   const items = [
-    { label: 'TECH STACK', icon: iconStack, value: project.techStack.join(', ') },
-    { label: 'VỊ TRÍ CẦN TUYỂN', icon: iconRoles, value: project.roles.map((r) => `${r.role} × ${r.count}`).join(', ') },
+    { label: 'Tech stack', icon: iconStack, value: project.techStack.join(', ') },
+    { label: 'Vị trí cần tuyển', icon: iconRoles, value: project.roles.map((r) => `${r.role} × ${r.count}`).join(', ') },
     {
-      label: 'YÊU CẦU TRÌNH ĐỘ',
+      label: 'Yêu cầu trình độ',
       icon: iconLevel,
       value: project.levels.length ? project.levels.map((l) => SKILL_LEVEL_LABELS[l]).join(', ') : 'Không yêu cầu',
     },
-    { label: 'THỜI LƯỢNG', icon: iconTimeline, value: project.duration ?? '—' },
+    { label: 'Thời lượng', icon: iconTimeline, value: project.duration ?? '—' },
   ];
   return (
     <div className={styles.specBox}>
@@ -126,12 +136,12 @@ function StudyGroupBox({ recruitment }: { recruitment: Recruitment }) {
   const g = recruitment.studyGroup;
   if (!g) return null;
   const items = [
-    { label: 'MÔN HỌC & MÃ LỚP', value: g.classBased ? `${g.subjectName} • Lớp ${g.classCode}` : `${g.subjectName} • Không theo lớp` },
-    { label: 'GIẢNG VIÊN', value: g.teacher ?? '—' },
-    { label: 'NĂM HỌC / HỌC KỲ', value: `${g.academicYear} • ${SEMESTER_LABELS[g.semester]}` },
-    { label: 'LỊCH HỌC / REVIEW', value: g.schedule ?? '—', purple: true },
-    { label: 'HÌNH THỨC', value: LEARNING_MODE_LABELS[g.learningMode] },
-    { label: 'TRƯỜNG', value: g.majorName ? `${shortUniversityName(g.universityName)} • ${g.majorName}` : g.universityName },
+    { label: 'Môn học & mã lớp', value: g.classBased ? `${g.subjectName} • Lớp ${g.classCode}` : `${g.subjectName} • Không theo lớp` },
+    { label: 'Giảng viên', value: g.teacher ?? '—' },
+    { label: 'Năm học / học kỳ', value: `${g.academicYear} • ${SEMESTER_LABELS[g.semester]}` },
+    { label: 'Lịch học / review', value: g.schedule ?? '—', purple: true },
+    { label: 'Hình thức', value: LEARNING_MODE_LABELS[g.learningMode] },
+    { label: 'Trường', value: g.majorName ? `${shortUniversityName(g.universityName)} • ${g.majorName}` : g.universityName },
   ];
   return (
     <div className={`${styles.specBox} ${styles.studyBox}`}>
@@ -180,6 +190,16 @@ export function PostCard({
   const canSetStatus = isMine && recruitment !== null && onRecruitmentAction !== undefined;
   // BR-F05-05: chỉ mở lại được khi nhóm còn chỗ.
   const canReopen = recruitment?.status === 'CLOSED' && recruitment.acceptedCount < recruitment.maxMembers;
+  const canReport = currentUser !== null && currentUser !== undefined && !isMine;
+  const hasMenu = canManage || canSetStatus || canReport;
+  const [isReportOpen, setIsReportOpen] = useState(false);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
+  // Hộp thoại mở từ menu chỉ được bật sau khi menu đóng và focus đã về nút ⋯,
+  // để ConfirmDialog/ReportDialog ghi nhận đúng nút mở và trả focus về đó khi đóng.
+  const afterMenuClose = useRef<(() => void) | null>(null);
+  const openAfterMenu = (action: () => void) => () => {
+    afterMenuClose.current = action;
+  };
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -227,8 +247,9 @@ export function PostCard({
                   </span>
                 </>
               )}
-              <span className={styles.dot}>•</span>
+              {/* Dấu • đi cùng thời gian để khi xuống dòng không bị bỏ lơ lửng cuối dòng trên. */}
               <span className={styles.meta}>
+                <span className={`${styles.dot} ${styles.metaDot}`}>•</span>
                 {author.cohort && `${author.cohort} • `}
                 <Link to={`/posts/${post.id}`} className={styles.timeLink} title={formatFullDate(post.createdAt)}>
                   <time dateTime={post.createdAt}>{timeAgo(post.createdAt)}</time>
@@ -249,34 +270,47 @@ export function PostCard({
             )}
           </div>
         </div>
-        {(canManage || canSetStatus) && (
-          <div className={styles.ownerActions}>
-            {canSetStatus && recruitment.status !== 'CLOSED' && (
-              <button type="button" className={styles.textBtn} onClick={() => setConfirmState({ kind: 'close', busy: false, error: null })} disabled={busy}>
-                Ngừng tuyển
+        {hasMenu && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button ref={menuTrigger} type="button" className={styles.moreBtn} aria-label="Tùy chọn bài viết" disabled={busy}>
+                <IconMoreHorizontal size={20} />
               </button>
-            )}
-            {canSetStatus && canReopen && (
-              <button type="button" className={styles.textBtn} onClick={() => run(() => onRecruitmentAction(post, 'reopen'))} disabled={busy}>
-                Mở lại tuyển
-              </button>
-            )}
-            {canManage && (
-              <>
-                <button type="button" className={styles.textBtn} onClick={() => onEdit?.(post)} disabled={busy}>
-                  Sửa
-                </button>
-                <button
-                  type="button"
-                  className={`${styles.textBtn} ${styles.danger}`}
-                  onClick={() => setConfirmState({ kind: 'delete', busy: false, error: null })}
-                  disabled={busy}
-                >
-                  Xóa
-                </button>
-              </>
-            )}
-          </div>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              onCloseAutoFocus={(event) => {
+                const action = afterMenuClose.current;
+                if (!action) return;
+                afterMenuClose.current = null;
+                event.preventDefault();
+                menuTrigger.current?.focus();
+                action();
+              }}
+            >
+              {canSetStatus && recruitment.status !== 'CLOSED' && (
+                <DropdownMenuItem onSelect={openAfterMenu(() => setConfirmState({ kind: 'close', busy: false, error: null }))}>
+                  Ngừng tuyển
+                </DropdownMenuItem>
+              )}
+              {canSetStatus && canReopen && (
+                <DropdownMenuItem onSelect={() => void run(() => onRecruitmentAction(post, 'reopen'))}>Mở lại tuyển</DropdownMenuItem>
+              )}
+              {canManage && (
+                <>
+                  <DropdownMenuItem onSelect={openAfterMenu(() => onEdit?.(post))}>Sửa bài viết</DropdownMenuItem>
+                  {canSetStatus && <DropdownMenuSeparator />}
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={openAfterMenu(() => setConfirmState({ kind: 'delete', busy: false, error: null }))}
+                  >
+                    Xóa bài viết
+                  </DropdownMenuItem>
+                </>
+              )}
+              {canReport && <DropdownMenuItem onSelect={openAfterMenu(() => setIsReportOpen(true))}>Báo cáo bài viết</DropdownMenuItem>}
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
       </header>
 
@@ -378,9 +412,14 @@ export function PostCard({
           <CommentSection
             postId={post.id}
             currentUser={currentUser}
+            postAuthorId={post.author.id}
             onCountChange={(delta) => onCommentCountChange(post, delta)}
           />
         </div>
+      )}
+
+      {isReportOpen && (
+        <ReportDialog target={{ type: 'POST', id: post.id, name: `của ${author.fullName}` }} onClose={() => setIsReportOpen(false)} />
       )}
 
       {confirmState && (

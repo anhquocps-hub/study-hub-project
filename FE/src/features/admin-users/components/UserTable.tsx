@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Avatar } from '../../../shared/ui';
+import { Avatar, useStackedTable } from '../../../shared/ui';
 import type { AdminUser } from '../model/admin-user-schemas';
 import { EMPTY_CELL, formatDateTime } from '../model/format';
 import { UserStatusBadge } from './UserStatusBadge';
@@ -109,21 +109,22 @@ interface UserTableProps {
 
 /** Bảng người dùng (Figma "Main User Table"). Trường mở rộng null hiện "—". */
 export function UserTable({ users, selectedIds, onToggle, onToggleAll, onOpen, renderActions }: UserTableProps) {
+  const tableRef = useStackedTable();
   const allSelected = users.length > 0 && users.every((user) => selectedIds.has(user.id));
   return (
-    <table className={styles.table} aria-label="Danh sách người dùng">
+    <table ref={tableRef} className={styles.table} aria-label="Danh sách người dùng">
       <thead>
         <tr>
-          <th className={styles.checkCell}>
+          <th className={styles.checkCell} data-label="">
             <input type="checkbox" aria-label="Chọn tất cả trên trang" checked={allSelected} onChange={onToggleAll} />
           </th>
-          <th>SINH VIÊN / TÀI KHOẢN</th>
-          <th>TRƯỜNG &amp; KHOA NGÀNH</th>
-          <th>KỸ NĂNG / VAI TRÒ</th>
-          <th>NGÀY TẠO</th>
-          <th>ĐỘ TIN CẬY (TRUST)</th>
-          <th>TRẠNG THÁI</th>
-          <th>THAO TÁC</th>
+          <th>Sinh viên / tài khoản</th>
+          <th>Trường &amp; khoa ngành</th>
+          <th>Kỹ năng / vai trò</th>
+          <th>Ngày tạo</th>
+          <th>Độ tin cậy</th>
+          <th>Trạng thái</th>
+          <th data-label="">Thao tác</th>
         </tr>
       </thead>
       <tbody>

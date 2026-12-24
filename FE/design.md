@@ -1,8 +1,8 @@
 # UniSpace — Quy chuẩn thiết kế và cấu trúc Frontend
 
-> Phiên bản: 1.0  
+> Phiên bản: 1.6  
 > Phạm vi: thư mục `FE/`  
-> Công nghệ hiện tại: React 19, TypeScript, Vite  
+> Công nghệ hiện tại: React 19, TypeScript, Vite, CSS Modules, shadcn/ui (Tailwind v4 tiền tố `tw:`)  
 > Trạng thái: tài liệu chuẩn áp dụng cho mọi màn hình và thay đổi Frontend mới
 
 ## 1. Mục tiêu
@@ -24,6 +24,8 @@ UniSpace kết hợp bảng tin học thuật kiểu mạng xã hội với khô
 5. **Nhất quán trước sáng tạo:** tái sử dụng token và component có sẵn trước khi tạo biến thể mới.
 6. **Trạng thái luôn minh bạch:** mọi thao tác bất đồng bộ phải thể hiện loading, thành công, lỗi và trạng thái rỗng.
 7. **Accessibility là yêu cầu bắt buộc:** giao diện phải dùng được bằng bàn phím, screen reader và trong chế độ giảm chuyển động.
+8. **Không có gì giả:** không đặt nhãn trang trí mô phỏng hệ thống (mã tài liệu, "Sync", "CORE", "Đã đối soát SSO"), không đưa ra cam kết không có cơ sở, không hiện control bấm mà không làm gì. Tính năng chưa có thì không hiện; ngoại lệ duy nhất là nút "Sắp có" trong khu admin, có `aria-disabled` và tooltip.
+9. **Một hành động chính trên mỗi màn hình:** cùng một hành động không xuất hiện hai lần trong cùng một khung nhìn; hành động phụ, ít dùng (sửa, xóa, báo cáo, đổi trạng thái) gom vào menu `⋯`.
 
 ## 3. Design tokens
 
@@ -42,20 +44,25 @@ Không hard-code màu, khoảng cách, radius hoặc shadow trong component. Tok
 
 ### 3.2. Màu thương hiệu và hành động
 
+Giá trị ghi theo dạng `tối / sáng`. Mọi cặp chữ–nền dưới đây đã tính đạt WCAG AA.
+
 | Token | Giá trị | Mục đích |
 |---|---:|---|
-| `--color-primary` | `#06b6d4` | CTA chính, link active, focus ring |
-| `--color-primary-hover` | `#0891b2` | Hover/active của CTA chính |
-| `--color-primary-dim` | `rgba(6, 182, 212, 0.12)` | Nền badge và tab active |
+| `--color-primary` | `#06b6d4` / `#0c6a84` | CTA chính, link active, focus ring — **màu nhấn duy nhất** của sản phẩm |
+| `--color-primary-hover` | `#0891b2` / `#155e75` | Hover/active của CTA chính |
+| `--color-on-primary` | `#010f1f` / `#ffffff` | Chữ trên nền primary (7.9:1 / 5.4:1) |
+| `--color-primary-dim` | `rgba(6, 182, 212, 0.12)` / `rgba(14, 116, 144, 0.12)` | Nền badge và tab active |
 | `--color-primary-glow` | `0 0 16px rgba(6, 182, 212, 0.35)` | Glow có chọn lọc |
+
+Bộ biến `--ui-*` (khung ứng dụng cũ lấy từ Figma) giữ tên cho CSS đang có, nhưng nền, chữ, viền và màu nhấn đều trỏ về `--color-*` / `--text-*`. Code mới dùng thẳng `--color-*` / `--text-*`; không thêm màu nhấn thứ hai.
 
 ### 3.3. Màu ngữ nghĩa
 
 | Token | Giá trị | Ý nghĩa |
 |---|---:|---|
-| `--color-success` | `#10b981` | Thành công, online, đang tuyển |
-| `--color-warning` | `#f59e0b` | Chờ xử lý, sắp đến hạn |
-| `--color-danger` | `#ef4444` | Lỗi, xóa, khóa, từ chối |
+| `--color-success` | `#10b981` / `#036b4e` | Thành công, online, đang tuyển |
+| `--color-warning` | `#f59e0b` / `#92400e` | Chờ xử lý, sắp đến hạn |
+| `--color-danger` | `#dc2626` | Lỗi, xóa, khóa, từ chối (nền nút: chữ trắng 4.8:1) |
 | `--color-info` | `#8b5cf6` | Thông tin chuyên ngành, tài nguyên |
 
 Không truyền đạt trạng thái chỉ bằng màu sắc. Luôn kết hợp màu với icon, nhãn hoặc thông báo văn bản.
@@ -66,7 +73,7 @@ Không truyền đạt trạng thái chỉ bằng màu sắc. Luôn kết hợp 
 |---|---:|---|
 | `--text-primary` | `#f8fafc` | Tiêu đề và nội dung chính |
 | `--text-secondary` | `#94a3b8` | Mô tả và metadata |
-| `--text-muted` | `#64748b` | Placeholder, timestamp |
+| `--text-muted` | `#8391a7` / `#5b6b80` | Placeholder, timestamp (≥ 4.6:1 đến `surface-container-high`; không đặt trên `surface-bright` ở theme tối — chỉ 3.9:1) |
 | `--text-accent` | `#38bdf8` | Mã môn học, hashtag, link nổi bật |
 
 Tỷ lệ tương phản tối thiểu theo WCAG AA: `4.5:1` cho chữ thường và `3:1` cho chữ lớn hoặc thành phần UI.
@@ -79,22 +86,30 @@ Font mặc định:
 font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 ```
 
-| Cấp độ | Cỡ chữ | Line-height | Weight | Letter-spacing |
-|---|---:|---:|---:|---:|
-| Page title | `24px` | `32px` | `700` | `-0.02em` |
-| Section heading | `18px` | `26px` | `600` | `-0.01em` |
-| Card title | `15px` | `22px` | `600` | `0` |
-| Body | `14px` | `21px` | `400` | `0` |
-| Body medium | `14px` | `21px` | `500–600` | `0` |
-| Caption | `12px` | `16px` | `500` | `0.01em` |
-| Badge | `11px` | `14px` | `600` | `0.02em` |
-| Code | `13px` | `18px` | `400–500` | `0` |
+Cỡ chữ là token trong `tokens.css`, viết `font-size: var(--font-size-md)`; không viết cỡ chữ bằng px trong component. **Nhỏ nhất 12px.**
+
+| Token | Cỡ | Dùng cho | Line-height | Weight |
+|---|---:|---|---:|---:|
+| `--font-size-4xl` | `28px` | Số liệu lớn (thống kê) | `36px` | `600` |
+| `--font-size-3xl` | `24px` | Page title (`h1`) | `32px` | `600` |
+| `--font-size-2xl` | `20px` | Tiêu đề khối lớn | `28px` | `600` |
+| `--font-size-xl` | `18px` | Section heading, tiêu đề hộp thoại | `26px` | `600` |
+| `--font-size-lg` | `16px` | Card title, ô nhập (tránh iOS tự phóng to) | `24px` | `500–600` |
+| `--font-size-md` | `14px` | Body | `21px` | `400` |
+| `--font-size-sm` | `13px` | Metadata, code | `18px` | `400` |
+| `--font-size-xs` | `12px` | Caption, badge, nhãn phụ | `16px` | `400–500` |
+
+**Độ đậm chỉ có 3 mức:** `400` nội dung và metadata, `500` nhãn, tên người, nút, badge, `600` tiêu đề và mục đang chọn. Không dùng `700`. Mỗi khối (thẻ, dòng bảng, mục danh sách) chỉ một thứ in đậm; phân cấp phần còn lại bằng cỡ chữ và màu (`--text-secondary`, `--text-muted`).
+
+**Không viết nhãn bằng chữ in hoa** (cả chuỗi lẫn `text-transform: uppercase`): viết hoa đầu câu, ví dụ "Vị trí cần tuyển", "Không gian nhóm". Chữ in hoa tiếng Việt có dấu khó đọc và làm giao diện nặng.
+
+Trong component shadcn, `tw:text-xs/sm/base/lg` đã trỏ về 4 token `xs/md/lg/xl` ở trên.
 
 Quy định:
 
 - Mỗi trang chỉ có một `h1`; không bỏ cấp heading.
 - Dùng semantic HTML (`h1`–`h6`, `p`, `label`) thay vì tạo phân cấp chỉ bằng kích thước chữ.
-- Code dùng `JetBrains Mono, Consolas, monospace`.
+- Font mono (`JetBrains Mono, Consolas, monospace`) chỉ dùng cho code, mã môn/lớp, MSSV và con số cần thẳng cột; không dùng cho nhãn chữ thường.
 - Nội dung tiếng Việt phải lưu bằng UTF-8 và hiển thị đúng dấu.
 
 ## 5. Spacing, kích thước và elevation
@@ -150,6 +165,10 @@ Breakpoint tham chiếu:
 | Desktop | `1024px` | Sidebar cố định + vùng nội dung |
 | Wide | `1280px` | Có thể mở member/resource panel |
 
+**Bảng dữ liệu:** dưới `768px` mỗi dòng thành một khối, mỗi ô có nhãn tên cột: gắn `ref={useStackedTable()}` vào `<table>` (`shared/ui`); cột thao tác đặt `data-label=""` để không có nhãn. Từ `768px` trở lên, bảng rộng hơn khung thì cuộn ngang và cột cuối (thao tác) được ghim ở mép phải (`position: sticky`). Không đặt `min-width` cố định cho bảng.
+
+Chỉ dùng 4 mốc trên trong `@media`: `max-width: 640px` (mobile), `min-width: 768px` / `max-width: 767px`, `min-width: 1024px` / `max-width: 1023px`, `max-width: 1279px`. Biến CSS không dùng được trong `@media` nên mốc được viết số trực tiếp.
+
 Component phải kiểm tra tối thiểu ở các độ rộng `360px`, `768px`, `1024px` và `1440px`. Không tạo horizontal scroll ngoài các vùng chủ đích như bảng hoặc code block.
 
 ## 7. Quy chuẩn component UI
@@ -182,14 +201,21 @@ Component phải kiểm tra tối thiểu ở các độ rộng `360px`, `768px`
 - Modal phải khóa focus, đóng được bằng `Escape` khi an toàn và trả focus về phần tử đã mở nó.
 - Hành động phá hủy cần xác nhận; nút xác nhận ghi rõ hành động, ví dụ `Xóa bài viết`.
 - Popover đóng khi click ra ngoài hoặc nhấn `Escape`.
+- Menu `⋯` (`DropdownMenu`) mở hộp thoại: bật hộp thoại trong `onCloseAutoFocus` của menu, sau khi đã đưa focus về nút `⋯`, để hộp thoại trả focus về đúng nút đó khi đóng (xem `PostCard`).
 - Toast dùng cho phản hồi ngắn; lỗi cần người dùng xử lý không được tự biến mất quá nhanh.
-- Không dùng modal lồng modal.
+- Không dùng modal lồng modal; riêng hộp xác nhận (`ConfirmDialog`) được mở chồng lên `Modal`.
+- Dùng sẵn: `Modal` (Dialog của shadcn/ui), `ConfirmDialog` (AlertDialog: focus mặc định vào "Hủy", bấm ra ngoài không đóng), `DropdownMenu`, `Tooltip`, `Sheet` (ngăn trượt cho mobile).
+- Toast: gọi `toast.success('Đã gửi báo cáo')` / `toast.error(...)` từ `shared/ui`; vùng hiện toast (`<Toaster />`) đã gắn ở `App`, góc dưới phải. Thao tác tạo/sửa/xóa thành công mà kết quả không tự hiện rõ (bài biến mất, chuyển trang) thì báo bằng toast.
+- Mọi hộp thoại dùng Radix qua `shared/ui`; không dùng `<dialog>` + `showModal()`. Hộp thoại tự vẽ header/footer theo Figma dùng `DialogFrame` (`placement="center"` hoặc `"right"` cho ngăn trượt), tiêu đề bọc `<DialogFrameTitle asChild>`.
+- Radix chỉ tự trả focus về `Dialog.Trigger`; hộp thoại mở bằng state/URL dùng `useReturnFocus()` (đã có sẵn trong `Modal`, `ConfirmDialog`, `DialogFrame`).
+- Esc trong hộp thoại: phần tử có `aria-expanded="true"` (danh sách gợi ý) hoặc `data-escape-local` (ô nháp) chỉ đóng chính nó; popup con tự xử lý Esc (EmojiPicker) gắn `data-escape-captures` khi mở.
 
 ### 7.5. Loading, empty và error state
 
 - Dùng skeleton cho danh sách/card; spinner cho hành động cục bộ ngắn.
 - Empty state phải nói rõ vì sao rỗng và cung cấp hành động tiếp theo nếu có.
-- Error state có thông báo dễ hiểu và nút thử lại khi phù hợp.
+- Error state có thông báo dễ hiểu và nút thử lại khi phù hợp: dùng `ErrorState` (có `onRetry`).
+- Trạng thái rỗng dùng `EmptyState` (tiêu đề, lời giải thích, hành động gợi ý); `Skeleton` cho khung đang tải.
 - Không hiển thị raw exception hoặc thông tin kỹ thuật nhạy cảm cho người dùng.
 
 ## 8. Các mẫu giao diện chính
@@ -200,22 +226,43 @@ Gồm logo, tìm kiếm, thông báo và menu tài khoản. Thông báo chưa đ
 
 ### 8.2. Sidebar
 
-Các nhóm chính: Bảng tin, Khám phá, Cộng đồng môn học, Không gian nhóm, Cài đặt và Trợ giúp. Trên mobile, sidebar chuyển thành drawer và có nút đóng rõ ràng.
+Nút chính "Tạo bài viết" nằm cuối sidebar (dùng được từ mọi trang). Trên bảng tin chỉ có thêm ô gợi ý đăng bài, không lặp lại nút chính.
+
+Các nhóm chính: Bảng tin, Lời mời & yêu cầu, Cộng đồng môn học, Không gian nhóm, Cài đặt và Trợ giúp. Trên mobile, sidebar chuyển thành drawer và có nút đóng rõ ràng.
+
+Trang Khám phá (`/search`, tìm bài viết, bạn học, cộng đồng, nhóm) không có mục riêng ở thanh trái: chỉ mở khi người dùng tìm kiếm, qua ô tìm trên header (màn >640px, kèm nút "Tìm kiếm" và nút icon "Bộ lọc nâng cao" có số bộ lọc đang áp dụng) hoặc icon tìm kiếm trên header (≤640px). Khi đang ở `/search`, ô header hiện từ khóa hiện tại và giữ tab + bộ lọc; màn ≤640px trang có ô nhập + nút lọc riêng vì header chỉ còn icon. Bảng tin không đặt ô lọc/bộ lọc riêng.
 
 ### 8.3. Feed post
 
 Thứ tự thông tin chuẩn:
 
-1. Tác giả, trường/xác thực, thời gian và học kỳ.
+1. Tác giả, trường/xác thực, thời gian và học kỳ; bên phải là nút `⋯` (Sửa / Xóa / Ngừng tuyển cho chủ bài, Báo cáo cho người khác).
 2. Mục tiêu hoặc tiêu đề bài đăng.
 3. Nội dung mô tả.
 4. Lưới thông tin: tech stack, vị trí, trình độ, thời lượng.
 5. Tiến độ đủ thành viên.
 6. Reaction, bình luận, chia sẻ, lưu và CTA tham gia.
 
+Ghim bình luận: tác giả bài ghim tối đa 3 bình luận gốc (không ghim phản hồi) bằng nút chữ "Ghim" / "Bỏ ghim" ở dòng meta của bình luận. Bình luận đã ghim nằm trong nhóm "Bình luận đã ghim" (icon ghim) ngay dưới ô viết bình luận, theo thứ tự ghim, tách khỏi danh sách thường bằng đường kẻ và không lặp lại bên dưới. Tác giả bài thấy thêm "2/3"; khi đủ 3 thì nút "Ghim" ẩn ở các bình luận khác và tiêu đề nhóm ghi "bỏ ghim một bình luận để ghim bình luận khác". Ghim / bỏ ghim làm bình luận đổi chỗ nên focus đi theo nút ghim của nó; kết quả báo bằng toast.
+
 ### 8.4. Space và chat
 
-Gồm channel sidebar, chat header, message stream và member/resource panel. Tin nhắn hỗ trợ Markdown, code block và attachment; nội dung do người dùng nhập phải được sanitize trước khi render HTML.
+Gồm channel sidebar, chat header, message stream và member/resource panel. Tin liên tiếp của cùng người gửi trong vòng 5 phút (không phải tin trả lời) được gộp: ẩn avatar và dòng tên, giờ gửi hiện ở lề khi rê chuột hoặc focus. Kênh cộng đồng chưa có tin: lời mời mở đầu nằm trong thẻ chào mừng, không thêm empty state thứ hai. Trên mobile, cột kênh ẩn và mở bằng nút "Kênh" (biểu tượng panel) dạng `Sheet` từ trái; ô tìm tin nhắn bật bằng nút kính lúp và hiện thành hàng riêng dưới thanh tiêu đề. Tin nhắn hỗ trợ Markdown, code block và attachment; nội dung do người dùng nhập phải được sanitize trước khi render HTML.
+
+Ô nhập tin nhắn có viền `--ui-border` để tách khỏi nền khung chat; focus thì viền đổi thành vòng accent bao cả ô chữ lẫn thanh công cụ. Trưởng nhóm / điều hành viên (Space và cộng đồng) thấy nút "+" cạnh tên nhóm kênh để tạo kênh (`CreateChannelDialog`: tên chuẩn hóa khi gõ, 2–32 ký tự a–z, 0–9, `-`); tạo xong kênh được thêm ngay vào danh sách và mở luôn. Thành viên thường không thấy nút này — không hiện nút rồi báo lỗi quyền.
+
+Ghim tin nhắn (kênh Space và cộng đồng, không có ở tin nhắn riêng): Owner / Moderator ghim tối đa 3 tin mỗi kênh bằng "Ghim" / "Bỏ ghim" trong thanh thao tác của tin. Tin đã ghim có dòng "Đã ghim" (icon ghim, màu accent). Thanh "Tin đã ghim" nằm ngay dưới thanh tiêu đề kênh, mỗi tin một dòng (tên người gửi + trích đoạn một dòng); bấm dòng để cuộn tới tin (tải thêm tin cũ nếu cần) và nháy nền 2 giây. Nút "N ghim" trên thanh tiêu đề mở / thu gọn thanh này; chỉ hiện khi có tin ghim (màn ≤640px chỉ còn icon + số). Owner / Moderator thấy thêm "2/3" và "Bỏ ghim" trên từng dòng; đủ 3 thì nút "Ghim" ẩn và thanh ghi "bỏ ghim một tin để ghim tin khác". Ghim / bỏ ghim cập nhật realtime cho mọi người trong kênh.
+
+### 8.4.1. Bạn bè và tin nhắn riêng
+
+- Kết bạn đặt ở hồ sơ người khác (`FriendActions`): một nút chính theo trạng thái — "Kết bạn" → "Đã gửi lời mời · Hủy lời mời" → "Chấp nhận kết bạn / Từ chối" → khi đã là bạn: nút chính "Nhắn tin", nút phụ "Bạn bè ▾" chứa "Hủy kết bạn" (có xác nhận).
+- Lời mời kết bạn nằm ở tab "Kết bạn" của "Lời mời & yêu cầu" (`/me/requests?tab=friends`), chia "Lời mời nhận được" / "Lời mời đã gửi". Thông báo kết bạn dẫn tới đây.
+- Chỉ nhắn tin riêng với bạn bè. Trang `/messages`: danh sách cuộc trò chuyện bên trái (tin mới nhất lên đầu, tin chưa đọc in đậm + chấm accent), khung chat 1-1 bên phải (`DirectChat`, dùng chung luồng tin nhắn / realtime với chat nhóm). Màn ≤640px chỉ hiện một bên, khung chat có nút quay lại.
+- Mục "Tin nhắn" ở thanh trái hiện số cuộc trò chuyện chưa đọc (thu gọn thì thành chấm nhỏ). Hủy kết bạn: vẫn đọc lại được tin cũ, ô nhập thay bằng dòng giải thích.
+
+### 8.4.2. Tạo cộng đồng
+
+Mở từ "Tạo cộng đồng" ở thanh trái hoặc nút chính của trang Cộng đồng. Loại cộng đồng chọn bằng thẻ có mô tả ngắn (Sở thích / Môn học / Trường); chỉ hiện ô Trường khi cần, mặc định trường của người tạo; Môn học bắt buộc mã môn. Cộng đồng trường cần Admin duyệt: tạo xong báo bằng toast, không chuyển trang. Các loại khác tạo xong mở thẳng cộng đồng mới.
 
 ### 8.5. Admin
 
@@ -227,6 +274,7 @@ Dashboard và bảng quản trị ưu tiên khả năng quét dữ liệu: filte
 - Chỉ animate `transform` và `opacity` khi có thể.
 - Tôn trọng `prefers-reduced-motion: reduce`.
 - Focus ring phải luôn nhìn thấy khi điều hướng bằng bàn phím.
+- Vùng chạm tối thiểu `44×44px` trên màn hẹp và thiết bị cảm ứng: viết trong `@media (max-width: 640px), (pointer: coarse)` để giao diện desktop không bị thưa. Nút dùng chung (`Button` cỡ md) đã tự lên 44px. Link chữ nằm trong câu được miễn.
 - Thứ tự tab phải theo thứ tự thị giác và logic.
 - Ảnh nội dung có `alt`; ảnh trang trí dùng `alt=""`.
 - Icon trang trí dùng `aria-hidden="true"`.
@@ -362,7 +410,10 @@ Quy định bổ sung:
 ## 14. CSS và tài nguyên
 
 - Global CSS chỉ chứa reset, font, token và rule cấp ứng dụng.
-- Style riêng của component dùng CSS Module hoặc giải pháp styling thống nhất do dự án chọn.
+- Style riêng của component dùng CSS Module.
+- Component nền (nút, ô nhập, hộp thoại, menu, tooltip, tabs, sheet, toast, bảng…) lấy từ **shadcn/ui** trong `shared/ui/shadcn`, thêm bằng `npx shadcn@latest add <tên>` (cấu hình ở `components.json`). Feature không import thẳng từ `shared/ui/shadcn` mà dùng component bọc trong `shared/ui` (ví dụ `Button`, `Modal`, `ConfirmDialog`).
+- Tailwind chỉ dùng trong `shared/ui`, luôn có tiền tố `tw:` (ví dụ `tw:bg-primary`). Màu shadcn trỏ về token UniSpace (`app/styles/tailwind.css`), không thêm màu mới ở đó.
+- Thứ tự ưu tiên CSS: `global.css` (layer `base`) < class `tw:` (layer `utilities`) < CSS Module. Muốn chỉnh một component shadcn từ feature thì truyền `className` của CSS Module.
 - Không dùng selector phụ thuộc sâu vào DOM của component khác.
 - Không dùng `!important` trừ trường hợp tích hợp thư viện ngoài và phải có comment giải thích.
 - Icon phải cùng một bộ, kích thước chuẩn `16`, `20`, `24px`.
@@ -384,6 +435,7 @@ Một thay đổi FE được coi là hoàn thành khi:
 - Không hard-code design token hoặc dữ liệu môi trường.
 - Nội dung tiếng Việt hiển thị đúng UTF-8.
 - Không có lỗi hoặc warning mới trong console.
+- `e2e/tests/ui-audit.spec.ts` đạt (chạy trong CI cùng E2E): tương phản AA bằng axe ở cả hai theme, không tràn ngang, không `uppercase`, không độ đậm 700, vùng chạm ≥ 44px ở 360px. Thêm trang mới quan trọng thì thêm vào danh sách trang của spec.
 
 ## 16. Quy trình thêm tính năng
 

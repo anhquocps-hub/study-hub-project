@@ -15,27 +15,45 @@
 
 .title {
   overflow-wrap: anywhere;
-  font-size: 24px;
-  font-weight: 700;
+  font-size: var(--font-size-3xl);
+  font-weight: 600;
   line-height: 32px;
   letter-spacing: -0.48px;
 }
 
 .subtitle {
   margin-top: 4px;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 20px;
   color: var(--ui-text-2);
 }
 
-.searchBar {
-  display: flex;
+/* Máy tính: chỉ hàng tab (ô tìm + bộ lọc nằm trên header). Màn hẹp: [ô tìm | Bộ lọc] rồi hàng tab bên dưới. */
+.controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'tabs tabs';
   align-items: center;
-  gap: 12px;
-  padding: 11px;
+  gap: 0 12px;
+  border-bottom: 1px solid var(--ui-border-soft);
+}
+
+.controls > .tabs {
+  grid-area: tabs;
+  border-bottom: 0;
+}
+
+.controls > .filterBtn {
+  display: none; /* máy tính dùng nút lọc cạnh ô tìm kiếm trên header */
+  grid-area: filter;
   border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-card-low);
+}
+
+.searchBar {
+  display: none;
+  grid-area: search;
+  align-items: center;
+  gap: 8px;
 }
 
 .searchInput {
@@ -58,7 +76,7 @@
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-sm);
   background: var(--ui-bg-lowest);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--ui-text);
 }
 
@@ -77,8 +95,8 @@
   padding: 8px 16px;
   border: 0;
   border-radius: var(--ui-radius-sm);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
   line-height: 16px;
   letter-spacing: 0.24px;
   cursor: pointer;
@@ -96,10 +114,8 @@
 
 .filterBtn {
   background: var(--ui-bg-lowest);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
   color: var(--ui-text-2);
 }
 
@@ -115,8 +131,8 @@
   padding: 0 5px;
   border-radius: 999px;
   background: var(--ui-accent);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
   color: var(--ui-on-accent);
 }
 
@@ -136,7 +152,7 @@
   border: 0;
   border-bottom: 2px solid transparent;
   background: none;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   color: var(--ui-text-2);
   cursor: pointer;
@@ -157,8 +173,8 @@
   padding: 0 6px;
   border-radius: 12px;
   background: var(--ui-chip);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
   line-height: 18px;
   color: var(--ui-text-2);
 }
@@ -184,7 +200,7 @@
   border: 1px solid color-mix(in srgb, var(--ui-accent) 35%, transparent);
   border-radius: 999px;
   background: var(--ui-accent-dim);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 20px;
   color: var(--ui-text);
 }
@@ -212,7 +228,7 @@
 }
 
 .ignored {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   color: var(--ui-text-3);
 }
 
@@ -220,8 +236,8 @@
   padding: 0;
   border: 0;
   background: none;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
   color: var(--ui-accent);
   cursor: pointer;
 }
@@ -254,12 +270,12 @@
 }
 
 .emptyTitle {
-  font-size: 14px;
+  font-size: var(--font-size-md);
   font-weight: 600;
 }
 
 .emptyHint {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   color: var(--ui-text-2);
 }
 
@@ -277,8 +293,8 @@
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-sm);
   background: var(--ui-card);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
   color: var(--ui-accent);
   cursor: pointer;
 }
@@ -289,7 +305,7 @@
 }
 
 .error {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--ui-red);
 }
 
@@ -319,8 +335,16 @@
     padding: 10px 8px;
   }
 
-  .searchBar {
-    gap: 8px;
+  .controls {
+    grid-template-areas:
+      'search filter'
+      'tabs tabs';
+    gap: 12px 8px;
+  }
+
+  .searchBar,
+  .controls > .filterBtn {
+    display: flex;
   }
 
   .btnText {
@@ -335,5 +359,16 @@
   .primaryBtn,
   .filterBtn {
     padding: 8px 12px;
+  }
+}
+
+/* Vùng chạm tối thiểu 44px trên màn hẹp / thiết bị cảm ứng. */
+@media (max-width: 640px), (pointer: coarse) {
+  .tab,
+  .primaryBtn,
+  .filterBtn,
+  .moreBtn {
+    min-width: 44px;
+    min-height: 44px;
   }
 }

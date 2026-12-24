@@ -1,5 +1,9 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 import { AdminLayout } from '../../components/layout/AdminLayout';
+import { AdminCommunitiesPage } from '../../pages/AdminCommunitiesPage';
+import { AdminDashboardPage } from '../../pages/AdminDashboardPage';
+import { AdminPostsPage } from '../../pages/AdminPostsPage';
+import { AdminReportsPage } from '../../pages/AdminReportsPage';
 import { AppLayout } from '../../components/layout/AppLayout';
 import { StandaloneLayout } from '../../components/layout/StandaloneLayout';
 import { GuestOnly, RequireAdmin, RequireAuth } from '../../features/auth';
@@ -10,6 +14,7 @@ import { EditProfilePage } from '../../pages/EditProfilePage';
 import { FeedPage } from '../../pages/FeedPage';
 import { ForgotPasswordPage } from '../../pages/ForgotPasswordPage';
 import { LoginPage } from '../../pages/LoginPage';
+import { MessagesPage } from '../../pages/MessagesPage';
 import { MyProfilePage } from '../../pages/MyProfilePage';
 import { MyRequestsPage } from '../../pages/MyRequestsPage';
 import { NotFoundPage } from '../../pages/NotFoundPage';
@@ -48,6 +53,8 @@ export const router = createBrowserRouter([
           { path: '/spaces/:roomId', element: <ChatRoomPage kind="SPACE" /> },
           { path: '/search', element: <SearchPage /> },
           { path: '/me/requests', element: <MyRequestsPage /> },
+          { path: '/messages', element: <MessagesPage /> },
+          { path: '/messages/:conversationId', element: <MessagesPage /> },
           { path: '/communities', element: <CommunitiesPage /> },
           { path: '/communities/:roomId', element: <CommunityPage /> },
         ],
@@ -59,7 +66,11 @@ export const router = createBrowserRouter([
           {
             element: <AdminLayout />,
             children: [
-              { path: '/admin', element: <Navigate to="/admin/users" replace /> },
+              { path: '/admin', element: <Navigate to="/admin/overview" replace /> },
+              { path: '/admin/overview', element: <AdminDashboardPage /> },
+              { path: '/admin/communities', element: <AdminCommunitiesPage /> },
+              { path: '/admin/posts', element: <AdminPostsPage /> },
+              { path: '/admin/reports', element: <AdminReportsPage /> },
               { path: '/admin/users', element: <UserManagementPage /> },
             ],
           },

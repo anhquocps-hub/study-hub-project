@@ -8,7 +8,8 @@ import { UPLOAD_DIR } from '../../services/upload.service.js';
 // Cần database đã seed (`npm run db:seed`) và server đang chạy (`npm run dev`).
 // Chạy: npx tsx --test src/test/api/*.test.ts. CI chạy bước này sau khi build (job Backend).
 export const API = process.env.API_URL ?? 'http://localhost:3000';
-export const RUN = Date.now(); // để tên và email không trùng giữa các lần chạy
+// Để tên và email không trùng giữa các lần chạy, và giữa các file chạy song song (3 số cuối lấy từ process.pid; PR #35).
+export const RUN = Date.now() * 1000 + (process.pid % 1000);
 const userIds: string[] = [];
 
 export async function send(method: string, path: string, body?: object, cookie = '') {
@@ -22,7 +23,7 @@ export async function send(method: string, path: string, body?: object, cookie =
 }
 
 /** Đăng ký một người dùng mới và trả về hàm gửi request bằng phiên đăng nhập của người đó. */
-async function signUp(name: string, universityId: string) {
+export async function signUp(name: string, universityId: string) {
   const email = `${name}-${RUN}-${userIds.length}@example.com`;
   const res = await send('POST', '/auth/register', {
     fullName: `Test ${name} ${RUN}`, email, password: 'demo1234', universityId, acceptTerms: true,
@@ -32,6 +33,7 @@ async function signUp(name: string, universityId: string) {
   const cookie = res.cookies.map((c) => c.split(';')[0]).join('; ');
   return {
     id: res.json.id as string,
+    email,
     /** Cookie phiên đăng nhập, để mở socket (F09). */
     cookie,
     call: (method: string, path: string, body?: object) => send(method, path, body, cookie),
@@ -61,6 +63,12 @@ export async function newCommunity(name: string, extra: object = {}) {
 after(async () => {
   const uploads = await prisma.upload.findMany({ where: { ownerId: { in: userIds } }, select: { storedName: true } });
   await Promise.all(uploads.map((u) => unlink(path.join(UPLOAD_DIR, u.storedName)).catch(() => undefined)));
+  // Kênh của cuộc trò chuyện 1-1 không tự xóa theo người dùng: xóa kênh trước (cuộc trò chuyện xóa theo)
+  const directs = await prisma.directConversation.findMany({
+    where: { OR: [{ userAId: { in: userIds } }, { userBId: { in: userIds } }] },
+    select: { channelId: true },
+  });
+  await prisma.channel.deleteMany({ where: { id: { in: directs.map((d) => d.channelId) } } });
   await prisma.space.deleteMany({ where: { ownerId: { in: userIds } } });
   await prisma.community.deleteMany({ where: { createdById: { in: userIds } } });
   await prisma.user.deleteMany({ where: { id: { in: userIds } } });

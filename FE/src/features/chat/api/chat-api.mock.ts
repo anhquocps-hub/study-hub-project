@@ -10,6 +10,7 @@ import { ApiError } from '../../../services/http-client';
 import { MOCK_COMMUNITIES } from '../../../test/mock-communities';
 import { mockDb } from '../../../test/mock-db';
 import {
+  MAX_PINNED_MESSAGES,
   MESSAGE_PAGE_SIZE,
   type Channel,
   type ChatEvent,
@@ -67,8 +68,6 @@ const ROOMS: RoomBase[] = [
     ],
     memberCount: 4,
     memberPreview: [LE_NAM, TUAN, MAI],
-    pinnedCount: 3,
-    pinned: null,
     highlights: [],
   },
   {
@@ -112,11 +111,6 @@ const ROOMS: RoomBase[] = [
     ],
     memberCount: 1240,
     memberPreview: [THAY_A, KHOA, LE_NAM],
-    pinnedCount: 8,
-    pinned: {
-      authorName: 'ThS. Nguyễn Văn A',
-      text: 'Hạn nộp bài tập lớn EERD (23:59 CN tuần 8) & Bộ tài liệu ôn tập Giữa kỳ 120 câu hỏi truy vấn.',
-    },
     highlights: [
       { icon: 'abet', text: 'Chuẩn đầu ra ABET' },
       { icon: 'syllabus', text: 'Đề cương 15 tuần' },
@@ -134,8 +128,6 @@ function simpleRoom(summary: RoomSummary): RoomBase {
     channelGroups: [{ id: 'g', name: 'Thông tin chung', channels: [ch(`${summary.id}-general`, 'general')] }],
     memberCount: 1,
     memberPreview: [],
-    pinnedCount: 0,
-    pinned: null,
     highlights: [],
   };
 }
@@ -158,7 +150,7 @@ function seed(id: string, channelId: string, author: Person, role: GroupRole | n
   const createdAt = today(time);
   return {
     id, channelId, clientId: null, author: { ...author, universityName: 'ĐH Sư phạm Kỹ thuật TP.HCM' }, authorRole: role,
-    content, attachments: [], replyTo: null, isEdited: false, isDeleted: false, createdAt, updatedAt: createdAt,
+    content, attachments: [], replyTo: null, isEdited: false, isDeleted: false, pinnedAt: null, createdAt, updatedAt: createdAt,
   };
 }
 
@@ -263,6 +255,7 @@ export async function sendMessage(channelId: string, input: SendMessageInput): P
       : null,
     isEdited: false,
     isDeleted: false,
+    pinnedAt: null,
     createdAt: now,
     updatedAt: now,
   };
@@ -290,8 +283,34 @@ export async function updateMessage(messageId: string, content: string): Promise
 export async function deleteMessage(messageId: string): Promise<void> {
   await mockDb.delay(150);
   const message = findOwn(messageId);
-  Object.assign(message, { content: '', attachments: [], isDeleted: true });
+  Object.assign(message, { content: '', attachments: [], isDeleted: true, pinnedAt: null });
   emit(message.channelId, { type: 'MESSAGE_DELETED', channelId: message.channelId, messageId });
+}
+
+export async function getPins(channelId: string, signal?: AbortSignal): Promise<Message[]> {
+  await mockDb.delay(150);
+  signal?.throwIfAborted();
+  requireSession();
+  return MESSAGES.filter((message) => message.channelId === channelId && message.pinnedAt && !message.isDeleted)
+    .sort((a, b) => a.pinnedAt!.localeCompare(b.pinnedAt!))
+    .map(forOthers);
+}
+
+/** Mock không biết vai trò từng người: giao diện chỉ hiện nút ghim cho Owner / Moderator. */
+export async function setMessagePinned(messageId: string, pinned: boolean): Promise<Message> {
+  await mockDb.delay(150);
+  requireSession();
+  const message = MESSAGES.find((item) => item.id === messageId && !item.isDeleted);
+  if (!message) throw new ApiError(404, 'Không tìm thấy tin nhắn.');
+  if (pinned && !message.pinnedAt) {
+    const count = MESSAGES.filter((item) => item.channelId === message.channelId && item.pinnedAt && !item.isDeleted).length;
+    if (count >= MAX_PINNED_MESSAGES)
+      throw new ApiError(409, `Mỗi kênh chỉ ghim tối đa ${MAX_PINNED_MESSAGES} tin. Bỏ ghim một tin trước.`);
+    message.pinnedAt = new Date().toISOString();
+  }
+  if (!pinned) message.pinnedAt = null;
+  emit(message.channelId, { type: 'MESSAGE_UPDATED', message: forOthers(message) });
+  return { ...message };
 }
 
 /** Giả lập một thành viên khác trả lời, để thấy luồng realtime hoạt động. */
@@ -302,7 +321,7 @@ function simulateReply(channelId: string) {
     const now = new Date().toISOString();
     const reply: Message = {
       id: crypto.randomUUID(), channelId, clientId: null, author: { ...replier, universityName: null }, authorRole: 'OWNER',
-      content: 'Đã nhận nhé 👍', attachments: [], replyTo: null, isEdited: false, isDeleted: false, createdAt: now, updatedAt: now,
+      content: 'Đã nhận nhé 👍', attachments: [], replyTo: null, isEdited: false, isDeleted: false, pinnedAt: null, createdAt: now, updatedAt: now,
     };
     MESSAGES.push(reply);
     emit(channelId, { type: 'MESSAGE_CREATED', message: reply });

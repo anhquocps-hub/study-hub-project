@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type UIEvent } from 'react';
+import { PanelLeft as IconChannels, Pin as IconPin, Plus as IconPlusLucide, Search as IconSearchLucide } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import iconCalendar from '../../../assets/figma/com-calendar.svg';
 import iconChevron from '../../../assets/figma/chat-chevron.svg';
@@ -9,29 +10,36 @@ import iconInvite from '../../../assets/figma/chat-invite.svg';
 import iconLink from '../../../assets/figma/chat-link.svg';
 import iconMembers from '../../../assets/figma/chat-members.svg';
 import iconPalette from '../../../assets/figma/chat-palette.svg';
-import iconPinSmall from '../../../assets/figma/chat-pin-small.svg';
 import iconPin from '../../../assets/figma/chat-pin.svg';
 import iconSearch from '../../../assets/figma/chat-search.svg';
 import iconServer from '../../../assets/figma/chat-server.svg';
 import iconSettings from '../../../assets/figma/chat-settings.svg';
 import iconTerminal from '../../../assets/figma/chat-terminal.svg';
 import iconAbet from '../../../assets/figma/com-abet.svg';
-import iconArrow from '../../../assets/figma/com-arrow.svg';
-import iconClose from '../../../assets/figma/com-close.svg';
 import iconDatabase from '../../../assets/figma/com-database.svg';
 import iconComMembers from '../../../assets/figma/com-members.svg';
 import iconMegaphone from '../../../assets/figma/com-megaphone.svg';
-import iconPinBanner from '../../../assets/figma/com-pin-banner.svg';
-import iconComPin from '../../../assets/figma/com-pin.svg';
 import iconRules from '../../../assets/figma/com-rules.svg';
 import iconComSettings from '../../../assets/figma/com-settings.svg';
 import iconSyllabus from '../../../assets/figma/com-syllabus.svg';
 import { useAuth } from '../../auth';
-import { Avatar, ButtonLink, ErrorState, Skeleton } from '../../../shared/ui';
+import { getErrorMessage } from '../../../services/http-client';
+import {
+  Avatar,
+  ButtonLink,
+  ErrorState,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  Skeleton,
+  toast,
+} from '../../../shared/ui';
 import { useChannelMessages, type ChatMessage } from '../hooks/useChat';
-import type { Channel, ChannelIcon, ChatRoom } from '../model/chat-schemas';
+import { MAX_PINNED_MESSAGES, type Channel, type ChannelIcon, type ChatRoom, type Message } from '../model/chat-schemas';
 import { ChatComposer } from './ChatComposer';
-import { MessageItem } from './MessageItem';
+import { CreateChannelDialog } from './CreateChannelDialog';
+import { continuesGroup, MessageItem, messageDomId, plainExcerpt } from './MessageItem';
 import styles from './ChatWorkspace.module.css';
 
 const CHANNEL_ICONS: Record<ChannelIcon, string> = {
@@ -87,9 +95,24 @@ interface SidebarProps {
   activeId: string;
   onSelect: (id: string) => void;
   settingsMenu?: ReactNode;
+  onInvite?: () => void;
+  /** Có quyền thêm kênh (trưởng nhóm / điều hành viên): hiện nút "+" cạnh tên nhóm kênh. */
+  onCreateChannel?: () => void;
+  /** Hiển thị trong ngăn trượt trên màn hẹp (thay vì cột bên trái). */
+  inSheet?: boolean;
 }
 
-function Sidebar({ room, activeId, onSelect, settingsMenu }: SidebarProps) {
+/** Cộng đồng: "mời" = gửi link; người nhận mở link sẽ xem trước và bấm tham gia. */
+async function copyRoomLink() {
+  try {
+    await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}`);
+    toast.success('Đã sao chép liên kết cộng đồng. Gửi cho bạn bè để mời tham gia.');
+  } catch {
+    toast.error('Không sao chép được liên kết. Hãy sao chép địa chỉ trên thanh trình duyệt.');
+  }
+}
+
+function Sidebar({ room, activeId, onSelect, settingsMenu, onInvite, onCreateChannel, inSheet = false }: SidebarProps) {
   const isCommunity = room.kind === 'COMMUNITY';
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLSpanElement>(null);
@@ -111,41 +134,51 @@ function Sidebar({ room, activeId, onSelect, settingsMenu }: SidebarProps) {
     };
   }, [menuOpen]);
   return (
-    <aside className={styles.sidebar} aria-label={`Kênh của ${room.name}`}>
+    <aside className={inSheet ? `${styles.sidebar} ${styles.sidebarInSheet}` : styles.sidebar} aria-label={`Kênh của ${room.name}`}>
       <div className={styles.roomHead}>
         <div className={styles.roomTitleRow}>
           <div className={styles.roomTitle}>
             <h2 className={styles.roomName}>{room.name}</h2>
             <span className={`${styles.badge} ${styles.roomBadge} ${styles[room.badge.tone]}`}>{room.badge.text}</span>
           </div>
-          <span className={styles.settingsWrap} ref={menuRef}>
-            <button
-              type="button"
-              className={styles.iconBtn}
-              aria-label="Cài đặt"
-              aria-expanded={settingsMenu ? menuOpen : undefined}
-              onClick={() => setMenuOpen((open) => !open)}
-            >
-              <img src={isCommunity ? iconComSettings : iconSettings} alt="" />
-            </button>
-            {settingsMenu && menuOpen && <div className={styles.settingsMenu}>{settingsMenu}</div>}
-          </span>
+          {settingsMenu && (
+            <span className={styles.settingsWrap} ref={menuRef}>
+              <button
+                type="button"
+                className={styles.iconBtn}
+                aria-label="Cài đặt"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((open) => !open)}
+              >
+                <img src={isCommunity ? iconComSettings : iconSettings} alt="" />
+              </button>
+              {menuOpen && <div className={styles.settingsMenu}>{settingsMenu}</div>}
+            </span>
+          )}
         </div>
         <p className={styles.roomSubtitle}>{room.subtitle}</p>
-        {isCommunity && (
-          <button type="button" className={styles.inviteWide}>
-            <img src={iconInvite} alt="" />+ Mời bạn cùng lớp
+        {isCommunity && onInvite && (
+          <button type="button" className={styles.inviteWide} onClick={onInvite}>
+            <img src={iconInvite} alt="" />
+            Mời bạn cùng lớp
           </button>
         )}
       </div>
       <nav className={styles.channelTree}>
-        {room.channelGroups.map((group) => (
+        {room.channelGroups.map((group, index) => (
           <section key={group.id} className={styles.group}>
-            <h3 className={styles.groupName}>
-              {!isCommunity && <img src={iconChevron} alt="" className={styles.chevron} />}
-              {group.name}
-              {isCommunity && <img src={iconChevron} alt="" className={styles.chevron} />}
-            </h3>
+            <div className={styles.groupHead}>
+              <h3 className={styles.groupName}>
+                {!isCommunity && <img src={iconChevron} alt="" className={styles.chevron} />}
+                {group.name}
+                {isCommunity && <img src={iconChevron} alt="" className={styles.chevron} />}
+              </h3>
+              {onCreateChannel && index === 0 && (
+                <button type="button" className={styles.groupAction} onClick={onCreateChannel} aria-label="Tạo kênh mới" title="Tạo kênh mới">
+                  <IconPlusLucide size={14} aria-hidden="true" />
+                </button>
+              )}
+            </div>
             <div className={styles.channels}>
               {group.channels.map((channel) => (
                 <ChannelLink
@@ -198,7 +231,20 @@ const NEAR_BOTTOM = 80;
 const NEAR_TOP = 60;
 
 /** Màn hình chat dùng chung cho Không gian nhóm (SPACE) và Cộng đồng môn học (COMMUNITY). */
-export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspaceProps) {
+export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: ChatWorkspaceProps) {
+  // Kênh vừa tạo được thêm ngay vào danh sách, không cần tải lại cả phòng
+  const [addedChannels, setAddedChannels] = useState<Channel[]>([]);
+  const room = useMemo(() => {
+    if (addedChannels.length === 0) return loadedRoom;
+    const [first, ...rest] = loadedRoom.channelGroups;
+    const known = new Set(first.channels.map((item) => item.id));
+    return {
+      ...loadedRoom,
+      channelGroups: [{ ...first, channels: [...first.channels, ...addedChannels.filter((item) => !known.has(item.id))] }, ...rest],
+    };
+  }, [loadedRoom, addedChannels]);
+  const [creatingChannel, setCreatingChannel] = useState(false);
+  const canCreateChannel = room.canPost && (room.viewerRole === 'OWNER' || room.viewerRole === 'MODERATOR');
   const isCommunity = room.kind === 'COMMUNITY';
   const allChannels = useMemo(() => room.channelGroups.flatMap((group) => group.channels), [room]);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -210,9 +256,14 @@ export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspacePro
   );
   const chat = useChannelMessages(channel.id, viewer);
   const [query, setQuery] = useState('');
-  const [showPinned, setShowPinned] = useState(true);
+  const [pinsOpen, setPinsOpen] = useState(true);
+  // "Xem" ở thanh tin ghim: tin cần tới (tải thêm tin cũ nếu chưa có) và tin đang nháy nền
+  const [jumpTo, setJumpTo] = useState<{ id: string; tries: number } | null>(null);
+  const [flashId, setFlashId] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [newCount, setNewCount] = useState(0);
+  const [channelsOpen, setChannelsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const streamRef = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
   const prepend = useRef<{ height: number; top: number } | null>(null);
@@ -222,6 +273,19 @@ export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspacePro
     ? chat.items.filter((message) => message.content.toLowerCase().includes(query.trim().toLowerCase()))
     : chat.items;
   const canDeleteOthers = room.viewerRole === 'OWNER' || room.viewerRole === 'MODERATOR';
+  const canPin = room.canPost && canDeleteOthers;
+  const pinFull = chat.pins.length >= MAX_PINNED_MESSAGES;
+
+  const togglePin = async (message: Message) => {
+    const pin = message.pinnedAt === null;
+    try {
+      await chat.setPinned(message.id, pin);
+      if (pin) setPinsOpen(true);
+      toast.success(pin ? 'Đã ghim tin lên đầu kênh.' : 'Đã bỏ ghim tin.');
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    }
+  };
 
   const scrollToBottom = useCallback(() => {
     const stream = streamRef.current;
@@ -253,7 +317,40 @@ export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspacePro
     atBottom.current = true;
     setNewCount(0);
     setReplyTo(null);
+    setJumpTo(null);
   }, [channel.id]);
+
+  // Tới tin ghim: có trong luồng thì cuộn tới + focus + nháy nền; chưa có thì tải thêm tin cũ (tối đa 10 trang)
+  useEffect(() => {
+    if (!jumpTo || chat.isLoadingOlder) return;
+    const target = document.getElementById(messageDomId(jumpTo.id));
+    if (target) {
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView?.({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+      target.focus({ preventScroll: true });
+      setFlashId(jumpTo.id);
+      setJumpTo(null);
+      return;
+    }
+    if (chat.hasOlder && jumpTo.tries < 10) {
+      loadOlder(); // giữ nguyên vị trí cuộn như khi người dùng tự kéo lên
+      setJumpTo({ id: jumpTo.id, tries: jumpTo.tries + 1 });
+      return;
+    }
+    toast.error('Không tìm thấy tin này trong kênh. Có thể tin đã bị xóa.');
+    setJumpTo(null);
+  }, [jumpTo, chat]);
+
+  useEffect(() => {
+    if (!flashId) return;
+    const timer = window.setTimeout(() => setFlashId(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [flashId]);
+
+  const viewPin = (messageId: string) => {
+    setQuery(''); // tin ghim có thể đang bị bộ lọc tìm kiếm ẩn
+    setJumpTo({ id: messageId, tries: 0 });
+  };
 
   const loadOlder = () => {
     const stream = streamRef.current;
@@ -273,6 +370,7 @@ export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspacePro
 
   const selectChannel = (id: string) => {
     setQuery('');
+    setChannelsOpen(false);
     setSearchParams({ channel: id }, { replace: true });
   };
 
@@ -284,11 +382,51 @@ export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspacePro
 
   return (
     <div className={`${styles.root} ${isCommunity ? styles.community : styles.space}`}>
-      <Sidebar room={room} activeId={channel.id} onSelect={selectChannel} settingsMenu={settingsMenu} />
+      <Sidebar
+        room={room}
+        activeId={channel.id}
+        onSelect={selectChannel}
+        settingsMenu={settingsMenu}
+        onInvite={isCommunity ? () => void copyRoomLink() : undefined}
+        onCreateChannel={canCreateChannel ? () => setCreatingChannel(true) : undefined}
+      />
+
+      {/* Màn hẹp: cột kênh ẩn đi, mở bằng nút "Kênh" trên thanh tiêu đề. */}
+      <Sheet open={channelsOpen} onOpenChange={setChannelsOpen}>
+        <SheetContent side="left" className={styles.channelSheet}>
+          <SheetTitle className={styles.srOnly}>Kênh của {room.name}</SheetTitle>
+          <SheetDescription className={styles.srOnly}>Chọn kênh để xem tin nhắn.</SheetDescription>
+          <Sidebar
+            room={room}
+            activeId={channel.id}
+            onSelect={selectChannel}
+            settingsMenu={settingsMenu}
+            onInvite={isCommunity ? () => void copyRoomLink() : undefined}
+            onCreateChannel={
+              canCreateChannel
+                ? () => {
+                    setChannelsOpen(false);
+                    setCreatingChannel(true);
+                  }
+                : undefined
+            }
+            inSheet
+          />
+        </SheetContent>
+      </Sheet>
 
       <section className={styles.main} aria-label={`Kênh #${channel.name}`}>
-        <header className={styles.topBar}>
+        <header className={searchOpen ? `${styles.topBar} ${styles.topBarSearching}` : styles.topBar}>
           <div className={styles.topLeft}>
+            <button
+              type="button"
+              className={`${styles.iconBtn} ${styles.mobileOnly}`}
+              aria-label="Kênh"
+              aria-expanded={channelsOpen}
+              onClick={() => setChannelsOpen(true)}
+            >
+              <IconChannels size={20} aria-hidden="true" />
+            </button>
             <h1 className={styles.channelTitle}>
               {isCommunity ? <span className={styles.titleHash}>#</span> : <img src={iconHash} alt="" />}
               {channel.name}
@@ -300,19 +438,25 @@ export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspacePro
                   Giảng viên &amp; Sinh viên
                   <span className={styles.tabCount}>{room.memberCount.toLocaleString('vi-VN')}</span>
                 </span>
-                <span className={`${styles.tab} ${styles.tabGreen}`}>
-                  <img src={iconComPin} alt="" />
-                  {room.pinnedCount} ghim
-                </span>
               </div>
             )}
           </div>
           <div className={styles.topRight}>
-            {!isCommunity && (
-              <span className={styles.pinCount}>
-                <img src={iconPinSmall} alt="" />
-                {room.pinnedCount} ghim
-              </span>
+            {chat.pins.length > 0 && (
+              <button
+                type="button"
+                className={styles.pinToggle}
+                aria-expanded={pinsOpen}
+                aria-controls="pinned-messages"
+                aria-label={`${chat.pins.length} tin đã ghim`}
+                onClick={() => setPinsOpen((open) => !open)}
+              >
+                <IconPin size={14} aria-hidden="true" />
+                <span aria-hidden="true">{chat.pins.length}</span>
+                <span className={styles.pinToggleText} aria-hidden="true">
+                  ghim
+                </span>
+              </button>
             )}
             <label className={styles.search}>
               <img src={iconSearch} alt="" className={styles.searchIcon} />
@@ -324,12 +468,25 @@ export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspacePro
                 aria-label="Tìm kiếm tin nhắn"
               />
             </label>
+            <button
+              type="button"
+              className={`${styles.iconBtn} ${styles.mobileOnly}`}
+              aria-label={searchOpen ? 'Đóng tìm kiếm tin nhắn' : 'Tìm kiếm tin nhắn'}
+              aria-pressed={searchOpen}
+              onClick={() => {
+                if (searchOpen) setQuery('');
+                setSearchOpen((open) => !open);
+              }}
+            >
+              <IconSearchLucide size={20} aria-hidden="true" />
+            </button>
             <span className={styles.people}>
               <MemberStack room={room} />
-              <button type="button" className={styles.invite}>
-                {!isCommunity && <img src={iconInvite} alt="" />}
-                {isCommunity ? 'Mời bạn' : 'Mời'}
-              </button>
+              {isCommunity && (
+                <button type="button" className={styles.invite} onClick={() => void copyRoomLink()}>
+                  Mời bạn
+                </button>
+              )}
             </span>
           </div>
         </header>
@@ -340,20 +497,47 @@ export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspacePro
           </div>
         )}
 
-        {isCommunity && room.pinned && showPinned && (
-          <div className={styles.pinned}>
-            <img src={iconPinBanner} alt="" className={styles.pinnedIcon} />
-            <p className={styles.pinnedText}>
-              <strong>Ghim từ {room.pinned.authorName}:</strong>
-              <span>{room.pinned.text}</span>
+        {!chat.revoked && chat.pins.length > 0 && pinsOpen && (
+          <section id="pinned-messages" className={styles.pinnedBar} aria-labelledby="pinned-messages-title">
+            <p id="pinned-messages-title" className={styles.pinnedTitle}>
+              Tin đã ghim
+              {canPin && (
+                <span className={styles.pinnedHint}>
+                  {chat.pins.length}/{MAX_PINNED_MESSAGES}
+                  {pinFull && ' · bỏ ghim một tin để ghim tin khác'}
+                </span>
+              )}
             </p>
-            <button type="button" className={styles.pinnedCta}>
-              Xem ngay <img src={iconArrow} alt="" />
-            </button>
-            <button type="button" className={styles.iconBtn} aria-label="Ẩn tin ghim" onClick={() => setShowPinned(false)}>
-              <img src={iconClose} alt="" />
-            </button>
-          </div>
+            <ul className={styles.pinnedList}>
+              {chat.pins.map((pin) => {
+                const excerpt = plainExcerpt(pin.content) || (pin.attachments.length ? 'Tệp đính kèm' : '');
+                return (
+                  <li key={pin.id} className={styles.pinnedItem}>
+                    <IconPin size={14} aria-hidden="true" className={styles.pinnedIcon} />
+                    <button
+                      type="button"
+                      className={styles.pinnedJump}
+                      onClick={() => viewPin(pin.id)}
+                      aria-label={`Xem tin ghim của ${pin.author.fullName}: ${excerpt}`}
+                    >
+                      <strong>{pin.author.fullName}</strong>
+                      <span>{excerpt}</span>
+                    </button>
+                    {canPin && (
+                      <button
+                        type="button"
+                        className={styles.pinnedUnpin}
+                        onClick={() => void togglePin(pin)}
+                        aria-label={`Bỏ ghim tin của ${pin.author.fullName}`}
+                      >
+                        Bỏ ghim
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         )}
 
         {chat.revoked ? (
@@ -380,6 +564,9 @@ export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspacePro
                     Chào mừng đến với <span>#{channel.name}</span>!
                   </h2>
                   <p className={styles.welcomeText}>{room.description}</p>
+                  {chat.load.status === 'ready' && chat.items.length === 0 && (
+                    <p className={styles.welcomeText}>Chưa có tin nhắn nào. Hãy mở đầu cuộc trò chuyện!</p>
+                  )}
                   {room.highlights.length > 0 && (
                     <div className={styles.highlights}>
                       {room.highlights.map((item) => (
@@ -409,10 +596,11 @@ export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspacePro
                       {chat.isLoadingOlder ? 'Đang tải tin cũ…' : 'Tải tin cũ hơn'}
                     </button>
                   )}
-                  {visible.map((message) => {
+                  {visible.map((message, index) => {
                     const isMine = message.author.id === viewer?.id;
                     return (
                       <MessageItem
+                        continued={continuesGroup(visible[index - 1], message)}
                         key={message.clientId && message.status !== 'sent' ? message.clientId : message.id}
                         message={message}
                         kind={room.kind}
@@ -424,10 +612,14 @@ export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspacePro
                         onDelete={chat.remove}
                         onRetry={chat.retrySend}
                         onDiscard={chat.discard}
+                        onTogglePin={canPin ? togglePin : undefined}
+                        pinFull={pinFull}
+                        flash={flashId === message.id}
                       />
                     );
                   })}
-                  {visible.length === 0 && (
+                  {/* Cộng đồng đã có thẻ chào mừng ở đầu kênh: không thêm dòng "chưa có tin nhắn" lặp ý. */}
+                  {visible.length === 0 && (query || !(isCommunity && !chat.hasOlder)) && (
                     <p className={styles.empty}>
                       {query ? 'Không có tin nhắn nào khớp từ khóa.' : 'Chưa có tin nhắn nào. Hãy mở đầu cuộc trò chuyện!'}
                     </p>
@@ -457,6 +649,22 @@ export function ChatWorkspace({ room, composer, settingsMenu }: ChatWorkspacePro
               readOnlyBar
             )))}
       </section>
+
+      {creatingChannel && (
+        <CreateChannelDialog
+          room={room}
+          onClose={() => setCreatingChannel(false)}
+          onCreated={(created) => {
+            setAddedChannels((list) => [
+              ...list,
+              { id: created.id, name: created.name, icon: null, emoji: null, badge: null, hasUnread: false },
+            ]);
+            setCreatingChannel(false);
+            selectChannel(created.id);
+            toast.success(`Đã tạo kênh #${created.name}.`);
+          }}
+        />
+      )}
     </div>
   );
 }

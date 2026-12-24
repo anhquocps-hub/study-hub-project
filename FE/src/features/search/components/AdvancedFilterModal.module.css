@@ -3,7 +3,6 @@
   width: min(896px, calc(100vw - 32px));
   max-width: none;
   max-height: calc(100dvh - 32px);
-  margin: auto;
   padding: 0;
   overflow: hidden;
   border: 0;
@@ -11,11 +10,6 @@
   background: var(--ui-card-low);
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
   color: var(--ui-text);
-}
-
-.dialog::backdrop {
-  background: rgba(1, 15, 31, 0.8);
-  backdrop-filter: blur(2px);
 }
 
 .panel {
@@ -64,14 +58,14 @@
 }
 
 .title {
-  font-size: 20px;
+  font-size: var(--font-size-2xl);
   font-weight: 600;
   line-height: 28px;
   letter-spacing: -0.5px;
 }
 
 .desc {
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 20px;
   color: var(--ui-text-2);
 }
@@ -109,11 +103,9 @@
 }
 
 .sectionTitle {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
-  line-height: 12px;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  line-height: 16px;
   color: var(--ui-text-3);
 }
 
@@ -137,9 +129,9 @@
 }
 
 .label {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 14px;
+  line-height: 16px;
   letter-spacing: 0.44px;
   color: var(--ui-text-2);
 }
@@ -155,7 +147,7 @@
   border: 1px solid transparent;
   border-radius: var(--ui-radius-xs);
   background: var(--ui-bg-lowest);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 16px;
   color: var(--ui-text);
 }
@@ -201,11 +193,9 @@
 
 .code {
   font-family: var(--font-mono);
-  text-transform: uppercase;
 }
 
 .code::placeholder {
-  text-transform: uppercase;
 }
 
 .leadIcon,
@@ -252,9 +242,9 @@
   border: 0;
   border-radius: var(--ui-radius-xs);
   background: none;
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 12px;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  line-height: 16px;
   letter-spacing: 0.5px;
   color: var(--ui-text-2);
   cursor: pointer;
@@ -292,8 +282,8 @@
   padding: 0;
   border: 0;
   background: none;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
   line-height: 16px;
   letter-spacing: 0.24px;
   color: var(--ui-text-2);
@@ -318,8 +308,8 @@
   padding: 8px 14px;
   border: 0;
   border-radius: var(--ui-radius-sm);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
   line-height: 16px;
   letter-spacing: 0.24px;
   cursor: pointer;
@@ -334,7 +324,7 @@
   padding: 8px 20px;
   background: var(--ui-accent);
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ui-on-accent);
 }
 

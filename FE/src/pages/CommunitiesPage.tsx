@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   CommunityCard,
+  CreateCommunityDialog,
   TYPE_LABELS,
   useCommunities,
   useMyCommunities,
   type Community,
   type CommunityType,
 } from '../features/communities';
-import { ErrorState, IconSearch, Skeleton } from '../shared/ui';
+import { Button, ErrorState, IconPlus, IconSearch, Skeleton } from '../shared/ui';
 import styles from './CommunitiesPage.module.css';
 
 const TYPES: (CommunityType | '')[] = ['', 'UNIVERSITY', 'SUBJECT', 'INTEREST'];
@@ -21,6 +22,7 @@ export function CommunitiesPage() {
   const type = TYPES.includes(typeParam as CommunityType) ? (typeParam as CommunityType) : undefined;
   const q = params.get('q') ?? '';
   const [draft, setDraft] = useState(q);
+  const [creating, setCreating] = useState(false);
   const { state, retry } = useCommunities({ scope, type, q });
   const { state: mine } = useMyCommunities();
   // Cập nhật thẻ tại chỗ sau khi tham gia/rời, không tải lại cả danh sách (tránh thẻ biến mất đột ngột)
@@ -57,7 +59,12 @@ export function CommunitiesPage() {
           <h1 className={styles.title}>Cộng đồng</h1>
           <p className={styles.subtitle}>Tham gia cộng đồng theo trường, môn học và sở thích để tìm bạn học và đồng đội.</p>
         </div>
+        <Button onClick={() => setCreating(true)}>
+          <IconPlus size={16} />
+          Tạo cộng đồng
+        </Button>
       </header>
+      {creating && <CreateCommunityDialog onClose={() => setCreating(false)} />}
 
       <div className={styles.toolbar}>
         <div className={styles.tabs} role="tablist" aria-label="Phạm vi">

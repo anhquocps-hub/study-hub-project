@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { ButtonLink } from '../shared/ui';
 import styles from './NotFoundPage.module.css';
 
 export function NotFoundPage() {
@@ -7,7 +7,7 @@ export function NotFoundPage() {
       <p className={styles.code}>404</p>
       <h1 className={styles.title}>Không tìm thấy trang</h1>
       <p className={styles.note}>Đường dẫn không tồn tại hoặc đã bị thay đổi.</p>
-      <Link to="/">Về trang chủ</Link>
+      <ButtonLink to="/">Về trang chủ</ButtonLink>
     </main>
   );
 }

@@ -21,11 +21,12 @@ function readQuery(params: URLSearchParams): UserListQuery {
     search: params.get('search') ?? '',
     role: USER_ROLES.find((value) => value === role) ?? '',
     status: USER_STATUSES.find((value) => value === status) ?? '',
+    universityId: params.get('university') ?? '',
   };
 }
 
 /**
- * Bộ lọc + phân trang của bảng người dùng, lưu trên URL (?search=&role=&status=&page=&limit=)
+ * Bộ lọc + phân trang của bảng người dùng, lưu trên URL (?search=&role=&status=&university=&page=&limit=)
  * để F5 hoặc chia sẻ link không mất. Giá trị mặc định không ghi lên URL.
  * Đổi bất kỳ thứ gì ngoài `page` thì tự về trang 1. Các tham số khác trên URL (ví dụ ?user=) được giữ nguyên.
  */
@@ -46,6 +47,7 @@ export function useUserListQuery() {
         write('search', next.search.trim(), next.search.trim() === '');
         write('role', next.role, next.role === '');
         write('status', next.status, next.status === '');
+        write('university', next.universityId, next.universityId === '');
         write('page', String(next.page), next.page === 1);
         write('limit', String(next.limit), next.limit === DEFAULT_LIMIT);
         return result;

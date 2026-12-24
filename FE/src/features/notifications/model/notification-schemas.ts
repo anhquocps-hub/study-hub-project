@@ -7,6 +7,8 @@ export const notificationTypeSchema = z.enum([
   'JOIN_REQUEST_REJECTED',
   'INVITATION_CREATED',
   'INVITATION_ACCEPTED',
+  'FRIEND_REQUEST_CREATED',
+  'FRIEND_REQUEST_ACCEPTED',
 ]);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
 
@@ -45,6 +47,10 @@ export function describe(n: Notification): { actor: string; before: string; grou
       return { actor, before: ' mời bạn vào ', group: n.groupName, after: '' };
     case 'INVITATION_ACCEPTED':
       return { actor, before: ' đã nhận lời mời vào ', group: n.groupName, after: '' };
+    case 'FRIEND_REQUEST_CREATED':
+      return { actor, before: ' đã gửi lời mời kết bạn', group: '', after: '' };
+    case 'FRIEND_REQUEST_ACCEPTED':
+      return { actor, before: ' đã chấp nhận lời mời kết bạn', group: '', after: '' };
   }
 }
 
@@ -52,5 +58,7 @@ export function describe(n: Notification): { actor: string; before: string; grou
 export function targetOf(n: Notification): string {
   if ((n.type === 'JOIN_REQUEST_ACCEPTED' || n.type === 'INVITATION_ACCEPTED') && n.spaceId) return `/spaces/${n.spaceId}`;
   if (n.type === 'JOIN_REQUEST_CREATED' && n.postId) return `/posts/${n.postId}`;
+  if (n.type === 'FRIEND_REQUEST_CREATED') return '/me/requests?tab=friends';
+  if (n.type === 'FRIEND_REQUEST_ACCEPTED' && n.actor) return `/users/${n.actor.id}`;
   return '/me/requests';
 }

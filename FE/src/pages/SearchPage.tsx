@@ -191,47 +191,50 @@ export function SearchPage() {
     <div className={styles.page}>
       <div className={styles.glow} aria-hidden="true" />
       <header>
-        <h1 className={styles.title}>{q ? <>Kết quả cho “{q}”</> : 'Tìm kiếm'}</h1>
+        <h1 className={styles.title}>{q ? <>Kết quả cho “{q}”</> : 'Khám phá'}</h1>
         <p className={styles.subtitle}>Tìm bài viết, bạn học, cộng đồng và nhóm theo trường, môn học hoặc kỹ năng.</p>
       </header>
 
-      <form className={styles.searchBar} role="search" onSubmit={submit} key={q}>
-        <label className={styles.searchInput}>
-          <img src={iconSearch} alt="" className={styles.searchIcon} />
-          <input
-            name="q"
-            type="search"
-            defaultValue={q}
-            maxLength={120}
-            placeholder="Tìm môn học, project, đồng đội, giảng viên..."
-            aria-label="Từ khóa tìm kiếm"
-          />
-        </label>
-        <button type="submit" className={styles.primaryBtn} aria-label="Tìm kiếm">
-          <img src={iconSearchBtn} alt="" />
-          <span className={styles.btnText}>Tìm kiếm</span>
-        </button>
+      <div className={styles.controls}>
+        {/* Máy tính dùng ô tìm kiếm trên header; màn hẹp header chỉ còn icon nên trang có ô nhập riêng */}
+        <form className={styles.searchBar} role="search" onSubmit={submit} key={q}>
+          <label className={styles.searchInput}>
+            <img src={iconSearch} alt="" className={styles.searchIcon} />
+            <input
+              name="q"
+              type="search"
+              defaultValue={q}
+              maxLength={120}
+              placeholder="Tìm bài viết, bạn học, cộng đồng, nhóm..."
+              aria-label="Từ khóa tìm kiếm"
+            />
+          </label>
+          <button type="submit" className={styles.primaryBtn} aria-label="Tìm kiếm">
+            <img src={iconSearchBtn} alt="" />
+            <span className={styles.btnText}>Tìm kiếm</span>
+          </button>
+        </form>
         <button type="button" className={styles.filterBtn} onClick={() => setFilterOpen(true)}>
           <img src={iconFilter} alt="" />
           <span className={styles.btnText}>Bộ lọc nâng cao</span>
           {appliedKeys.length > 0 && <span className={styles.filterCount}>{appliedKeys.length}</span>}
         </button>
-      </form>
 
-      <div className={styles.tabs} role="tablist" aria-label="Loại kết quả">
-        {TABS.map((item) => (
-          <button
-            key={item}
-            type="button"
-            role="tab"
-            aria-selected={tab === item}
-            className={tab === item ? `${styles.tab} ${styles.tabActive}` : styles.tab}
-            onClick={() => write({ tab: item })}
-          >
-            {TAB_LABELS[item]}
-            {counts && <span className={styles.count}>{counts[item]}</span>}
-          </button>
-        ))}
+        <div className={styles.tabs} role="tablist" aria-label="Loại kết quả">
+          {TABS.map((item) => (
+            <button
+              key={item}
+              type="button"
+              role="tab"
+              aria-selected={tab === item}
+              className={tab === item ? `${styles.tab} ${styles.tabActive}` : styles.tab}
+              onClick={() => write({ tab: item })}
+            >
+              {TAB_LABELS[item]}
+              {counts && <span className={styles.count}>{counts[item]}</span>}
+            </button>
+          ))}
+        </div>
       </div>
 
       {(appliedKeys.length > 0 || ignoredCount > 0) && (

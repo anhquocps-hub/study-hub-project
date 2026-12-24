@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import styles from './Field.module.css';
 import { IconEye, IconEyeOff } from './Icon';
 import { TextField, type TextFieldProps } from './TextField';
 
@@ -16,7 +15,7 @@ export function PasswordField(props: PasswordFieldProps) {
       trailing={
         <button
           type="button"
-          className={styles.iconButton}
+          className="tw:grid tw:size-9 tw:cursor-pointer tw:place-items-center tw:rounded-md tw:text-muted-foreground tw:transition-colors tw:outline-none tw:hover:bg-muted tw:hover:text-foreground tw:focus-visible:ring-[3px] tw:focus-visible:ring-ring/40"
           onClick={() => setIsVisible((visible) => !visible)}
           aria-label={isVisible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
           aria-pressed={isVisible}

@@ -23,7 +23,7 @@ specs/
 │   └── tasks.md
 ├── api/
 │   └── openapi.yaml       # hợp đồng API (OpenAPI 3.1), CI lint ở mỗi PR
-└── F05-recruitment-posts/ # một thư mục cho mỗi feature (F04–F09, F11 đã có)
+└── F05-recruitment-posts/ # một thư mục cho mỗi feature (F01–F09, F11, F12 đã có)
     ├── spec.md
     ├── plan.md            # tạo khi spec đã Approved
     └── tasks.md
@@ -76,21 +76,21 @@ Sửa spec **trước**, qua một PR riêng, rồi mới sửa code. Không s�
 
 | Mã | Feature | Ưu tiên | Trạng thái |
 |---|---|---|---|
-| F01 | Authentication | P1 | Chưa viết (code đã có, viết bù) |
-| F02 | Profile và dữ liệu học thuật | P1 | Chưa viết (code một phần, viết bù) |
-| F03 | Community | P0 | Chưa viết (PR #16 đang mở, viết bù) |
-| [F04](F04-post-feed-comment/spec.md) | Post, Feed, Comment, Like, Upload | P1 | `Review` (không còn câu hỏi mở) |
-| [F05](F05-recruitment-posts/spec.md) | Find Teammate, Find Project, Find Study Group | P0 | `Review` (không còn câu hỏi mở) |
+| [F01](F01-authentication/spec.md) | Authentication | P1 | Đã triển khai (spec viết bù 22/12) |
+| [F02](F02-profile-academic/spec.md) | Profile và dữ liệu học thuật | P1 | Đã triển khai (tuần 1, spec viết bù 22/12) |
+| [F03](F03-community/spec.md) | Community | P0 | Đã triển khai (tuần 1, spec viết bù 22/12) |
+| [F04](F04-post-feed-comment/spec.md) | Post, Feed, Comment, Like, Upload | P1 | Đã triển khai (tuần 2) |
+| [F05](F05-recruitment-posts/spec.md) | Find Teammate, Find Project, Find Study Group | P0 | Đã triển khai (tuần 3) |
 | [F06](F06-search/spec.md) | Search | P0 | Đã triển khai (bản ngắn, tuần 6) |
-| [F07](F07-join-request-space/spec.md) | Join Request, Invitation, tự tạo Space | P0 | `Review` (không còn câu hỏi mở) |
+| [F07](F07-join-request-space/spec.md) | Join Request, Invitation, tự tạo Space | P0 | Đã triển khai (tuần 4) |
 | [F08](F08-space-channel-member/spec.md) | Space, Channel, quản lý thành viên | P1 | Đã triển khai (bản ngắn, tuần 5) |
 | [F09](F09-realtime-chat/spec.md) | Realtime Chat | P0 | Đã triển khai (tuần 5) |
-| F10 | Direct Message | P2 | Chưa viết |
+| F10 | Direct Message | P2 | Cắt khỏi MVP (`lotrinh.md`) |
 | [F11](F11-notifications/spec.md) | Notification (bản tối thiểu) | P2 | Đã triển khai (tuần 7) |
-| F12 | Report và Admin | P2 | Chưa viết |
-| F13 | Online, Typing, Read receipt | P2–P3 | Chưa viết |
+| [F12](F12-report-admin/spec.md) | Report và Admin | P2 | Đã triển khai (tuần 8) |
+| F13 | Online, Typing, Read receipt | P2–P3 | Cắt khỏi MVP |
 
-Với tính năng đã có code (F01, F02, F03), spec viết bù phải mô tả **đúng hành vi hiện tại**. Chỗ nào code lệch PRD thì ghi vào "Câu hỏi còn mở" để nhóm quyết định sửa code hay sửa spec.
+Spec F01, F02, F03 được viết bù sau khi đã có code nên mô tả **đúng hành vi hiện tại**. Chỗ code lệch PRD hoặc còn thiếu được ghi ở mục "Câu hỏi còn mở" của từng spec.
 
 ## Kiểm tra tự động
 

@@ -20,13 +20,15 @@ const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,.pdf,.docx,.pptx,.xlsx
 interface ChatComposerProps {
   kind: ChatRoom['kind'];
   channelName: string;
+  /** Nhắn tin riêng: "Nhắn cho <tên>" thay cho "#kênh". */
+  recipientName?: string;
   replyTo: ChatMessage | null;
   onCancelReply: () => void;
   /** Gửi lạc quan: không chờ server, tin hiện ngay trong kênh. */
   onSend: (content: string, attachments: Attachment[], replyTo: ChatMessage | null) => void;
 }
 
-export function ChatComposer({ kind, channelName, replyTo, onCancelReply, onSend }: ChatComposerProps) {
+export function ChatComposer({ kind, channelName, recipientName, replyTo, onCancelReply, onSend }: ChatComposerProps) {
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -88,7 +90,10 @@ export function ChatComposer({ kind, channelName, replyTo, onCancelReply, onSend
     });
   };
 
-  const placeholder = `Nhập tin nhắn vào #${channelName} (hỗ trợ **đậm**, *nghiêng*, \`code\`)`;
+  const target = recipientName ?? `#${channelName}`;
+  const placeholder = recipientName
+    ? `Nhắn cho ${recipientName} (hỗ trợ **đậm**, *nghiêng*, \`code\`)`
+    : `Nhập tin nhắn vào #${channelName} (hỗ trợ **đậm**, *nghiêng*, \`code\`)`;
 
   return (
     <form className={styles.composerArea} onSubmit={submit}>
@@ -126,7 +131,7 @@ export function ChatComposer({ kind, channelName, replyTo, onCancelReply, onSend
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={onKeyDown}
           placeholder={placeholder}
-          aria-label={`Tin nhắn gửi vào #${channelName}`}
+          aria-label={recipientName ? `Tin nhắn gửi ${target}` : `Tin nhắn gửi vào ${target}`}
           rows={1}
         />
         <div className={styles.toolbar}>

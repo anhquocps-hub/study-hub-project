@@ -81,17 +81,46 @@ describe('ForgotPasswordPage', () => {
     expect(screen.getByText('Mã đã hết hạn, vui lòng gửi lại mã.')).toBeInTheDocument();
   });
 
-  it('Xác nhận & Tiếp tục không làm gì', async () => {
-    const request = vi.spyOn(mockAuthApi, 'requestPasswordReset');
+  it('mã OTP sai thì báo lỗi và ở lại bước 2', async () => {
     const user = renderPage();
     await goToOtpStep(user);
     await user.click(screen.getByRole('textbox', { name: 'Chữ số thứ 1' }));
     await user.keyboard('482917');
-    const confirm = screen.getByRole('button', { name: /Xác nhận & Tiếp tục/ });
-    await user.click(confirm);
-    expect(confirm).toHaveAttribute('aria-disabled', 'true');
+    await user.click(screen.getByRole('button', { name: /Xác nhận & Tiếp tục/ }));
+    expect(await screen.findByText('Mã OTP không hợp lệ hoặc đã hết hạn.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Xác thực mã bảo mật OTP' })).toBeInTheDocument();
-    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it('chưa nhập đủ 6 số thì nhắc, không gọi API', async () => {
+    const verify = vi.spyOn(mockAuthApi, 'verifyResetOtp');
+    const user = renderPage();
+    await goToOtpStep(user);
+    await user.click(screen.getByRole('button', { name: /Xác nhận & Tiếp tục/ }));
+    expect(screen.getByText('Nhập đủ 6 chữ số của mã OTP.')).toBeInTheDocument();
+    expect(verify).not.toHaveBeenCalled();
+  });
+
+  it('OTP đúng → đặt mật khẩu mới → xong, có nút về đăng nhập', async () => {
+    const reset = vi.spyOn(mockAuthApi, 'resetPassword');
+    const user = renderPage();
+    await goToOtpStep(user, 'demo@unispace.vn');
+    await user.click(screen.getByRole('textbox', { name: 'Chữ số thứ 1' }));
+    await user.keyboard(mockAuthApi.MOCK_RESET_OTP);
+    await user.click(screen.getByRole('button', { name: /Xác nhận & Tiếp tục/ }));
+    await screen.findByRole('heading', { name: 'Đặt mật khẩu mới' });
+
+    await user.type(screen.getByLabelText(/^Mật khẩu mới/), 'matkhau123');
+    await user.type(screen.getByLabelText(/^Nhập lại mật khẩu mới/), 'matkhau124');
+    await user.click(screen.getByRole('button', { name: 'Lưu mật khẩu mới' }));
+    expect(await screen.findByText('Mật khẩu nhập lại không khớp.')).toBeInTheDocument();
+    expect(reset).not.toHaveBeenCalled();
+
+    await user.clear(screen.getByLabelText(/^Nhập lại mật khẩu mới/));
+    await user.type(screen.getByLabelText(/^Nhập lại mật khẩu mới/), 'matkhau123');
+    await user.click(screen.getByRole('button', { name: 'Lưu mật khẩu mới' }));
+    expect(await screen.findByRole('heading', { name: 'Đã đặt lại mật khẩu' })).toBeInTheDocument();
+    expect(reset).toHaveBeenCalledWith('mock-reset-demo@unispace.vn', 'matkhau123');
+    expect(screen.getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', '/login');
   });
 
   it('thay đổi email quay về bước 1 và giữ email cũ', async () => {
@@ -101,12 +130,13 @@ describe('ForgotPasswordPage', () => {
     expect(screen.getByRole('textbox', { name: /Địa chỉ email của bạn/ })).toHaveValue('cu@unispace.vn');
   });
 
-  it('kênh SĐT / Zalo Edu không làm gì khi bấm', async () => {
+  it('không còn control giả: kênh SĐT/Zalo, link trợ giúp, kênh SMS', async () => {
     const user = renderPage();
-    const sms = await screen.findByRole('button', { name: 'SĐT / Zalo Edu' });
-    await user.click(sms);
-    expect(sms).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByRole('button', { name: 'Email trường / Cá nhân' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await screen.findByRole('textbox', { name: /Địa chỉ email của bạn/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Zalo/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Cần trợ giúp/)).not.toBeInTheDocument();
+    await goToOtpStep(user);
+    expect(screen.queryByRole('button', { name: 'Kênh SMS' })).not.toBeInTheDocument();
   });
 
   it('đã đăng nhập thì /forgot-password chuyển đi', async () => {

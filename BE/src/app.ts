@@ -3,8 +3,10 @@ import cors from 'cors';
 import express from 'express';
 import { errorHandler } from './middlewares/error.middleware.js';
 import { academicRouter } from './routes/academic.routes.js';
+import { adminRouter, reportRouter } from './routes/admin.routes.js';
 import { authRouter } from './routes/auth.routes.js';
 import { communityRouter } from './routes/community.routes.js';
+import { friendRouter } from './routes/friend.routes.js';
 import { healthRouter } from './routes/health.routes.js';
 import { membershipRouter } from './routes/membership.routes.js';
 import { messageRouter } from './routes/message.routes.js';
@@ -32,6 +34,7 @@ app.use(authRouter);
 app.use(profileRouter);
 app.use(academicRouter);
 app.use(userRouter);
+app.use(friendRouter);
 app.use(communityRouter);
 app.use(spaceRouter);
 app.use(postRouter);
@@ -39,6 +42,8 @@ app.use(membershipRouter);
 app.use(messageRouter);
 app.use(searchRouter);
 app.use(notificationRouter);
+app.use(reportRouter);
+app.use(adminRouter);
 
 // Centralized error handler
 app.use(errorHandler);

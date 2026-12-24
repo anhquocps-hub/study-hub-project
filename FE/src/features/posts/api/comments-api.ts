@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { request } from '../../../services/http-client';
 import { appendPageQuery, pageSchema, type Page, type PageQuery } from '../../../shared/lib/pagination';
 import { commentSchema, type Comment, type CommentInput } from '../model/comment-schemas';
@@ -7,10 +8,15 @@ export interface CommentQuery extends PageQuery {
   parentId?: string;
 }
 
-const commentPageSchema = pageSchema(commentSchema);
+/** Trang bình luận. Trang đầu của bình luận gốc có thêm `pinned` (không lặp lại trong `items`). */
+export interface CommentPage extends Page<Comment> {
+  pinned?: Comment[];
+}
 
-/** GET /posts/:postId/comments?parentId=&cursor=&limit= → { items, nextCursor }. */
-export async function listComments(postId: string, query: CommentQuery = {}, signal?: AbortSignal): Promise<Page<Comment>> {
+const commentPageSchema = pageSchema(commentSchema).extend({ pinned: z.array(commentSchema).optional() });
+
+/** GET /posts/:postId/comments?parentId=&cursor=&limit= → { items, nextCursor, pinned? }. */
+export async function listComments(postId: string, query: CommentQuery = {}, signal?: AbortSignal): Promise<CommentPage> {
   const params = new URLSearchParams();
   if (query.parentId) params.set('parentId', query.parentId);
   appendPageQuery(params, query);
@@ -31,6 +37,12 @@ export async function updateComment(commentId: string, input: { content: string 
     method: 'PATCH',
     body: JSON.stringify(input),
   });
+  return commentSchema.parse(data);
+}
+
+/** Tác giả bài ghim (PUT) / bỏ ghim (DELETE) một bình luận gốc. Quá 3 ghim → 409. */
+export async function setCommentPinned(commentId: string, pinned: boolean): Promise<Comment> {
+  const data = await request(`/comments/${encodeURIComponent(commentId)}/pin`, { method: pinned ? 'PUT' : 'DELETE' });
   return commentSchema.parse(data);
 }
 

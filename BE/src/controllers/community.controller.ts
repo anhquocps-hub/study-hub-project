@@ -27,6 +27,14 @@ export class CommunityController {
     }
   }
 
+  static async createChannel(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      res.status(201).json(await CommunityService.createChannel(getParamId(req.params.id), requireUser(req), req.body.name));
+    } catch (error) {
+      next(error);
+    }
+  }
+
   static async getDetail(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       res.status(200).json(await CommunityService.getView(getParamId(req.params.id), req.user ?? null));

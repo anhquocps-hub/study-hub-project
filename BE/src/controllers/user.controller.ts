@@ -16,8 +16,9 @@ export class UserController {
       const search = req.query.search ? String(req.query.search) : undefined;
       const role = req.query.role ? (String(req.query.role) as Role) : undefined;
       const status = req.query.status ? (String(req.query.status) as UserStatus) : undefined;
+      const universityId = req.query.universityId ? String(req.query.universityId) : undefined;
 
-      const result = await UserService.listUsers({ page, limit, search, role, status });
+      const result = await UserService.listUsers({ page, limit, search, role, status, universityId });
       res.status(200).json(result);
     } catch (error) {
       next(error);
@@ -52,7 +53,11 @@ export class UserController {
         throw new BadRequestError('Trạng thái người dùng không hợp lệ.');
       }
 
-      const updated = await UserService.updateUserStatus(id, status, req.user!.userId);
+      const raw: unknown = req.body.durationDays;
+      if (raw !== undefined && typeof raw !== 'number') {
+        throw new BadRequestError('Thời hạn khóa không hợp lệ.', { durationDays: 'Thời hạn từ 1 đến 30 ngày.' });
+      }
+      const updated = await UserService.updateUserStatus(id, status, req.user!.userId, raw);
       res.status(200).json(updated);
     } catch (error) {
       next(error);

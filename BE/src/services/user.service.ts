@@ -1,6 +1,8 @@
 import { Role, UserStatus } from '@prisma/client';
 import { prisma } from '../db/client.js';
+import { statusChange } from '../policies/user.policy.js';
 import { BadRequestError, NotFoundError } from '../utils/errors.js';
+import { liftExpiredBans, revokeSessions } from './ban.service.js';
 import { userSummary } from './post.service.js';
 
 export interface UserQueryOptions {
@@ -9,6 +11,8 @@ export interface UserQueryOptions {
   search?: string;
   role?: Role;
   status?: UserStatus;
+  /** BR-F12-17 */
+  universityId?: string;
 }
 
 export class UserService {
@@ -17,7 +21,12 @@ export class UserService {
     const limit = Math.max(1, Math.min(100, options.limit ?? 20));
     const skip = (page - 1) * limit;
 
+    await liftExpiredBans();
     const where: Record<string, unknown> = {};
+
+    if (options.universityId) {
+      where.universityId = options.universityId;
+    }
 
     if (options.role) {
       where.role = options.role;
@@ -48,6 +57,7 @@ export class UserService {
           studentId: true,
           role: true,
           status: true,
+          bannedUntil: true,
           profileCompleted: true,
           createdAt: true,
           university: { select: { id: true, name: true } },
@@ -90,6 +100,7 @@ export class UserService {
   }
 
   static async getUserById(userId: string) {
+    await liftExpiredBans();
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -99,6 +110,7 @@ export class UserService {
         studentId: true,
         role: true,
         status: true,
+        bannedUntil: true,
         profileCompleted: true,
         createdAt: true,
         university: { select: { id: true, name: true } },
@@ -113,9 +125,16 @@ export class UserService {
     return user;
   }
 
-  static async updateUserStatus(userId: string, status: UserStatus, actorId: string) {
+  static async updateUserStatus(userId: string, status: UserStatus, actorId: string, durationDays?: number) {
     if (userId === actorId && status !== UserStatus.ACTIVE) {
       throw new BadRequestError('Không thể tự khóa tài khoản của chính mình.');
+    }
+    const change = statusChange(status, durationDays);
+    if (change === 'DURATION_WITHOUT_BAN') {
+      throw new BadRequestError('Chỉ khóa tài khoản mới có thời hạn.', { durationDays: 'Bỏ thời hạn khi mở khóa.' });
+    }
+    if (change === 'DURATION_OUT_OF_RANGE') {
+      throw new BadRequestError('Thời hạn khóa không hợp lệ.', { durationDays: 'Thời hạn từ 1 đến 30 ngày.' });
     }
 
     const user = await prisma.user.findUnique({ where: { id: userId } });
@@ -123,10 +142,14 @@ export class UserService {
       throw new NotFoundError('Không tìm thấy người dùng.');
     }
 
-    return prisma.user.update({
-      where: { id: userId },
-      data: { status },
-      select: { id: true, email: true, fullName: true, role: true, status: true },
+    return prisma.$transaction(async (tx) => {
+      const updated = await tx.user.update({
+        where: { id: userId },
+        data: change,
+        select: { id: true, email: true, fullName: true, role: true, status: true, bannedUntil: true },
+      });
+      if (change.status === UserStatus.BANNED) await revokeSessions(tx, userId);
+      return updated;
     });
   }
 
