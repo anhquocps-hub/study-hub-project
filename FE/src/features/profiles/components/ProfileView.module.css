@@ -14,8 +14,10 @@
   background: var(--color-surface-container);
 }
 
+/* Tỉ lệ 3:1 giống khung cắt ảnh bìa, để ảnh hiện đúng vùng người dùng đã chọn. */
 .cover {
-  height: 140px;
+  position: relative;
+  aspect-ratio: 3 / 1;
   margin: 0 calc(-1 * var(--space-5));
   background:
     radial-gradient(circle at 85% 20%, var(--color-primary-dim), transparent 55%),
@@ -28,7 +30,77 @@
 }
 
 .avatarWrap {
+  position: relative;
+  justify-self: start;
   margin-top: -56px; /* ảnh đại diện đè lên dải bìa */
+}
+
+.coverImage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Nút đổi ảnh: chỉ hiện trên hồ sơ của chính mình, luôn nhìn thấy (không chỉ hiện khi rê chuột). */
+.avatarButton,
+.coverButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-card);
+  color: var(--ui-text);
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 20%);
+}
+
+.avatarButton:hover,
+.coverButton:hover {
+  background: var(--ui-chip);
+}
+
+.avatarButton:focus-visible,
+.coverButton:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+.avatarButton {
+  position: absolute;
+  right: -10px;
+  bottom: -6px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.coverButton {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+}
+
+/* Màn hẹp: nút ảnh bìa chỉ còn biểu tượng (tên vẫn có qua aria-label). */
+.coverButtonText {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .coverButtonText {
+    display: inline;
+  }
+}
+
+.fileInput {
+  display: none;
 }
 
 .identityText {
@@ -80,10 +152,6 @@
 }
 
 @media (min-width: 768px) {
-  .cover {
-    height: 200px;
-  }
-
   .identity {
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: end;

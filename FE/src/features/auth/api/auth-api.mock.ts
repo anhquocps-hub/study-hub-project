@@ -34,6 +34,7 @@ export async function register(input: RegisterInput): Promise<User> {
       userId: crypto.randomUUID(),
       fullName: input.fullName,
       avatarUrl: null,
+      coverUrl: null,
       studentId: input.studentId === '' ? null : input.studentId,
       university,
       major: null, // chưa có ngành → profileCompleted = false → chuyển sang trang hoàn thiện hồ sơ

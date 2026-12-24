@@ -20,9 +20,10 @@ Mỗi sinh viên có hồ sơ cho biết học trường nào, ngành gì, đang
 - Onboarding sau đăng ký: chọn trường, ngành và các môn đang học.
 - Xem hồ sơ của mình và của người khác; sửa hồ sơ của mình.
 - Vòng "Độ hoàn thiện hồ sơ".
+- Ảnh đại diện và ảnh bìa: tải lên (cắt ảnh ở trình duyệt), gỡ ảnh.
+- Tab "Bài viết" trên hồ sơ, và tab "Đã lưu" (bài đã lưu của chính mình).
 
 **Ngoài phạm vi**
-- Tải ảnh đại diện lên: hiện chỉ đọc `avatarUrl`, chưa có cách đặt (xem Q-F02-02).
 - Mục "Dự án" trên hồ sơ: luôn trả danh sách rỗng.
 - Thêm trường, ngành, môn từ giao diện: danh mục chỉ đổi qua seed.
 - Ẩn hồ sơ, chặn người dùng, theo dõi người dùng.
@@ -50,6 +51,12 @@ Mỗi sinh viên có hồ sơ cho biết học trường nào, ngành gì, đang
 - **BR-F02-06:** Lưu hồ sơ hay lưu thông tin học thuật xong thì chỉ mục tìm kiếm của người đó được cập nhật ngay (F06). Tìm theo kỹ năng và trình độ dựa vào dữ liệu này.
 - **BR-F02-07:** Độ hoàn thiện hồ sơ do FE tính trên 6 mục: trường và ngành, khóa, giới thiệu, kỹ năng, sở thích, có ít nhất một link.
 - **BR-F02-08:** Khách chưa đăng nhập cũng xem được hồ sơ công khai; danh mục trường, ngành, môn không cần đăng nhập.
+- **BR-F02-09:** Hồ sơ có tab **Giới thiệu | Bài viết**, hồ sơ của chính mình có thêm **Đã lưu** (chỉ chủ hồ sơ thấy). Tab "Bài viết" chỉ có bài người xem được xem (bài cộng đồng: chỉ thành viên, BR-F03-12). `/saved` chuyển sang `/profile/me?tab=saved`.
+- **BR-F02-10:** Ảnh đại diện và ảnh bìa:
+  - Chỉ chủ hồ sơ đổi hay gỡ được. Nhận JPEG, PNG, WebP, tối đa 5 MB; không nhận GIF (ảnh được cắt bằng canvas nên ảnh động thành ảnh tĩnh).
+  - FE cắt ảnh trước khi gửi: avatar vuông 512×512, ảnh bìa 3:1 (1500×500), xuất WebP.
+  - BE lưu ở `uploads/profile/`, phục vụ ở `/files/profile/...`, không tạo bản ghi `Upload`. Đổi ảnh mới hay gỡ ảnh thì file cũ bị xóa.
+  - Gỡ ảnh thì quay về mặc định: chữ cái đầu tên, dải màu.
 
 ## 5. Dữ liệu
 
@@ -64,6 +71,7 @@ Mỗi sinh viên có hồ sơ cho biết học trường nào, ngành gì, đang
 | Kỹ năng | Không | ≤ 20, mỗi cái có trình độ | |
 | Sở thích | Không | ≤ 10 | |
 | GitHub / LinkedIn / Portfolio | Không | URL http(s) | |
+| Ảnh đại diện `avatarUrl` / ảnh bìa `coverUrl` | Không | JPEG, PNG, WebP ≤ 5 MB | Chỉ đặt qua `PUT /profiles/me/avatar\|cover` |
 
 ## 6. Luồng chính
 
@@ -81,6 +89,10 @@ Mỗi sinh viên có hồ sơ cho biết học trường nào, ngành gì, đang
 - **AC-F02-05:** *Given* người B xem hồ sơ của A *When* `GET /profiles/:userId` *Then* `studentId` là `null` và không có email. A xem hồ sơ của chính mình thì thấy MSSV.
 - **AC-F02-06:** *Given* link không bắt đầu bằng http(s), hoặc 21 kỹ năng *When* lưu hồ sơ *Then* nhận 400 với lỗi ở đúng trường.
 - **AC-F02-07:** *Given* A thêm kỹ năng React *When* B tìm "React" ở tab Người *Then* thấy A, kèm kỹ năng React (kịch bản A, kiểm bằng E2E).
+- **AC-F02-08:** *Given* A tải ảnh đại diện PNG *When* B xem hồ sơ A *Then* thấy `avatarUrl` mới và tải được ảnh. A đổi ảnh khác thì file ảnh cũ bị xóa; gỡ ảnh thì `avatarUrl = null`.
+- **AC-F02-09:** *Given* ảnh GIF, PDF, đuôi file không khớp loại, hoặc trên 5 MB *When* tải lên *Then* nhận 400 và hồ sơ không đổi. Chưa đăng nhập thì 401.
+- **AC-F02-10:** *Given* A đổi ảnh đại diện *Then* avatar trên header đổi ngay, không cần tải lại trang (kịch bản F).
+- **AC-F02-11:** *Given* B xem hồ sơ A *Then* không có tab "Đã lưu" và không có nút đổi ảnh. A mở `/saved` thì vào tab "Đã lưu" trong hồ sơ.
 
 ## 8. API
 
@@ -96,17 +108,22 @@ Endpoint của trường, ngành, môn và thông tin học thuật đã có tro
 | GET | `/profiles/me` | Hồ sơ của tôi |
 | PATCH | `/profiles/me` | Sửa hồ sơ của tôi (chỉ trường được gửi) |
 | GET | `/profiles/:userId` | Hồ sơ người khác (không cần đăng nhập) |
+| PUT | `/profiles/me/avatar` · `/profiles/me/cover` | Đặt ảnh đại diện / ảnh bìa (multipart, trường `file`), trả hồ sơ |
+| DELETE | `/profiles/me/avatar` · `/profiles/me/cover` | Gỡ ảnh, trả hồ sơ |
 
 ## 9. Giao diện
 
 - **`/onboarding`:** ba ô chọn nối nhau. Đổi trường thì xóa ngành và môn đã chọn.
-- **`/profile/me` và `/users/:userId`:** phần đầu trang (tên, trường, ngành, khóa) cùng các mục Kỹ năng, Sở thích, Liên kết và Dự án. Mục nào trống thì hiện câu gợi ý. Trong lúc tải hiện khung xương (skeleton).
+- **`/profile/me` và `/users/:userId`:** phần đầu trang (ảnh bìa 3:1, ảnh đại diện, tên, trường, ngành, khóa), bên dưới là các tab (BR-F02-09). Tab Giới thiệu gồm Kỹ năng, Sở thích, Liên kết và Dự án; mục nào trống thì hiện câu gợi ý. Trong lúc tải hiện khung xương (skeleton).
+  - Hồ sơ của mình: nút máy ảnh ở góc avatar và nút "Đổi ảnh bìa" (luôn hiện, không chỉ khi rê chuột). Chưa có ảnh thì bấm là mở chọn ảnh; có ảnh rồi thì menu "Tải ảnh mới lên" / "Gỡ ảnh" (có xác nhận).
+  - Hộp thoại cắt ảnh: kéo hoặc phím mũi tên để chọn vùng, thanh trượt hoặc phím +/− để phóng to.
+- **Menu avatar trên header:** "Hồ sơ của tôi", "Bài đã lưu".
 - **`/profile/edit`:** form có ô nhập kỹ năng kèm trình độ, ô sở thích dạng chip, vòng độ hoàn thiện và thanh nhắc lưu thay đổi.
 
 ## 10. Câu hỏi còn mở
 
 - **Q-F02-01 (bảo mật):** `GET /users/:id` chỉ cần đăng nhập mà không cần quyền Admin. Endpoint trả email, MSSV và toàn bộ hồ sơ của bất kỳ ai, trái BR-F02-03. Chỉ trang quản trị dùng endpoint này. — *Đề xuất:* thêm `authorize(ADMIN)` vào route và viết test 403 cho người dùng thường. — *Chặn:* có, nên sửa trước khi demo hay triển khai thật.
-- **Q-F02-02:** Không đặt được ảnh đại diện. `avatarUrl` không có trong `PATCH /profiles/me`, mọi người đều hiện chữ cái đầu. — *Đề xuất:* nhận `avatarUrl` từ `/uploads` (đã có ở F04). — *Chặn:* không.
+- ~~**Q-F02-02:** Không đặt được ảnh đại diện.~~ — *Đã xử lý 24/12:* BR-F02-10.
 - **Q-F02-03:** `PATCH /profiles/me` nhận `universityId` / `majorId` nhưng không kiểm tra chúng có tồn tại và ngành có thuộc trường không. Onboarding (`PUT /profiles/me/academic`) thì có kiểm. — *Đề xuất:* dùng chung phần kiểm tra của `AcademicService`. — *Chặn:* không.
 - **Q-F02-04:** Nhóm `/profiles/*` và `/universities`, `/majors` chưa có trong `openapi.yaml`. — *Chặn:* không.
 - **Q-F02-05:** Hồ sơ của tài khoản `BANNED` vẫn xem được. — *Đề xuất:* trả 404, giống cách F06 đã ẩn người bị khóa khỏi kết quả tìm kiếm. — *Chặn:* không.
@@ -116,3 +133,4 @@ Endpoint của trường, ngành, môn và thông tin học thuật đã có tro
 | Ngày | Thay đổi | Người |
 |---|---|---|
 | 22/12 | Viết bù theo code hiện tại | Trưởng nhóm |
+| 24/12 | Ảnh đại diện, ảnh bìa (BR-F02-10); tab Bài viết / Đã lưu trên hồ sơ (BR-F02-09); AC-F02-08 → 11 | Trưởng nhóm |

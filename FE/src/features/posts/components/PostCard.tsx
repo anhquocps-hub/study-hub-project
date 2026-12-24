@@ -276,7 +276,7 @@ export function PostCard({
       onSavedChange?.(updated);
       toast.success(
         next
-          ? 'Đã lưu bài viết. Xem lại trong mục "Đã lưu".'
+          ? 'Đã lưu bài viết. Xem lại ở tab "Đã lưu" trong hồ sơ của bạn.'
           : "Đã bỏ lưu bài viết.",
       );
     } catch (err) {

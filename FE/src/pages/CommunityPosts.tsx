@@ -28,7 +28,7 @@ function LockedPosts({ community, onChange }: Props) {
 /** Tab "Bài viết" của cộng đồng: khung đăng bài (chọn sẵn cộng đồng này) + bài của cộng đồng. */
 function MemberPosts({ community }: { community: Community }) {
   const { viewer, composerAuthor } = useViewer();
-  const feed = usePosts('', 'feed', community.id);
+  const feed = usePosts('', 'feed', { communityId: community.id });
   const { state, retry, posts, create, update, remove, toggleLike } = feed;
   const postCommunities = usePostCommunities();
   const [editing, setEditing] = useState<string | null>(null);

@@ -63,6 +63,10 @@ export async function newCommunity(name: string, extra: object = {}) {
 after(async () => {
   const uploads = await prisma.upload.findMany({ where: { ownerId: { in: userIds } }, select: { storedName: true } });
   await Promise.all(uploads.map((u) => unlink(path.join(UPLOAD_DIR, u.storedName)).catch(() => undefined)));
+  // Ảnh hồ sơ (BR-F02-10) lưu ở uploads/profile, không có bản ghi Upload
+  const profiles = await prisma.profile.findMany({ where: { userId: { in: userIds } }, select: { avatarUrl: true, coverUrl: true } });
+  const profileFiles = profiles.flatMap((p) => [p.avatarUrl, p.coverUrl]).filter((u): u is string => !!u?.startsWith('/files/profile/'));
+  await Promise.all(profileFiles.map((u) => unlink(path.join(UPLOAD_DIR, 'profile', path.basename(u))).catch(() => undefined)));
   // Kênh của cuộc trò chuyện 1-1 không tự xóa theo người dùng: xóa kênh trước (cuộc trò chuyện xóa theo)
   const directs = await prisma.directConversation.findMany({
     where: { OR: [{ userAId: { in: userIds } }, { userBId: { in: userIds } }] },
