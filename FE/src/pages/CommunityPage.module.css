@@ -1,0 +1,189 @@
+/* Trang cộng đồng: thanh tab "Bài viết" | "Chat" phía trên, nội dung chiếm phần còn lại. */
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.bar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-bg-lowest);
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.identityText {
+  min-width: 0;
+}
+
+.name {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ui-text);
+}
+
+.meta {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ui-text-2);
+}
+
+.tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-bg);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: none;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--ui-text-2);
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--ui-text);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+.tabActive,
+.tabActive:hover {
+  background: var(--ui-chip);
+  font-weight: 600;
+  color: var(--ui-accent);
+}
+
+.count {
+  padding: 0 6px;
+  border-radius: 12px;
+  background: var(--ui-accent-dim);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.chatPanel {
+  flex: 1;
+  min-height: 0;
+}
+
+.postsPanel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.posts,
+.locked {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) var(--space-8);
+}
+
+.posts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.composer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-bg-lowest);
+}
+
+.composerPrompt {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: 999px;
+  background: var(--ui-bg);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: left;
+  color: var(--ui-text-2);
+  cursor: pointer;
+}
+
+.composerPrompt:hover {
+  color: var(--ui-text);
+}
+
+.composerPrompt:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.skeletonCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-bg-lowest);
+}
+
+.loadMoreError {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-danger-text);
+}
+
+@media (max-width: 640px) {
+  .bar {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .posts,
+  .locked {
+    padding: var(--space-4) var(--space-3) var(--space-6);
+  }
+}

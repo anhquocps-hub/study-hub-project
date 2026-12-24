@@ -115,29 +115,35 @@ model User {
   refreshTokens  RefreshToken[]
   passwordResets PasswordResetToken[]
 
-  createdCommunities     Community[]          @relation("CommunityCreator")
+  createdCommunities     Community[]                @relation("CommunityCreator")
   communityMemberships   CommunityMember[]
-  ownedSpaces            Space[]              @relation("SpaceOwner")
+  ownedSpaces            Space[]                    @relation("SpaceOwner")
   spaceMemberships       SpaceMember[]
-  recruitments           Recruitment[]        @relation("RecruitmentOwner")
-  joinRequests           JoinRequest[]        @relation("JoinRequestUser")
-  sentInvitations        Invitation[]         @relation("InvitationInviter")
-  receivedInvitations    Invitation[]         @relation("InvitationInvitee")
-  reports                Report[]             @relation("ReportReporter")
-  handledReports         Report[]             @relation("ReportHandler")
+  spaceInvitesSent       SpaceInvite[]              @relation("SpaceInviteInviter")
+  spaceInvitesReceived   SpaceInvite[]              @relation("SpaceInviteInvitee")
+  spaceInviteLinks       SpaceInviteLink[]
+  recruitments           Recruitment[]              @relation("RecruitmentOwner")
+  joinRequests           JoinRequest[]              @relation("JoinRequestUser")
+  sentInvitations        Invitation[]               @relation("InvitationInviter")
+  receivedInvitations    Invitation[]               @relation("InvitationInvitee")
+  reports                Report[]                   @relation("ReportReporter")
+  handledReports         Report[]                   @relation("ReportHandler")
   subjects               UserSubject[]
-  posts                  Post[]               @relation("PostAuthor")
+  posts                  Post[]                     @relation("PostAuthor")
   postLikes              PostLike[]
-  comments               Comment[]            @relation("CommentAuthor")
-  uploads                Upload[]             @relation("UploadOwner")
+  savedPosts             SavedPost[]
+  comments               Comment[]                  @relation("CommentAuthor")
+  uploads                Upload[]                   @relation("UploadOwner")
   postMentions           PostMention[]
-  messages               Message[]            @relation("MessageAuthor")
-  notifications          Notification[]       @relation("NotificationRecipient")
-  causedNotifications    Notification[]       @relation("NotificationActor")
-  sentFriendRequests     Friendship[]         @relation("FriendRequester")
-  receivedFriendRequests Friendship[]         @relation("FriendAddressee")
-  directsAsA             DirectConversation[] @relation("DirectUserA")
-  directsAsB             DirectConversation[] @relation("DirectUserB")
+  messages               Message[]                  @relation("MessageAuthor")
+  messageMentions        MessageMention[]
+  notificationSettings   GroupNotificationSetting[]
+  notifications          Notification[]             @relation("NotificationRecipient")
+  causedNotifications    Notification[]             @relation("NotificationActor")
+  sentFriendRequests     Friendship[]               @relation("FriendRequester")
+  receivedFriendRequests Friendship[]               @relation("FriendAddressee")
+  directsAsA             DirectConversation[]       @relation("DirectUserA")
+  directsAsB             DirectConversation[]       @relation("DirectUserB")
 
   @@index([universityId])
   @@map("users")
@@ -227,6 +233,20 @@ enum MembershipStatus {
 enum SpaceStatus {
   ACTIVE
   CLOSED
+}
+
+enum SpaceJoinSource {
+  OWNER
+  RECRUITMENT
+  INVITE
+  LINK
+}
+
+enum SpaceInviteStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELED
 }
 
 enum RecruitmentKind {
@@ -358,8 +378,10 @@ model Space {
   createdAt     DateTime     @default(now()) @map("created_at")
   updatedAt     DateTime     @updatedAt @map("updated_at")
 
-  members  SpaceMember[]
-  channels Channel[]
+  members     SpaceMember[]
+  channels    Channel[]
+  invites     SpaceInvite[]
+  inviteLinks SpaceInviteLink[]
 
   @@index([ownerId])
   @@map("spaces")
@@ -373,10 +395,48 @@ model SpaceMember {
   role     GroupRole        @default(MEMBER)
   status   MembershipStatus @default(ACTIVE)
   joinedAt DateTime         @default(now()) @map("joined_at")
+  /// Vào nhóm bằng đường nào. Chỉ RECRUITMENT chiếm chỗ của bài tuyển (BR-F05-04).
+  joinedVia SpaceJoinSource @default(RECRUITMENT) @map("joined_via")
 
   @@id([spaceId, userId])
   @@index([userId])
   @@map("space_members")
+}
+
+/// Lời mời một người bạn vào Space (Owner / Moderator mời). Mỗi người chỉ có một dòng mỗi Space; mời lại thì mở lại dòng đó.
+model SpaceInvite {
+  id          String            @id @default(uuid())
+  spaceId     String            @map("space_id")
+  space       Space             @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  inviterId   String            @map("inviter_id")
+  inviter     User              @relation("SpaceInviteInviter", fields: [inviterId], references: [id], onDelete: Cascade)
+  inviteeId   String            @map("invitee_id")
+  invitee     User              @relation("SpaceInviteInvitee", fields: [inviteeId], references: [id], onDelete: Cascade)
+  status      SpaceInviteStatus @default(PENDING)
+  createdAt   DateTime          @default(now()) @map("created_at")
+  respondedAt DateTime?         @map("responded_at")
+
+  @@unique([spaceId, inviteeId])
+  @@index([inviteeId, status])
+  @@map("space_invites")
+}
+
+/// Link mời vào Space: ai có link (và đã đăng nhập) thì vào được, tới khi hết hạn, hết lượt hoặc bị thu hồi.
+model SpaceInviteLink {
+  id          String    @id @default(uuid())
+  spaceId     String    @map("space_id")
+  space       Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  code        String    @unique
+  createdById String    @map("created_by_id")
+  createdBy   User      @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  expiresAt   DateTime? @map("expires_at")
+  maxUses     Int?      @map("max_uses")
+  uses        Int       @default(0)
+  revokedAt   DateTime? @map("revoked_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([spaceId])
+  @@map("space_invite_links")
 }
 
 /// Thuộc đúng một trong ba: Space, Community, hoặc cuộc trò chuyện 1-1 (kiểm tra ở service).
@@ -577,6 +637,8 @@ model Post {
   updatedAt   DateTime   @updatedAt @map("updated_at")
 
   likes       PostLike[]
+  saves       SavedPost[]
+  sharedIn    Message[]       @relation("MessageSharedPost")
   comments    Comment[]
   attachments Upload[]
   recruitment Recruitment?
@@ -588,6 +650,20 @@ model Post {
   @@index([communityId])
   @@index([tagKeys], type: Gin)
   @@map("posts")
+}
+
+/// Bài người dùng lưu để xem lại (trang "Đã lưu"). id riêng để phân trang theo thời điểm lưu.
+model SavedPost {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  postId    String   @map("post_id")
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([userId, postId])
+  @@index([userId, createdAt])
+  @@map("saved_posts")
 }
 
 model PostLike {
@@ -666,33 +742,72 @@ model ProjectSeeking {
 
 /// Tin nhắn trong kênh của Space hoặc community (F09).
 model Message {
-  id        String    @id @default(uuid())
+  id           String    @id @default(uuid())
   /// Thứ tự server lưu (BR-F09-11); dùng cho before / after, không lộ ra API.
-  seq       Int       @unique @default(autoincrement())
-  channelId String    @map("channel_id")
-  channel   Channel   @relation(fields: [channelId], references: [id], onDelete: Cascade)
-  authorId  String    @map("author_id")
-  author    User      @relation("MessageAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  seq          Int       @unique @default(autoincrement())
+  channelId    String    @map("channel_id")
+  channel      Channel   @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  authorId     String    @map("author_id")
+  author       User      @relation("MessageAuthor", fields: [authorId], references: [id], onDelete: Cascade)
   /// Do FE tạo; gửi lại cùng giá trị không tạo tin mới (BR-F09-10).
-  clientId  String    @map("client_id")
-  content   String    @default("")
-  replyToId String?   @map("reply_to_id")
-  replyTo   Message?  @relation("MessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
-  replies   Message[] @relation("MessageReply")
-  editedAt  DateTime? @map("edited_at")
+  clientId     String    @map("client_id")
+  content      String    @default("")
+  replyToId    String?   @map("reply_to_id")
+  replyTo      Message?  @relation("MessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies      Message[] @relation("MessageReply")
+  editedAt     DateTime? @map("edited_at")
   /// Xóa mềm (BR-F09-04).
-  deletedAt DateTime? @map("deleted_at")
+  deletedAt    DateTime? @map("deleted_at")
   /// Owner / Moderator ghim lên đầu kênh (tối đa 3 tin mỗi kênh). null = không ghim.
-  pinnedAt  DateTime? @map("pinned_at")
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @updatedAt @map("updated_at")
+  pinnedAt     DateTime? @map("pinned_at")
+  /// Tin chia sẻ một bài viết (hiện thành thẻ xem trước bài). null = tin thường.
+  sharedPostId String?   @map("shared_post_id")
+  sharedPost   Post?     @relation("MessageSharedPost", fields: [sharedPostId], references: [id], onDelete: SetNull)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
 
   attachments Upload[]
+  mentions    MessageMention[]
 
   @@unique([authorId, clientId])
   @@index([channelId, seq])
   @@index([channelId, pinnedAt])
   @@map("messages")
+}
+
+/// Người được nhắc (@Tên) trong một tin của Space / cộng đồng.
+model MessageMention {
+  messageId String  @map("message_id")
+  message   Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    String  @map("user_id")
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  position  Int     @default(0)
+
+  @@id([messageId, userId])
+  @@index([userId])
+  @@map("message_mentions")
+}
+
+/// Mức thông báo tin nhắn của một nhóm. Chưa có dòng = mặc định (Space: ALL, cộng đồng: MENTIONS).
+enum NotifyLevel {
+  ALL
+  MENTIONS
+  NONE
+}
+
+/// Cài đặt thông báo của một người cho một nhóm. groupKey = "SPACE:<id>" | "COMMUNITY:<id>".
+model GroupNotificationSetting {
+  userId     String      @map("user_id")
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  groupKey   String      @map("group_key")
+  level      NotifyLevel
+  /// Tắt tiếng tạm thời đến lúc này (kể cả tin nhắc tên). null = không tắt tiếng.
+  mutedUntil DateTime?   @map("muted_until")
+  updatedAt  DateTime    @updatedAt @map("updated_at")
+
+  @@id([userId, groupKey])
+  @@index([groupKey])
+  @@map("group_notification_settings")
 }
 
 /// F11 (bản tối thiểu): thông báo cho người dùng, tạo từ sự kiện F07 (services/events.ts).

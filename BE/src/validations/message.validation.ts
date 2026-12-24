@@ -3,6 +3,19 @@ import { z } from 'zod';
 export const MESSAGE_MAX_LENGTH = 4000;
 export const MESSAGE_MAX_ATTACHMENTS = 5;
 export const MESSAGE_PAGE_SIZE = 30;
+export const MESSAGE_MAX_MENTIONS = 20;
+
+/** PUT /me/notification-settings/:kind/:groupId */
+export const updateNotificationSettingSchema = z
+  .object({
+    level: z.enum(['ALL', 'MENTIONS', 'NONE'], { error: 'Mức thông báo không hợp lệ.' }).optional(),
+    /** Số phút tắt tiếng, 'forever' = đến khi bật lại, null = bật lại tiếng. */
+    muteFor: z
+      .union([z.literal('forever'), z.number().int().min(1).max(60 * 24 * 30)], { error: 'Thời gian tắt tiếng không hợp lệ.' })
+      .nullable()
+      .optional(),
+  })
+  .refine((v) => v.level !== undefined || v.muteFor !== undefined, 'Cần gửi level hoặc muteFor.');
 
 const content = z
   .string({ error: 'Nội dung phải là chuỗi.' })
@@ -18,6 +31,12 @@ export const sendMessageSchema = z
     attachmentIds: z
       .array(z.uuid('Mã tệp không hợp lệ.'))
       .max(MESSAGE_MAX_ATTACHMENTS, `Mỗi tin tối đa ${MESSAGE_MAX_ATTACHMENTS} tệp đính kèm.`)
+      .default([])
+      .transform((ids) => [...new Set(ids)]),
+    /** Người được nhắc (@Tên); người không ở trong nhóm bị bỏ qua. */
+    mentionIds: z
+      .array(z.uuid('Người được nhắc không hợp lệ.'))
+      .max(MESSAGE_MAX_MENTIONS, `Mỗi tin nhắc tối đa ${MESSAGE_MAX_MENTIONS} người.`)
       .default([])
       .transform((ids) => [...new Set(ids)]),
   })

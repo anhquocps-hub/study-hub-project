@@ -2,11 +2,15 @@ import type { GroupRole } from '@prisma/client';
 import { prisma } from '../db/client.js';
 import { can, canManageMember, type GroupAction } from '../policies/group.policy.js';
 import { ROOM_INCLUDE, toChatRoom } from '../utils/chat-room.js';
-import { BadRequestError, ForbiddenError, NotFoundError } from '../utils/errors.js';
-import type { ChangeRoleDto, CreateChannelDto, UpdateSpaceDto } from '../validations/space.validation.js';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+import type { ChangeRoleDto, CreateChannelDto, CreateSpaceDto, UpdateSpaceDto } from '../validations/space.validation.js';
 import { CHANNEL_FIELDS } from './channel.service.js';
 import { syncSeatsOfSpace } from './membership.service.js';
-import { revokeChannels, type RevokeReason } from './realtime.js';
+import { isOnline, revokeChannels, type RevokeReason } from './realtime.js';
+
+/** Mỗi người tối đa bấy nhiêu Space tự tạo còn mở (không tính Space sinh từ bài tuyển). */
+export const OWNED_STANDALONE_LIMIT = 10;
+const LAST_MESSAGE_EXCERPT = 120;
 
 /** BR-F09-05: người vừa mất tư cách thành viên không nhận thêm sự kiện của các kênh trong Space. */
 async function revokeSpaceChannels(spaceId: string, userId: string, reason: RevokeReason) {
@@ -20,7 +24,7 @@ const BADGE = { text: 'Nhóm', tone: 'accent' as const };
  * Câu hỏi đầu tiên của mọi thao tác. Có Space không (404)? Là thành viên không (403)?
  * Có action thì hỏi thêm: đủ quyền không (403)? Space còn mở không (400)?
  */
-async function requireRole(spaceId: string, userId: string, action?: GroupAction): Promise<GroupRole> {
+export async function requireRole(spaceId: string, userId: string, action?: GroupAction): Promise<GroupRole> {
   const space = await prisma.space.findUnique({
     where: { id: spaceId },
     select: { status: true, members: { where: { userId, status: 'ACTIVE' }, select: { role: true } } },
@@ -43,6 +47,80 @@ async function requireTarget(spaceId: string, targetId: string, actorRole: Group
 }
 
 export class SpaceService {
+  /** Tự tạo Space không cần bài tuyển: người tạo là Owner, có sẵn kênh #general. */
+  static async create(userId: string, dto: CreateSpaceDto) {
+    const owned = await prisma.space.count({ where: { ownerId: userId, recruitmentId: null, status: 'ACTIVE' } });
+    if (owned >= OWNED_STANDALONE_LIMIT) {
+      throw new ConflictError(
+        `Bạn đã có ${OWNED_STANDALONE_LIMIT} nhóm tự tạo đang hoạt động. Đóng bớt một nhóm để tạo nhóm mới.`,
+      ).withCode('SPACE_LIMIT');
+    }
+    const space = await prisma.space.create({
+      data: {
+        name: dto.name,
+        description: dto.description,
+        ownerId: userId,
+        members: { create: { userId, role: 'OWNER', joinedVia: 'OWNER' } },
+        channels: { create: { name: 'general', isDefault: true, createdById: userId } },
+      },
+      select: { id: true },
+    });
+    return SpaceService.getRoom(space.id, userId);
+  }
+
+  /** Thẻ nhóm cho trang /spaces: số người, ai đang online, tin gần nhất. Hoạt động gần nhất đứng trước. */
+  static async listOverview(userId: string, status: 'active' | 'closed') {
+    const rows = await prisma.spaceMember.findMany({
+      where: { userId, status: 'ACTIVE', space: { status: status === 'active' ? 'ACTIVE' : 'CLOSED' } },
+      select: {
+        role: true,
+        space: {
+          select: {
+            id: true,
+            name: true,
+            description: true,
+            status: true,
+            recruitmentId: true,
+            createdAt: true,
+            closedAt: true,
+            members: { where: { status: 'ACTIVE' }, select: { userId: true } },
+          },
+        },
+      },
+    });
+    const cards = await Promise.all(
+      rows.map(async ({ role, space }) => {
+        const last = await prisma.message.findFirst({
+          where: { channel: { spaceId: space.id }, deletedAt: null },
+          orderBy: { createdAt: 'desc' },
+          select: { content: true, createdAt: true, sharedPostId: true, author: { select: { fullName: true } }, _count: { select: { attachments: true } } },
+        });
+        const excerpt = last
+          ? last.content.trim() || (last.sharedPostId ? 'Đã chia sẻ một bài viết' : last._count.attachments ? 'Đã gửi tệp đính kèm' : '')
+          : '';
+        return {
+          id: space.id,
+          name: space.name,
+          description: space.description,
+          status: space.status,
+          origin: space.recruitmentId ? ('RECRUITMENT' as const) : ('STANDALONE' as const),
+          viewerRole: role,
+          memberCount: space.members.length,
+          onlineCount: space.members.filter((m) => isOnline(m.userId)).length,
+          lastMessage: last && {
+            authorName: last.author.fullName,
+            excerpt: excerpt.slice(0, LAST_MESSAGE_EXCERPT),
+            createdAt: last.createdAt.toISOString(),
+          },
+          createdAt: space.createdAt.toISOString(),
+          closedAt: space.closedAt?.toISOString() ?? null,
+        };
+      }),
+    );
+    const activity = (c: (typeof cards)[number]) => c.lastMessage?.createdAt ?? c.createdAt;
+    return cards.sort((a, b) => activity(b).localeCompare(activity(a)));
+  }
+
   static async listMine(userId: string) {
     const rows = await prisma.spaceMember.findMany({
       where: { userId, status: 'ACTIVE', space: { status: 'ACTIVE' } },

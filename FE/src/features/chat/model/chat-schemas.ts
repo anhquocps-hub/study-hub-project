@@ -80,6 +80,19 @@ export const attachmentSchema = z.object({
 });
 export type Attachment = z.infer<typeof attachmentSchema>;
 
+/** Thẻ xem trước của bài viết được chia sẻ vào chat. */
+export const sharedPostSchema = z.object({
+  id: z.string(),
+  type: z.string(),
+  title: z.string().nullable(),
+  excerpt: z.string(),
+  authorName: z.string(),
+  authorAvatarUrl: z.string().nullable(),
+  imageUrl: z.string().nullable(),
+  isDeleted: z.boolean(),
+});
+export type SharedPost = z.infer<typeof sharedPostSchema>;
+
 /** openapi `Message` (F09). */
 export const messageSchema = z.object({
   id: z.string(),
@@ -100,6 +113,10 @@ export const messageSchema = z.object({
     .nullable(),
   isEdited: z.boolean(),
   isDeleted: z.boolean(),
+  /** Người được nhắc (@Tên) trong tin. */
+  mentions: z.array(z.object({ id: z.string(), fullName: z.string() })).optional(),
+  /** Tin chia sẻ một bài viết: thẻ xem trước bài. Bài đã xóa thì chỉ còn id và isDeleted. */
+  sharedPost: sharedPostSchema.nullable().optional(),
   /** Owner / Moderator ghim lên đầu kênh; null = không ghim. */
   pinnedAt: z.string().nullable().default(null),
   createdAt: z.string(),
@@ -125,7 +142,63 @@ export interface SendMessageInput {
   content: string;
   replyToId: string | null;
   attachmentIds: string[];
+  /** Người được nhắc (@Tên); người ngoài nhóm BE bỏ qua. */
+  mentionIds?: string[];
 }
+
+/** GET /channels/:id/members: thành viên của nhóm chứa kênh, chia trực tuyến / ngoại tuyến. */
+export const channelMemberSchema = z.object({
+  id: z.string(),
+  fullName: z.string(),
+  avatarUrl: z.string().nullable(),
+  role: groupRoleSchema.nullable(),
+});
+export type ChannelMember = z.infer<typeof channelMemberSchema>;
+
+export const channelMembersSchema = z.object({
+  onlineCount: z.number(),
+  offlineCount: z.number(),
+  online: z.array(channelMemberSchema),
+  offline: z.array(channelMemberSchema),
+});
+export type ChannelMembers = z.infer<typeof channelMembersSchema>;
+
+/** Mức thông báo tin nhắn của một nhóm. */
+export const notifyLevelSchema = z.enum(['ALL', 'MENTIONS', 'NONE']);
+export type NotifyLevel = z.infer<typeof notifyLevelSchema>;
+export type GroupKind = 'SPACE' | 'COMMUNITY';
+
+/** Chưa chỉnh gì: Space báo mọi tin, cộng đồng chỉ báo khi được nhắc tên (khớp BE). */
+export const DEFAULT_NOTIFY_LEVEL: Record<GroupKind, NotifyLevel> = { SPACE: 'ALL', COMMUNITY: 'MENTIONS' };
+
+export const notificationSettingSchema = z.object({
+  kind: z.enum(['SPACE', 'COMMUNITY']),
+  groupId: z.string(),
+  level: notifyLevelSchema,
+  mutedUntil: z.string().nullable(),
+});
+export type NotificationSetting = z.infer<typeof notificationSettingSchema>;
+
+/** Số phút tắt tiếng, 'forever' = đến khi bật lại, null = bật lại tiếng. */
+export type MuteFor = number | 'forever' | null;
+
+/** Sự kiện GROUP_MESSAGE: tin mới trong nhóm mà người dùng cần được báo. */
+export const groupMessageEventSchema = z.object({
+  kind: z.enum(['SPACE', 'COMMUNITY']),
+  groupId: z.string(),
+  groupName: z.string(),
+  channelId: z.string(),
+  channelName: z.string(),
+  messageId: z.string(),
+  authorName: z.string(),
+  excerpt: z.string(),
+  mentioned: z.boolean(),
+});
+export type GroupMessageEvent = z.infer<typeof groupMessageEventSchema>;
+
+/** Đang tắt tiếng (mutedUntil còn trong tương lai). */
+export const isMuted = (setting: Pick<NotificationSetting, 'mutedUntil'> | undefined, now = Date.now()) =>
+  Boolean(setting?.mutedUntil && new Date(setting.mutedUntil).getTime() > now);
 
 /** Sự kiện server đẩy xuống (spec F09 mục 8.2). */
 export type ChatEvent =

@@ -33,7 +33,7 @@ export function viewInclude(viewerId: string | null) {
   return {
     university: true,
     members: { where: { userId: viewerId ?? '' }, select: { status: true } },
-    _count: { select: { members: { where: { status: 'ACTIVE' } } } },
+    _count: { select: { members: { where: { status: 'ACTIVE' } }, posts: { where: { deletedAt: null } } } },
   } satisfies Prisma.CommunityInclude;
 }
 
@@ -52,6 +52,8 @@ export function toCommunityView(row: CommunityRow, viewerUniversityId: string | 
     subjectCode: row.subjectCode,
     description: row.description,
     memberCount: row._count.members,
+    /** Số bài (không lộ nội dung): người chưa tham gia thấy ở màn khóa tab "Bài viết". */
+    postCount: row._count.posts,
     membership: membershipOf(status),
     canJoin: communityJoinBlocker(row, { universityId: viewerUniversityId, status }) === null,
   };
@@ -245,6 +247,7 @@ export class CommunityService {
       where: {
         communityId: id,
         status: query.status,
+        ...(query.q && { user: { fullName: { contains: query.q, mode: 'insensitive' as const } } }),
         ...(cursor && at ? { OR: [{ joinedAt: { lt: at } }, { joinedAt: at, userId: { lt: cursor.id } }] } : {}),
       },
       include: { user: { select: { fullName: true, profile: { select: { avatarUrl: true } } } } },

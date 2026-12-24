@@ -4,11 +4,13 @@ export { CommunityGate, JoinBar } from './components/CommunityGate';
 export { CreateCommunityDialog } from './components/CreateCommunityDialog';
 export { MembershipButton } from './components/MembershipButton';
 export { useCommunities, useCommunity, useMyCommunities } from './hooks/useCommunities';
+export { usePostCommunities } from './hooks/usePostCommunities';
 export {
   canPreview,
   normalizeSearch,
   TYPE_LABELS,
   type Community,
+  type CommunityMember,
   type CommunityType,
   type Membership,
   type Visibility,

@@ -4,7 +4,8 @@
  */
 import type { Community, Membership } from '../features/communities';
 
-export type CommunitySeed = Omit<Community, 'membership' | 'canJoin'>;
+/** postCount tính từ kho bài mock lúc xem (communities-api.mock). */
+export type CommunitySeed = Omit<Community, 'membership' | 'canJoin' | 'postCount'>;
 
 const HCMUTE = { id: 'hcmute', shortName: 'HCMUTE' };
 const UIT = { id: 'uit', shortName: 'UIT' };

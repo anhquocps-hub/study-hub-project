@@ -17,19 +17,35 @@ export class ApiError extends Error {
   readonly status: number;
   /** Lỗi theo từng trường form do BE trả về, ví dụ { email: 'Email đã được sử dụng.' }. */
   readonly fieldErrors: Record<string, string>;
+  /** Mã lỗi máy đọc được (openapi `Error.code`), ví dụ COMMUNITY_MEMBERS_ONLY. */
+  readonly code?: string;
+  /** Dữ liệu kèm theo (openapi `Error.details`), ví dụ cộng đồng chứa bài bị khóa. */
+  readonly details?: Record<string, unknown>;
 
-  constructor(status: number, message: string, fieldErrors: Record<string, string> = {}) {
+  constructor(
+    status: number,
+    message: string,
+    fieldErrors: Record<string, string> = {},
+    extra: { code?: string; details?: Record<string, unknown> } = {},
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.fieldErrors = fieldErrors;
+    this.code = extra.code;
+    this.details = extra.details;
   }
 }
 
 /** Đọc body lỗi theo định dạng: { message, fieldErrors? }. */
-function parseErrorBody(body: unknown): { message: string; fieldErrors: Record<string, string> } {
+function parseErrorBody(body: unknown): {
+  message: string;
+  fieldErrors: Record<string, string>;
+  code?: string;
+  details?: Record<string, unknown>;
+} {
   if (typeof body !== 'object' || body === null) return { message: GENERIC_ERROR, fieldErrors: {} };
-  const { message, fieldErrors } = body as { message?: unknown; fieldErrors?: unknown };
+  const { message, fieldErrors, code, details } = body as { message?: unknown; fieldErrors?: unknown; code?: unknown; details?: unknown };
 
   const validFieldErrors: Record<string, string> = {};
   if (typeof fieldErrors === 'object' && fieldErrors !== null) {
@@ -41,6 +57,8 @@ function parseErrorBody(body: unknown): { message: string; fieldErrors: Record<s
   return {
     message: typeof message === 'string' && message !== '' ? message : GENERIC_ERROR,
     fieldErrors: validFieldErrors,
+    ...(typeof code === 'string' && { code }),
+    ...(typeof details === 'object' && details !== null && { details: details as Record<string, unknown> }),
   };
 }
 
@@ -153,8 +171,8 @@ function isBannedError(error: ApiError) {
 
 async function toApiError(response: Response): Promise<ApiError> {
   const body: unknown = await response.json().catch(() => null);
-  const { message, fieldErrors } = parseErrorBody(body);
-  return new ApiError(response.status, message, fieldErrors);
+  const { message, fieldErrors, code, details } = parseErrorBody(body);
+  return new ApiError(response.status, message, fieldErrors, { code, details });
 }
 
 export async function request(path: string, init: RequestInit = {}): Promise<unknown> {

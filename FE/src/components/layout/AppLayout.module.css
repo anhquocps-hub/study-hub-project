@@ -786,3 +786,39 @@
     align-items: center;
   }
 }
+
+/* Nhóm đã tắt thông báo (thanh trái). */
+.mutedIcon {
+  flex: none;
+  margin-left: auto;
+  color: var(--text-muted);
+}
+
+/* Nút "+" cạnh tiêu đề "Không gian nhóm": vùng bấm 28px, ảnh 16px. */
+.sectionAction {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -6px -6px -6px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-xs);
+  background: none;
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+.sectionAction:hover {
+  background: var(--ui-card);
+  opacity: 1;
+}
+
+.sectionAction:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
+.allSpaces {
+  margin: 2px 12px 0;
+}

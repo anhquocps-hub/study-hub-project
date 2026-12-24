@@ -41,3 +41,4 @@ export { Toaster } from './shadcn/sonner';
 export { toast } from 'sonner';
 export { useStackedTable } from './useStackedTable';
 export { DialogFrame, DialogFrameTitle } from './DialogFrame';
+export { IconActionButton } from './IconActionButton';

@@ -15,6 +15,14 @@ export class AppError extends Error {
     this.code = code;
     return this;
   }
+
+  /** Dữ liệu kèm theo để FE hiện thông báo cụ thể (openapi `Error.details`). */
+  details?: Record<string, unknown>;
+
+  withDetails(details: Record<string, unknown>): this {
+    this.details = details;
+    return this;
+  }
 }
 
 export class BadRequestError extends AppError {

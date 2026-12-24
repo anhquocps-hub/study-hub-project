@@ -94,6 +94,40 @@
   color: var(--ui-purple-text);
 }
 
+/* Bài trong cộng đồng: chip dẫn tới cộng đồng, ổ khóa = chỉ thành viên xem được. */
+.chipCommunity {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.chipCommunity:hover {
+  text-decoration: underline;
+}
+
+.chipCommunity:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+.chipCommunity svg {
+  flex-shrink: 0;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .meta,
 .label {
   font-size: var(--font-size-xs);

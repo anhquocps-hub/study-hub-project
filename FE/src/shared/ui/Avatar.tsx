@@ -7,6 +7,8 @@ interface AvatarProps {
   size?: 'md' | 'lg';
   /** Ghi đè kích thước/bo góc khi cần khác hai cỡ chuẩn (ví dụ avatar trong chat). */
   className?: string;
+  /** Ảnh chỉ để trang trí, khi tên người đã đứng ngay cạnh (ví dụ trong một liên kết có tên): ẩn khỏi trình đọc màn hình. */
+  decorative?: boolean;
 }
 
 const avatarVariants = cva(
@@ -34,11 +36,18 @@ function getInitials(name: string): string {
  * Ảnh đại diện; chưa có ảnh thì hiện chữ cái đầu của tên. Kiểu theo Avatar của shadcn/ui nhưng không dùng
  * AvatarPrimitive của Radix: Radix chỉ gắn <img> sau khi ảnh tải xong, làm ảnh nháy chữ cái trước.
  */
-export function Avatar({ name, src, size = 'md', className }: AvatarProps) {
+export function Avatar({ name, src, size = 'md', className, decorative = false }: AvatarProps) {
   const classes = cn(avatarVariants({ size }), className);
-  if (src) return <img className={classes} src={src} alt={`Ảnh đại diện của ${name}`} />;
+  const label = `Ảnh đại diện của ${name}`;
+  if (src) return <img className={classes} src={src} alt={decorative ? '' : label} />;
+  if (decorative)
+    return (
+      <span className={classes} aria-hidden="true">
+        {getInitials(name)}
+      </span>
+    );
   return (
-    <span className={classes} role="img" aria-label={`Ảnh đại diện của ${name}`}>
+    <span className={classes} role="img" aria-label={label}>
       {getInitials(name)}
     </span>
   );

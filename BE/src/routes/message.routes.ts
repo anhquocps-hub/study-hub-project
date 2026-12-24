@@ -9,5 +9,8 @@ messageRouter.post('/channels/:channelId/messages', authenticate, MessageControl
 messageRouter.patch('/messages/:messageId', authenticate, MessageController.update);
 messageRouter.delete('/messages/:messageId', authenticate, MessageController.remove);
 messageRouter.get('/channels/:channelId/pins', authenticate, MessageController.listPins);
+messageRouter.get('/channels/:channelId/members', authenticate, MessageController.listMembers);
+messageRouter.get('/me/notification-settings', authenticate, MessageController.listNotificationSettings);
+messageRouter.put('/me/notification-settings/:kind/:groupId', authenticate, MessageController.updateNotificationSetting);
 messageRouter.put('/messages/:messageId/pin', authenticate, MessageController.pin);
 messageRouter.delete('/messages/:messageId/pin', authenticate, MessageController.unpin);

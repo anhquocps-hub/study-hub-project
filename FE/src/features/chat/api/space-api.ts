@@ -1,7 +1,26 @@
 // F08: thành viên, kênh, rời / đóng Space (BE đã có từ PR #16).
 import { z } from 'zod';
 import { request } from '../../../services/http-client';
-import { spaceChannelSchema, spaceMemberSchema, type SpaceChannel, type SpaceMember } from '../model/space-schemas';
+import { chatRoomSchema, type ChatRoom } from '../model/chat-schemas';
+import {
+  inviteCandidateSchema,
+  inviteLinkPreviewSchema,
+  inviteLinkSchema,
+  inviteResultSchema,
+  spaceCardSchema,
+  spaceChannelSchema,
+  spaceInviteSchema,
+  spaceMemberSchema,
+  type InviteCandidate,
+  type InviteLink,
+  type InviteLinkExpiry,
+  type InviteLinkPreview,
+  type InviteResult,
+  type SpaceCard,
+  type SpaceChannel,
+  type SpaceInvite,
+  type SpaceMember,
+} from '../model/space-schemas';
 
 const id = encodeURIComponent;
 
@@ -51,4 +70,60 @@ export async function renameChannel(channelId: string, name: string): Promise<Sp
 
 export async function deleteChannel(channelId: string): Promise<void> {
   await request(`/channels/${id(channelId)}`, { method: 'DELETE' });
+}
+
+// ---- Tự tạo Space, trang /spaces, lời mời và link mời ----
+
+const items = <T extends z.ZodType>(schema: T) => z.object({ items: z.array(schema) });
+
+export async function createSpace(input: { name: string; description: string }): Promise<ChatRoom> {
+  return chatRoomSchema.parse(await request('/spaces', { method: 'POST', body: JSON.stringify(input) }));
+}
+
+export async function listSpaceOverview(status: 'active' | 'closed', signal?: AbortSignal): Promise<SpaceCard[]> {
+  return items(spaceCardSchema).parse(await request(`/me/spaces/overview?status=${status}`, { signal })).items;
+}
+
+export async function listInviteCandidates(spaceId: string, signal?: AbortSignal): Promise<InviteCandidate[]> {
+  return items(inviteCandidateSchema).parse(await request(`/spaces/${id(spaceId)}/invite-candidates`, { signal })).items;
+}
+
+export async function inviteToSpace(spaceId: string, userIds: string[]): Promise<InviteResult> {
+  const data = await request(`/spaces/${id(spaceId)}/invites`, { method: 'POST', body: JSON.stringify({ userIds }) });
+  return inviteResultSchema.parse(data);
+}
+
+export async function listMySpaceInvites(signal?: AbortSignal): Promise<SpaceInvite[]> {
+  return items(spaceInviteSchema).parse(await request('/me/space-invites', { signal })).items;
+}
+
+export async function acceptSpaceInvite(inviteId: string): Promise<{ spaceId: string }> {
+  const data = await request(`/space-invites/${id(inviteId)}/accept`, { method: 'POST' });
+  return z.object({ spaceId: z.string() }).parse(data);
+}
+
+export async function declineSpaceInvite(inviteId: string): Promise<void> {
+  await request(`/space-invites/${id(inviteId)}/decline`, { method: 'POST' });
+}
+
+export async function listInviteLinks(spaceId: string, signal?: AbortSignal): Promise<InviteLink[]> {
+  return items(inviteLinkSchema).parse(await request(`/spaces/${id(spaceId)}/invite-links`, { signal })).items;
+}
+
+export async function createInviteLink(spaceId: string, input: { expiresIn: InviteLinkExpiry; maxUses: number | null }): Promise<InviteLink> {
+  const data = await request(`/spaces/${id(spaceId)}/invite-links`, { method: 'POST', body: JSON.stringify(input) });
+  return inviteLinkSchema.parse(data);
+}
+
+export async function revokeInviteLink(linkId: string): Promise<void> {
+  await request(`/invite-links/${id(linkId)}`, { method: 'DELETE' });
+}
+
+export async function previewInviteLink(code: string, signal?: AbortSignal): Promise<InviteLinkPreview> {
+  return inviteLinkPreviewSchema.parse(await request(`/invites/${id(code)}`, { signal }));
+}
+
+export async function joinByInviteLink(code: string): Promise<{ spaceId: string }> {
+  const data = await request(`/invites/${id(code)}/join`, { method: 'POST' });
+  return z.object({ spaceId: z.string() }).parse(data);
 }

@@ -1,7 +1,15 @@
 import { request } from '../../../services/http-client';
 import { appendPageQuery, pageSchema, type Page, type PageQuery } from '../../../shared/lib/pagination';
 import { z } from 'zod';
-import { mentionCandidateSchema, postSchema, type MentionCandidate, type Post, type PostInput } from '../model/post-schemas';
+import {
+  mentionCandidateSchema,
+  postSchema,
+  shareTargetsSchema,
+  type MentionCandidate,
+  type Post,
+  type PostInput,
+  type ShareTargets,
+} from '../model/post-schemas';
 import { recruitmentSchema, type Recruitment } from '../model/recruitment-schemas';
 
 export interface PostQuery extends PageQuery {
@@ -9,6 +17,8 @@ export interface PostQuery extends PageQuery {
   subject?: string;
   /** Chỉ bài của người này (vd bài tuyển của mình để mời bạn). */
   authorId?: string;
+  /** Chỉ bài trong cộng đồng này (tab "Bài viết" của cộng đồng). */
+  communityId?: string;
 }
 
 const postPageSchema = pageSchema(postSchema);
@@ -18,6 +28,7 @@ export async function listPosts(query: PostQuery = {}, signal?: AbortSignal): Pr
   const params = new URLSearchParams();
   if (query.subject) params.set('subject', query.subject);
   if (query.authorId) params.set('authorId', query.authorId);
+  if (query.communityId) params.set('communityId', query.communityId);
   appendPageQuery(params, query);
   const search = params.size ? `?${params}` : '';
   return postPageSchema.parse(await request(`/posts${search}`, { signal }));
@@ -53,6 +64,34 @@ export async function deletePost(postId: string): Promise<void> {
 /** Bật/tắt thích; BE trả về bài viết sau khi cập nhật. */
 export async function toggleLike(postId: string): Promise<Post> {
   return postSchema.parse(await request(`/posts/${encodeURIComponent(postId)}/like`, { method: 'POST' }));
+}
+
+/** Lưu / bỏ lưu bài để xem lại ở trang "Đã lưu"; BE trả về bài sau khi cập nhật. */
+export async function setSaved(postId: string, saved: boolean): Promise<Post> {
+  const data = await request(`/posts/${encodeURIComponent(postId)}/save`, { method: saved ? 'PUT' : 'DELETE' });
+  return postSchema.parse(data);
+}
+
+/** GET /me/saved-posts: bài đã lưu, lưu gần nhất trước. */
+export async function listSavedPosts(query: PageQuery = {}, signal?: AbortSignal): Promise<Page<Post>> {
+  const params = new URLSearchParams();
+  appendPageQuery(params, query);
+  const search = params.size ? `?${params}` : '';
+  return postPageSchema.parse(await request(`/me/saved-posts${search}`, { signal }));
+}
+
+/** Nơi nhận bài chia sẻ: một không gian nhóm, hoặc tin nhắn riêng với một người bạn (BE tự mở cuộc trò chuyện). */
+export type ShareTarget = { spaceId: string } | { userId: string };
+
+/** Không gian nhóm đang tham gia và bạn bè: nơi có thể gửi bài vào. */
+export async function listShareTargets(signal?: AbortSignal): Promise<ShareTargets> {
+  const [spaces, friends] = await Promise.all([request('/me/spaces', { signal }), request('/me/friends', { signal })]);
+  return shareTargetsSchema.parse({ spaces, friends: z.array(z.object({ user: z.unknown() })).parse(friends).map((f) => f.user) });
+}
+
+/** Gửi bài vào chat của nơi nhận, kèm lời nhắn (có thể rỗng). */
+export async function sharePost(postId: string, target: ShareTarget, note: string): Promise<void> {
+  await request(`/posts/${encodeURIComponent(postId)}/share`, { method: 'POST', body: JSON.stringify({ ...target, note }) });
 }
 
 /** Owner ngừng tuyển (BR-F05-05). */

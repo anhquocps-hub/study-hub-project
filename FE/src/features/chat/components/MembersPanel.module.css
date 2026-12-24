@@ -1,0 +1,136 @@
+/* Cột thành viên bên phải màn chat (MembersPanel). */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: 240px;
+  min-height: 0;
+  padding: var(--space-4) var(--space-2);
+  overflow-y: auto;
+  border-left: 1px solid var(--ui-border);
+  background: var(--ui-card-low);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.groupTitle {
+  margin: 0;
+  padding: 0 var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--ui-text);
+  text-decoration: none;
+}
+
+.row:hover {
+  background: var(--ui-chip);
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+/* Người ngoại tuyến hiện mờ (vẫn đạt tương phản vì tên dùng text-secondary, không giảm opacity chữ). */
+.offline .name {
+  color: var(--text-secondary);
+}
+
+.offline .avatar {
+  opacity: 0.55;
+}
+
+.avatarWrap {
+  position: relative;
+  flex: none;
+}
+
+.avatar {
+  width: 32px;
+  height: 32px;
+}
+
+.dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ui-card-low);
+  border-radius: var(--radius-full);
+  background: var(--color-success);
+}
+
+.name {
+  overflow: hidden;
+  font-size: var(--font-size-md);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crown {
+  flex: none;
+  color: var(--color-warning);
+}
+
+.more,
+.error {
+  margin: 0;
+  padding: 0 var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.error {
+  color: var(--color-danger-text);
+}
+
+.retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

@@ -1,6 +1,6 @@
-import { Prisma } from '@prisma/client';
+import { Prisma, type SpaceJoinSource } from '@prisma/client';
 import { prisma } from '../db/client.js';
-import { canOwnerSetStatus, statusAfterMemberAdded } from '../policies/recruitment.policy.js';
+import { canOwnerSetStatus, statusAfterMemberAdded, takesSeat } from '../policies/recruitment.policy.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { nameKey } from '../utils/slug.js';
 import type {
@@ -22,7 +22,7 @@ export function recruitmentInclude(viewerId: string) {
   return {
     project: true,
     studyGroup: { include: { subject: true, university: true, major: true } },
-    space: { select: { id: true, members: { where: { status: 'ACTIVE' }, select: { userId: true } } } },
+    space: { select: { id: true, members: { where: { status: 'ACTIVE' }, select: { userId: true, joinedVia: true } } } },
     joinRequests: { where: { userId: viewerId }, select: { status: true } },
     invitations: {
       where: { inviteeId: viewerId },
@@ -37,8 +37,8 @@ export function recruitmentInclude(viewerId: string) {
 type RecruitmentRow = Prisma.RecruitmentGetPayload<{ include: ReturnType<typeof recruitmentInclude> }>;
 
 /** Số thành viên đang ở trong nhóm, không tính owner (BR-F05-04). Chưa có Space (F07) thì là 0. */
-function acceptedCountOf(row: { ownerId: string; space: { members: { userId: string }[] } | null }) {
-  return row.space?.members.filter((m) => m.userId !== row.ownerId).length ?? 0;
+function acceptedCountOf(row: { ownerId: string; space: { members: { userId: string; joinedVia: SpaceJoinSource }[] } | null }) {
+  return row.space?.members.filter((m) => takesSeat(m, row.ownerId)).length ?? 0;
 }
 
 /** Đúng schema `Recruitment` trong openapi.yaml. */

@@ -21,7 +21,7 @@ const MAI = { id: 'u-mai', fullName: 'Phạm Ngọc Mai', avatarUrl: null };
 
 type SeedPost = Omit<
   Post,
-  'commentCount' | 'likedByMe' | 'updatedAt' | 'seeking' | 'recruitment' | 'attachments' | 'communityId' | 'isEdited' | 'mentions'
+  'commentCount' | 'likedByMe' | 'savedByMe' | 'updatedAt' | 'seeking' | 'recruitment' | 'attachments' | 'communityId' | 'community' | 'isEdited' | 'mentions'
 > &
   Partial<Pick<Post, 'seeking' | 'recruitment'>>;
 
@@ -191,10 +191,12 @@ function buildSeed(): { posts: Post[]; comments: Comment[] } {
     mentions: [],
     attachments: [],
     communityId: null,
+    community: null,
     isEdited: false,
     ...structuredClone(seed),
     commentCount: comments.filter((comment) => comment.postId === seed.id).length,
     likedByMe: false,
+    savedByMe: false,
     updatedAt: seed.createdAt,
   }));
   return { posts, comments };

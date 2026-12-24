@@ -8,9 +8,10 @@ import { ReportDialog } from '../../reports';
 import { spaceApi } from '../api';
 import { ROLE_LABELS, type ChatRoom } from '../model/chat-schemas';
 import { canManage, channelNameSchema, type SpaceChannel, type SpaceMember } from '../model/space-schemas';
+import { InviteMembersDialog } from './InviteMembersDialog';
 import styles from './SpaceSettings.module.css';
 
-type Panel = 'members' | 'channels' | 'leave' | 'close' | 'report' | null;
+type Panel = 'members' | 'invite' | 'channels' | 'leave' | 'close' | 'report' | null;
 
 interface SpaceSettingsProps {
   room: ChatRoom;
@@ -18,7 +19,7 @@ interface SpaceSettingsProps {
   onChanged: () => void;
 }
 
-/** Menu bánh răng của Space (F08): thành viên, quản lý kênh, rời / đóng nhóm. */
+/** Menu bánh răng của Space (F08): thành viên, mời thành viên, quản lý kênh, rời / đóng nhóm. */
 export function SpaceSettings({ room, onChanged }: SpaceSettingsProps) {
   const navigate = useNavigate();
   const [panel, setPanel] = useState<Panel>(null);
@@ -45,6 +46,11 @@ export function SpaceSettings({ room, onChanged }: SpaceSettingsProps) {
           Thành viên ({room.memberCount})
         </button>
         {(role === 'OWNER' || role === 'MODERATOR') && isOpen && (
+          <button type="button" role="menuitem" onClick={() => setPanel('invite')}>
+            Mời thành viên
+          </button>
+        )}
+        {(role === 'OWNER' || role === 'MODERATOR') && isOpen && (
           <button type="button" role="menuitem" onClick={() => setPanel('channels')}>
             Quản lý kênh
           </button>
@@ -67,6 +73,7 @@ export function SpaceSettings({ room, onChanged }: SpaceSettingsProps) {
       </div>
 
       {panel === 'members' && <MembersModal room={room} onClose={() => setPanel(null)} />}
+      {panel === 'invite' && <InviteMembersDialog room={room} onClose={() => setPanel(null)} />}
       {panel === 'report' && <ReportDialog target={{ type: 'SPACE', id: room.id, name: room.name }} onClose={() => setPanel(null)} />}
       {panel === 'channels' && (
         <ChannelsModal
@@ -80,7 +87,7 @@ export function SpaceSettings({ room, onChanged }: SpaceSettingsProps) {
       {panel === 'leave' && (
         <ConfirmDialog
           title="Rời nhóm?"
-          message="Bạn sẽ không xem được tin nhắn của nhóm nữa. Muốn quay lại thì cần chủ nhóm nhận lại."
+          message="Bạn sẽ không xem được tin nhắn của nhóm nữa. Muốn quay lại thì cần trưởng nhóm mời lại hoặc gửi link mời."
           confirmLabel="Rời nhóm"
           isBusy={confirm.busy}
           error={confirm.error}
