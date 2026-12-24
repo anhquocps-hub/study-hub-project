@@ -10,6 +10,13 @@ import { ApiError } from '../../../services/http-client';
 import { MOCK_COMMUNITIES } from '../../../test/mock-communities';
 import { mockDb } from '../../../test/mock-db';
 import {
+  DEFAULT_NOTIFY_LEVEL,
+  type ChannelMember,
+  type ChannelMembers,
+  type GroupKind,
+  type MuteFor,
+  type NotificationSetting,
+  type NotifyLevel,
   MAX_PINNED_MESSAGES,
   MESSAGE_PAGE_SIZE,
   type Channel,
@@ -178,6 +185,11 @@ function requireSession() {
   return userId;
 }
 
+/** Mock tạo Space (space-api.mock): thêm vào danh sách phòng để thanh bên và getRoom thấy. */
+export function addMockSpace(summary: RoomSummary) {
+  MY_ROOMS.unshift(summary);
+}
+
 export async function getMyRooms(signal?: AbortSignal): Promise<RoomSummary[]> {
   await mockDb.delay(200);
   signal?.throwIfAborted();
@@ -253,6 +265,10 @@ export async function sendMessage(channelId: string, input: SendMessageInput): P
     replyTo: target
       ? { id: target.id, authorName: target.author.fullName, excerpt: target.isDeleted ? '' : target.content.slice(0, 100), isDeleted: target.isDeleted }
       : null,
+    mentions: (input.mentionIds ?? []).flatMap((id) => {
+      const person = [LE_NAM, TUAN, MAI, THAY_A, KHOA].find((p) => p.id === id);
+      return person ? [{ id: person.id, fullName: person.fullName }] : [];
+    }),
     isEdited: false,
     isDeleted: false,
     pinnedAt: null,
@@ -338,4 +354,52 @@ export function subscribe(
   listeners.set(channelId, set);
   queueMicrotask(() => onStatus('connected'));
   return () => set.delete(onEvent);
+}
+
+// ---- Thành viên trực tuyến, cài đặt thông báo (mock) ----
+
+const MOCK_ONLINE = new Set([LE_NAM.id, TUAN.id]);
+
+/** Mock: thành viên mẫu cố định cho mọi kênh, Lê Nam và Tuấn đang trực tuyến. */
+export async function getChannelMembers(_channelId: string, signal?: AbortSignal): Promise<ChannelMembers> {
+  await mockDb.delay(150);
+  signal?.throwIfAborted();
+  const userId = requireSession();
+  const all: ChannelMember[] = [
+    { ...LE_NAM, role: 'OWNER' },
+    { ...TUAN, role: 'MODERATOR' },
+    { ...me(userId), role: 'MEMBER' },
+    { ...MAI, role: 'MEMBER' },
+    { ...KHOA, role: 'MEMBER' },
+  ].map(({ id, fullName, avatarUrl, role }) => ({ id, fullName, avatarUrl, role: role as GroupRole }));
+  const online = all.filter((m) => MOCK_ONLINE.has(m.id) || m.id === userId);
+  const offline = all.filter((m) => !online.includes(m));
+  return { onlineCount: online.length, offlineCount: offline.length, online, offline };
+}
+
+const SETTINGS = new Map<string, NotificationSetting>();
+
+export async function listNotificationSettings(signal?: AbortSignal): Promise<NotificationSetting[]> {
+  await mockDb.delay(100);
+  signal?.throwIfAborted();
+  requireSession();
+  return [...SETTINGS.values()];
+}
+
+export async function updateNotificationSetting(
+  kind: GroupKind,
+  groupId: string,
+  input: { level?: NotifyLevel; muteFor?: MuteFor },
+): Promise<NotificationSetting> {
+  await mockDb.delay(150);
+  requireSession();
+  const key = `${kind}:${groupId}`;
+  const current = SETTINGS.get(key);
+  let mutedUntil = current?.mutedUntil ?? null;
+  if (input.muteFor === null) mutedUntil = null;
+  else if (input.muteFor === 'forever') mutedUntil = '9999-12-31T00:00:00.000Z';
+  else if (typeof input.muteFor === 'number') mutedUntil = new Date(Date.now() + input.muteFor * 60_000).toISOString();
+  const next: NotificationSetting = { kind, groupId, level: input.level ?? current?.level ?? DEFAULT_NOTIFY_LEVEL[kind], mutedUntil };
+  SETTINGS.set(key, next);
+  return next;
 }

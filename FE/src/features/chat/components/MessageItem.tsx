@@ -1,10 +1,11 @@
-import { Pin } from 'lucide-react';
-import { useState } from 'react';
+import { FileX, Newspaper, Pencil, Pin, PinOff, Reply, Trash2 } from 'lucide-react';
+import { useState, type ComponentProps } from 'react';
+import { Link } from 'react-router';
 import iconDownload from '../../../assets/figma/com-download.svg';
 import { fileUrl, getErrorMessage } from '../../../services/http-client';
-import { Avatar, ConfirmDialog } from '../../../shared/ui';
+import { Avatar, ConfirmDialog, IconActionButton } from '../../../shared/ui';
 import type { ChatMessage } from '../hooks/useChat';
-import { MESSAGE_MAX_LENGTH, ROLE_LABELS, type Attachment, type ChatRoom } from '../model/chat-schemas';
+import { MESSAGE_MAX_LENGTH, ROLE_LABELS, type Attachment, type ChatRoom, type SharedPost } from '../model/chat-schemas';
 import { renderMarkdown } from '../utils/markdown';
 import styles from './ChatWorkspace.module.css';
 
@@ -48,6 +49,50 @@ function AttachmentView({ attachment }: { attachment: Attachment }) {
   );
 }
 
+/** Nút icon trên thanh thao tác của tin (kiểu Zalo). */
+function ActionButton({
+  danger,
+  active,
+  ...props
+}: ComponentProps<typeof IconActionButton> & { danger?: boolean; active?: boolean }) {
+  return (
+    <IconActionButton
+      {...props}
+      data-active={active || undefined}
+      className={`${styles.msgActionBtn} ${danger ? styles.dangerText : ''}`}
+    />
+  );
+}
+
+/** Thẻ xem trước bài viết được chia sẻ vào chat: bấm để mở trang bài. */
+function SharedPostCard({ post }: { post: SharedPost }) {
+  if (post.isDeleted) {
+    return (
+      <p className={`${styles.sharedPost} ${styles.sharedPostDeleted}`}>
+        <FileX size={16} aria-hidden="true" />
+        Bài viết được chia sẻ đã bị xóa.
+      </p>
+    );
+  }
+  const text = plainExcerpt(post.title ?? post.excerpt);
+  return (
+    <Link to={`/posts/${encodeURIComponent(post.id)}`} className={styles.sharedPost}>
+      {post.imageUrl && <img src={fileUrl(post.imageUrl)} alt="" className={styles.sharedPostImage} loading="lazy" />}
+      <span className={styles.sharedPostBody}>
+        <span className={styles.sharedPostLabel}>
+          <Newspaper size={12} aria-hidden="true" />
+          Bài viết
+        </span>
+        <span className={styles.sharedPostAuthor}>
+          <Avatar name={post.authorName} src={post.authorAvatarUrl} className={styles.sharedPostAvatar} />
+          {post.authorName}
+        </span>
+        <span className={styles.sharedPostText}>{text}</span>
+      </span>
+    </Link>
+  );
+}
+
 interface MessageItemProps {
   message: ChatMessage;
   kind: ChatRoom['kind'];
@@ -67,6 +112,8 @@ interface MessageItemProps {
   pinFull?: boolean;
   /** Vừa bấm "Xem" ở thanh tin ghim: nháy nền để mắt tìm thấy tin. */
   flash?: boolean;
+  /** Người đang xem: tin nhắc tên người này được tô nổi. */
+  viewerId?: string;
 }
 
 /** Id phần tử của một tin trong luồng tin: thanh tin ghim dùng để cuộn tới. */
@@ -95,6 +142,7 @@ export function MessageItem({
   onTogglePin,
   pinFull = false,
   flash = false,
+  viewerId,
 }: MessageItemProps) {
   const [editing, setEditing] = useState<{ value: string; busy: boolean; error: string | null } | null>(null);
   const [confirm, setConfirm] = useState<{ busy: boolean; error: string | null } | null>(null);
@@ -102,6 +150,8 @@ export function MessageItem({
   const { author } = message;
   const isSent = message.status === 'sent';
   const isPinned = message.pinnedAt !== null && !message.isDeleted;
+  const mentions = message.mentions ?? [];
+  const mentionsMe = !message.isDeleted && viewerId !== undefined && mentions.some((m) => m.id === viewerId);
   const canTogglePin = onTogglePin !== undefined && (isPinned || !pinFull);
   const showActions = isSent && !message.isDeleted && !editing && (canReply || canEdit || canDelete || canTogglePin);
 
@@ -118,7 +168,7 @@ export function MessageItem({
   const saveEdit = async () => {
     if (!editing) return;
     const value = editing.value.trim();
-    if (!value && message.attachments.length === 0) {
+    if (!value && message.attachments.length === 0 && !message.sharedPost) {
       setEditing({ ...editing, error: 'Nội dung không được để trống.' });
       return;
     }
@@ -145,8 +195,8 @@ export function MessageItem({
     <article
       id={isSent ? messageDomId(message.id) : undefined}
       tabIndex={-1}
-      className={`${styles.message} ${continued ? styles.msgContinued : ''} ${message.status !== 'sent' ? styles.msgPending : ''} ${flash ? styles.msgFlash : ''} ${isPinned ? styles.msgPinned : ''}`}
-      aria-label={`Tin nhắn của ${author.fullName}${isPinned ? ' (đã ghim)' : ''}`}
+      className={`${styles.message} ${continued ? styles.msgContinued : ''} ${message.status !== 'sent' ? styles.msgPending : ''} ${flash ? styles.msgFlash : ''} ${isPinned ? styles.msgPinned : ''} ${mentionsMe ? styles.msgMentioned : ''}`}
+      aria-label={`Tin nhắn của ${author.fullName}${isPinned ? ' (đã ghim)' : ''}${mentionsMe ? ' (nhắc đến bạn)' : ''}`}
     >
       {continued ? (
         <time className={styles.gutterTime} dateTime={message.createdAt}>
@@ -221,7 +271,7 @@ export function MessageItem({
           <>
             {message.content && (
               <div className={`${styles.msgText} ${styles.bubble} ${styles.markdown}`}>
-                {renderMarkdown(message.content, styles.pre)}
+                {renderMarkdown(message.content, styles.pre, { names: mentions.map((m) => m.fullName), className: styles.mention })}
               </div>
             )}
             {message.attachments.length > 0 && (
@@ -231,6 +281,7 @@ export function MessageItem({
                 ))}
               </div>
             )}
+            {message.sharedPost && <SharedPostCard post={message.sharedPost} />}
           </>
         )}
 
@@ -251,24 +302,24 @@ export function MessageItem({
       {showActions && (
         <div className={styles.msgActions} role="group" aria-label="Thao tác với tin nhắn">
           {canReply && (
-            <button type="button" onClick={() => onReply(message)}>
-              Trả lời
-            </button>
+            <ActionButton label="Trả lời" onClick={() => onReply(message)}>
+              <Reply size={16} aria-hidden="true" />
+            </ActionButton>
           )}
           {canTogglePin && (
-            <button type="button" onClick={() => void togglePin()} disabled={pinning}>
-              {isPinned ? 'Bỏ ghim' : 'Ghim'}
-            </button>
+            <ActionButton label={isPinned ? 'Bỏ ghim' : 'Ghim'} onClick={() => void togglePin()} disabled={pinning} active={isPinned}>
+              {isPinned ? <PinOff size={16} aria-hidden="true" /> : <Pin size={16} aria-hidden="true" />}
+            </ActionButton>
           )}
           {canEdit && (
-            <button type="button" onClick={() => setEditing({ value: message.content, busy: false, error: null })}>
-              Sửa
-            </button>
+            <ActionButton label="Sửa" onClick={() => setEditing({ value: message.content, busy: false, error: null })}>
+              <Pencil size={16} aria-hidden="true" />
+            </ActionButton>
           )}
           {canDelete && (
-            <button type="button" className={styles.dangerText} onClick={() => setConfirm({ busy: false, error: null })}>
-              Xóa
-            </button>
+            <ActionButton label="Xóa" danger onClick={() => setConfirm({ busy: false, error: null })}>
+              <Trash2 size={16} aria-hidden="true" />
+            </ActionButton>
           )}
         </div>
       )}

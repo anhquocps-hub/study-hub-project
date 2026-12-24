@@ -23,6 +23,8 @@ export const communitySchema = z.object({
   subjectCode: z.string().nullable(),
   description: z.string(),
   memberCount: z.number(),
+  /** Số bài trong cộng đồng (người ngoài cũng thấy, dù không xem được nội dung). */
+  postCount: z.number().default(0),
   membership: membershipSchema,
   /** BE tính sẵn theo trường trong hồ sơ: false khi SCHOOL_ONLY mà khác trường. */
   canJoin: z.boolean(),
@@ -66,3 +68,11 @@ export function canPreview(community: Community) {
 export function normalizeSearch(text: string) {
   return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/gi, 'd').toLowerCase();
 }
+
+/** Thành viên cộng đồng, dùng cho gợi ý @ khi đăng bài trong cộng đồng. */
+export const communityMemberSchema = z.object({
+  id: z.string(),
+  fullName: z.string(),
+  avatarUrl: z.string().nullable(),
+});
+export type CommunityMember = z.infer<typeof communityMemberSchema>;

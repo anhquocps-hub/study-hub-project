@@ -28,6 +28,52 @@ function tokenFrom(socket: Socket): string | null {
   return null;
 }
 
+/**
+ * Trạng thái trực tuyến: đếm số kết nối socket của mỗi người (giữ trong bộ nhớ, một tiến trình BE).
+ * Kết nối đầu tiên → online. Ngắt kết nối cuối → chờ PRESENCE_GRACE_MS rồi mới offline, để F5 / mạng chập
+ * chờn không làm trạng thái nhấp nháy.
+ */
+const PRESENCE_GRACE_MS = Number(process.env.PRESENCE_GRACE_MS ?? 15_000);
+const connections = new Map<string, number>();
+const offlineTimers = new Map<string, ReturnType<typeof setTimeout>>();
+type PresenceListener = (userId: string, online: boolean) => void;
+let onPresence: PresenceListener = () => undefined;
+/** Gán từ presence.service để tránh import vòng. */
+export function setPresenceListener(listener: PresenceListener) {
+  onPresence = listener;
+}
+
+export function isOnline(userId: string) {
+  return connections.has(userId);
+}
+
+// connections: userId → số kết nối đang mở. Đang trong thời gian chờ thì vẫn có mục với giá trị 0 (còn online).
+function connected(userId: string) {
+  const pending = offlineTimers.get(userId);
+  if (pending) {
+    clearTimeout(pending);
+    offlineTimers.delete(userId);
+  }
+  const wasOnline = connections.has(userId);
+  connections.set(userId, (connections.get(userId) ?? 0) + 1);
+  if (!wasOnline) onPresence(userId, true);
+}
+
+function disconnected(userId: string) {
+  const count = Math.max(0, (connections.get(userId) ?? 1) - 1);
+  connections.set(userId, count);
+  if (count > 0 || offlineTimers.has(userId)) return;
+  offlineTimers.set(
+    userId,
+    setTimeout(() => {
+      offlineTimers.delete(userId);
+      if ((connections.get(userId) ?? 0) > 0) return;
+      connections.delete(userId);
+      onPresence(userId, false);
+    }, PRESENCE_GRACE_MS),
+  );
+}
+
 const userRoom = (userId: string) => `user:${userId}`;
 const channelRoom = (channelId: string) => `channel:${channelId}`;
 
@@ -53,6 +99,8 @@ export function initRealtime(server: HttpServer) {
   io.on('connection', (socket) => {
     const userId = socket.data.userId as string;
     void socket.join(userRoom(userId));
+    connected(userId);
+    socket.on('disconnect', () => disconnected(userId));
 
     socket.on('channel:join', async (payload: { channelId?: unknown }, ack?: Ack) => {
       const channelId = typeof payload?.channelId === 'string' ? payload.channelId : '';
@@ -91,6 +139,12 @@ export function emitMessageEvent(
 
 export function emitToChannel(channelId: string, type: string, payload: object) {
   io?.to(channelRoom(channelId)).emit(type, payload);
+}
+
+/** Một sự kiện tới nhiều kênh: mỗi socket chỉ nhận một lần dù đang ở nhiều kênh trong danh sách. */
+export function emitToChannels(channelIds: string[], type: string, payload: object) {
+  if (!io || channelIds.length === 0) return;
+  io.to(channelIds.map(channelRoom)).emit(type, payload);
 }
 
 export type RevokeReason = 'KICKED' | 'BANNED' | 'LEFT' | 'CHANNEL_DELETED';

@@ -68,12 +68,15 @@ test('BR-F04-04: trình duyệt gửi mime chung chung (octet-stream) → xét t
   assert.equal((await lan.upload('anh.pdf', 'image/png', 100)).status, 400);
 });
 
-test('AC-F04-05/06: community PRIVATE — người ngoài không đăng được, không thấy bài (404)', async () => {
+test('AC-F04-05/06: community PRIVATE — người ngoài không đăng được, không thấy bài (403 COMMUNITY_MEMBERS_ONLY)', async () => {
   const id = await newCommunity('Posts private', { visibility: 'PRIVATE' });
   assert.equal((await an.call('POST', '/posts', { type: 'GENERAL', content: TEXT, communityId: id })).status, 403);
 
   const post = await newPost(lan, { communityId: id });
-  assert.equal((await an.call('GET', `/posts/${post.id}`)).status, 404);
+  const locked = await an.call('GET', `/posts/${post.id}`);
+  assert.equal(locked.status, 403);
+  assert.equal(locked.json.code, 'COMMUNITY_MEMBERS_ONLY');
+  assert.equal(locked.json.details.community.id, id);
   const byAuthor = await an.call('GET', `/posts?authorId=${lan.id}`);
   assert.ok(!byAuthor.json.items.some((p: { id: string }) => p.id === post.id));
   assert.equal((await lan.call('GET', `/posts/${post.id}`)).status, 200);

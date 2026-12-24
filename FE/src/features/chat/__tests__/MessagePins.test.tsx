@@ -51,7 +51,7 @@ describe('Ghim tin nhắn trong kênh', () => {
     expect(screen.getByRole('button', { name: '3 tin đã ghim' })).toHaveAttribute('aria-expanded', 'true');
 
     // Đủ 3: tin mới không có nút "Ghim"
-    await user.type(screen.getByRole('textbox', { name: /Tin nhắn gửi vào/ }), 'Tin thứ tư{Enter}');
+    await user.type(screen.getByRole('combobox', { name: /Tin nhắn gửi vào/ }), 'Tin thứ tư{Enter}');
     const fourth = (await screen.findAllByRole('article', { name: /Tin nhắn của Sinh viên Demo/ })).at(-1)!;
     await waitFor(() => expect(within(fourth).queryByText('Đang gửi…')).not.toBeInTheDocument());
     expect(within(fourth).queryByRole('button', { name: 'Ghim' })).not.toBeInTheDocument();

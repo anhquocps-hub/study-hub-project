@@ -6,6 +6,7 @@ export type GroupAction =
   | 'channel.create'
   | 'channel.update'
   | 'member.approve'
+  | 'member.invite'
   | 'member.kick'
   | 'member.ban'
   | 'member.changeRole'
@@ -18,6 +19,7 @@ const MATRIX: Record<GroupAction, readonly GroupRole[]> = {
   'channel.create': ['OWNER', 'MODERATOR'],
   'channel.update': ['OWNER', 'MODERATOR'],
   'member.approve': ['OWNER', 'MODERATOR'],
+  'member.invite': ['OWNER', 'MODERATOR'],
   'member.kick': ['OWNER', 'MODERATOR'],
   'member.ban': ['OWNER'],
   'member.changeRole': ['OWNER'],

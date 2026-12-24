@@ -1,7 +1,10 @@
 // Gọi Community API thật của BE.
 import { request } from '../../../services/http-client';
+import { z } from 'zod';
 import {
   communityListSchema,
+  communityMemberSchema,
+  type CommunityMember,
   communitySchema,
   type Community,
   type CommunityType,
@@ -58,4 +61,12 @@ export async function cancelJoinRequest(communityId: string): Promise<Community>
 export async function leaveCommunity(communityId: string): Promise<Community> {
   const data = await request(`/communities/${encodeURIComponent(communityId)}/membership`, { method: 'DELETE' });
   return communitySchema.parse(data);
+}
+
+/** Tìm thành viên đang hoạt động theo tên (BE: chỉ thành viên mới gọi được). */
+export async function searchMembers(communityId: string, q: string, signal?: AbortSignal): Promise<CommunityMember[]> {
+  const params = new URLSearchParams({ status: 'ACTIVE', limit: '8' });
+  if (q.trim()) params.set('q', q.trim());
+  const data = await request(`/communities/${encodeURIComponent(communityId)}/members?${params}`, { signal });
+  return z.object({ items: z.array(communityMemberSchema) }).parse(data).items;
 }

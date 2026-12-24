@@ -14,11 +14,15 @@ import { updateRecruitmentSchema } from '../validations/recruitment.validation.j
 export const postRouter = Router();
 
 postRouter.get('/posts', authenticate, PostController.list);
+postRouter.get('/me/saved-posts', authenticate, PostController.listSaved);
 postRouter.post('/posts', authenticate, validateBody(createPostSchema), PostController.create);
 postRouter.get('/posts/:postId', authenticate, PostController.get);
 postRouter.patch('/posts/:postId', authenticate, validateBody(updatePostSchema), PostController.update);
 postRouter.delete('/posts/:postId', authenticate, PostController.remove);
 postRouter.post('/posts/:postId/like', authenticate, PostController.toggleLike);
+postRouter.put('/posts/:postId/save', authenticate, PostController.save);
+postRouter.delete('/posts/:postId/save', authenticate, PostController.unsave);
+postRouter.post('/posts/:postId/share', authenticate, PostController.share);
 
 postRouter.patch(
   '/posts/:postId/recruitment',
