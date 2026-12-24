@@ -15,7 +15,8 @@
     "db:seed:extra": "tsx src/db/seed-extra.ts",
     "db:reindex": "tsx src/db/reindex-search.ts",
     "db:reset": "prisma migrate reset --force --skip-generate",
-    "db:cleanup-e2e": "tsx src/db/cleanup-e2e.ts"
+    "db:cleanup-e2e": "tsx src/db/cleanup-e2e.ts",
+    "uploads:cleanup": "tsx src/db/cleanup-uploads.ts"
   },
   "prisma": {
     "seed": "tsx src/db/seed.ts"
