@@ -461,11 +461,6 @@
   font-weight: 600;
 }
 
-.tabGreen {
-  font-weight: 500;
-  color: var(--ui-green);
-}
-
 .topRight {
   display: flex;
   flex: none;
@@ -477,18 +472,37 @@
   gap: 10px;
 }
 
-.pinCount {
-  display: flex;
+/* Nút "N ghim" trên thanh tiêu đề: mở / đóng thanh tin ghim */
+.pinToggle {
+  display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 4px;
-  padding: 4px 10px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-sm);
   background: var(--ui-card);
+  font: inherit;
   font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 16px;
-  letter-spacing: 0.5px;
   color: var(--ui-text-2);
+  cursor: pointer;
+}
+
+.pinToggle svg {
+  color: var(--ui-accent);
+}
+
+.pinToggle:hover,
+.pinToggle[aria-expanded='true'] {
+  color: var(--ui-text);
+  background: var(--ui-chip);
+}
+
+.pinToggle:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
 }
 
 .search {
@@ -625,32 +639,79 @@
   color: var(--ui-on-accent);
 }
 
-.pinned {
+.pinnedBar {
   flex: none;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 16px;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 16px 10px;
+  border-bottom: 1px solid var(--ui-border-soft);
   background: var(--ui-card-low);
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
+}
+
+.pinnedTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--ui-text-2);
+}
+
+.pinnedHint {
+  font-weight: 400;
+  color: var(--ui-text-3);
+}
+
+.pinnedList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pinnedItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .pinnedIcon {
   flex: none;
+  color: var(--ui-accent);
 }
 
-.pinnedText {
+/* Cả dòng bấm được để tới tin: tên người gửi + trích đoạn một dòng */
+.pinnedJump {
   display: flex;
   flex: 1;
   gap: 8px;
   min-width: 0;
+  min-height: 28px;
+  align-items: center;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--ui-radius-xs);
+  background: none;
+  font: inherit;
   font-size: var(--font-size-xs);
   line-height: 16px;
   color: var(--ui-text-2);
+  text-align: left;
   white-space: nowrap;
+  cursor: pointer;
 }
 
-.pinnedText strong {
+.pinnedJump:hover {
+  background: var(--ui-chip);
+}
+
+.pinnedJump strong {
   flex: none;
   max-width: 40%;
   overflow: hidden;
@@ -659,9 +720,88 @@
   text-overflow: ellipsis;
 }
 
-.pinnedText span {
+.pinnedJump span {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.pinnedUnpin {
+  flex: none;
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--ui-radius-xs);
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  color: var(--ui-text-2);
+  cursor: pointer;
+}
+
+.pinnedUnpin:hover {
+  color: var(--ui-text);
+  background: var(--ui-chip);
+}
+
+.pinnedJump:focus-visible,
+.pinnedUnpin:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
+/* Tin đã ghim: viền trái gom dòng "Đã ghim" với đúng nội dung của nó (kể cả tin nối tiếp) */
+.msgPinned .msgMain {
+  padding-left: 8px;
+  border-left: 2px solid var(--ui-accent);
+}
+
+/* Dòng "Đã ghim" trên tin đã ghim */
+.pinMark {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 2px;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--ui-accent);
+}
+
+/* Vừa bấm "Xem" ở thanh tin ghim: nền nhấn nhẹ rồi tắt */
+.msgFlash {
+  background: var(--ui-accent-dim);
+  transition: background-color 0.6s ease;
+}
+
+.message:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .msgFlash {
+    transition: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .pinToggleText {
+    display: none;
+  }
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .pinToggle {
+    min-width: 44px;
+    height: 44px;
+    justify-content: center;
+  }
+
+  .pinnedJump,
+  .pinnedUnpin {
+    min-height: 44px;
+  }
 }
 
 
@@ -1084,6 +1224,90 @@
   background: var(--ui-bg-lowest);
 }
 
+/* Thẻ xem trước bài viết được chia sẻ vào chat. */
+.sharedPost {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+  max-width: 448px;
+  margin-top: 4px;
+  padding: 12px;
+  border: 1px solid var(--ui-border);
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-bg-lowest);
+  color: var(--ui-text);
+  text-decoration: none;
+}
+
+a.sharedPost:hover {
+  background: var(--ui-chip);
+}
+
+a.sharedPost:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.sharedPostDeleted {
+  align-items: center;
+  gap: 8px;
+  border-left-color: var(--ui-border);
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+  font-style: italic;
+}
+
+.sharedPostImage {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-xs);
+  object-fit: cover;
+}
+
+.sharedPostBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sharedPostLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+}
+
+.sharedPostAuthor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.sharedPostAvatar {
+  width: 20px;
+  height: 20px;
+  font-size: 10px;
+}
+
+.sharedPostText {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
 .fileExt {
   flex: none;
   display: grid;
@@ -1414,7 +1638,6 @@
 
 @media (max-width: 1279px) {
   .tabs,
-  .pinCount,
   .stack {
     display: none;
   }
@@ -1703,20 +1926,33 @@
   display: flex;
 }
 
-.msgActions button {
-  padding: 3px 8px;
+.msgActionBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border: 0;
   border-radius: 4px;
   background: none;
-  color: var(--ui-text);
-  font: inherit;
-  font-size: var(--font-size-xs);
+  color: var(--ui-text-2);
   cursor: pointer;
 }
 
-.msgActions button:hover,
-.msgActions button:focus-visible {
+.msgActionBtn:hover,
+.msgActionBtn:focus-visible {
   background: var(--ui-chip);
+  color: var(--ui-text);
+}
+
+.msgActionBtn[data-active='true'] {
+  color: var(--ui-accent);
+}
+
+.msgActionBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .dangerText {
@@ -1954,4 +2190,51 @@
 .directIntroText {
   font-size: var(--font-size-sm);
   color: var(--ui-text-2);
+}
+
+/* Ô soạn tin: gợi ý nhắc tên (@) mở phía trên ô nhập. */
+.mentionAnchor {
+  position: relative;
+}
+
+.mentionAnchor > ul {
+  top: auto;
+  bottom: 100%;
+  margin: 0 0 4px;
+}
+
+/* Cột thành viên: nằm cạnh khung chat từ 1280px; hẹp hơn thì mở bằng ngăn trượt bên phải. */
+.membersInline {
+  flex: none;
+}
+
+@media (max-width: 1279px) {
+  .membersInline {
+    display: none;
+  }
+}
+
+.membersSheet {
+  width: min(300px, 85vw);
+  padding: 0;
+}
+
+.membersSheet > aside {
+  width: 100%;
+  height: 100%;
+  border-left: 0;
+}
+
+/* Tin nhắc tên mình: viền và nền nhấn (kiểu Discord); "@Tên" trong tin được tô nổi. */
+.msgMentioned {
+  box-shadow: inset 3px 0 0 var(--color-warning);
+  background: var(--color-warning-dim);
+}
+
+.mention {
+  padding: 0 2px;
+  border-radius: var(--radius-xs);
+  background: var(--color-primary-dim);
+  color: var(--text-accent);
+  font-weight: 600;
 }

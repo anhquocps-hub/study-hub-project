@@ -1,7 +1,8 @@
+import { Lock } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { PostCard, PostFormModal, usePost, useViewer } from '../features/posts';
-import { ErrorState, Skeleton, toast } from '../shared/ui';
+import { lockedCommunityOf, PostCard, PostFormModal, usePost, useViewer } from '../features/posts';
+import { EmptyState, ErrorState, Skeleton, toast } from '../shared/ui';
 import styles from './PostDetailPage.module.css';
 
 /** Chi tiết bài viết: thẻ bài + toàn bộ bình luận (mở sẵn). */
@@ -11,6 +12,7 @@ export function PostDetailPage() {
   const { viewer, composerAuthor } = useViewer();
   const { state, retry, post, update, remove, toggleLike, setRecruitmentStatus, patchRecruitment, adjustCommentCount } = usePost(postId);
   const [isEditing, setIsEditing] = useState(false);
+  const locked = state.status === 'error' ? lockedCommunityOf(state.error) : null;
 
   const handleDelete = async () => {
     await remove();
@@ -33,7 +35,17 @@ export function PostDetailPage() {
         </div>
       )}
 
+      {locked && (
+        <EmptyState
+          icon={<Lock size={24} aria-hidden="true" />}
+          title={`Bài này chỉ dành cho thành viên ${locked.name}`}
+          message="Tham gia cộng đồng để xem bài viết và bình luận."
+          action={<Link to={`/communities/${locked.id}`}>Xem cộng đồng {locked.name}</Link>}
+        />
+      )}
+
       {state.status === 'error' &&
+        !locked &&
         (state.httpStatus === 404 ? (
           <ErrorState
             title="Không tìm thấy bài viết"

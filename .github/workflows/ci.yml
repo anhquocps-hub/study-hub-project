@@ -140,7 +140,7 @@ jobs:
         run: npx --yes @redocly/cli@2.80.0 lint --format=github-actions
 
   e2e:
-    name: E2E (kịch bản demo A và B)
+    name: E2E (kịch bản demo A–E, UI audit)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -222,6 +222,18 @@ jobs:
         working-directory: e2e
         timeout-minutes: 3
         run: npx playwright test tests/scenario-c.spec.ts || { echo '--- BE log ---'; tail -100 ../BE/server.log; exit 1; }
+
+      - name: E2E — scenario D
+        if: ${{ !cancelled() }}
+        working-directory: e2e
+        timeout-minutes: 3
+        run: npx playwright test tests/scenario-d.spec.ts || { echo '--- BE log ---'; tail -100 ../BE/server.log; exit 1; }
+
+      - name: E2E — scenario E
+        if: ${{ !cancelled() }}
+        working-directory: e2e
+        timeout-minutes: 3
+        run: npx playwright test tests/scenario-e.spec.ts || { echo '--- BE log ---'; tail -100 ../BE/server.log; exit 1; }
 
       - name: E2E — UI audit
         if: ${{ !cancelled() }}

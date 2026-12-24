@@ -39,7 +39,7 @@ describe('F09 — Markdown an toàn (BR-F09-07, AC-F09-15)', () => {
 
 const base = (id: string, createdAt: string, extra: Partial<Message> = {}): Message => ({
   id, channelId: 'c', clientId: null, author: { id: 'u', fullName: 'U', avatarUrl: null, universityName: null }, authorRole: null,
-  content: id, attachments: [], replyTo: null, isEdited: false, isDeleted: false, createdAt, updatedAt: createdAt, ...extra,
+  content: id, attachments: [], replyTo: null, isEdited: false, isDeleted: false, pinnedAt: null, createdAt, updatedAt: createdAt, ...extra,
 });
 const sent = (m: Message): ChatMessage => ({ ...m, status: 'sent' });
 

@@ -14,6 +14,35 @@
   gap: 12px;
 }
 
+/* Bình luận đã ghim: nhóm riêng trên cùng, tách khỏi danh sách thường bằng một đường kẻ */
+.pinned {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--ui-border-soft);
+}
+
+.pinnedTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--ui-text-2);
+}
+
+.pinnedTitle svg {
+  color: var(--ui-accent);
+}
+
+.pinnedCount {
+  font-weight: 400;
+  color: var(--ui-text-3);
+}
+
 .skeletonRow {
   display: flex;
   gap: 8px;
@@ -120,6 +149,41 @@
   cursor: default;
   opacity: 0.6;
   text-decoration: none;
+}
+
+/* Nút chỉ có icon trên dòng thao tác của bình luận (tên nút ở tooltip). */
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: -4px -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ui-text-2);
+  cursor: pointer;
+}
+
+.iconBtn:hover {
+  background: var(--ui-chip);
+  color: var(--ui-text);
+}
+
+.iconBtn[data-active='true'] {
+  color: var(--ui-accent);
+}
+
+.iconBtn:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.iconBtn:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
 }
 
 .danger {

@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type UIEvent } from 'react';
-import { PanelLeft as IconChannels, Plus as IconPlusLucide, Search as IconSearchLucide } from 'lucide-react';
+import {
+  Bell,
+  BellOff,
+  PanelLeft as IconChannels,
+  Pin as IconPin,
+  Plus as IconPlusLucide,
+  Search as IconSearchLucide,
+  Users,
+} from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import iconCalendar from '../../../assets/figma/com-calendar.svg';
 import iconChevron from '../../../assets/figma/chat-chevron.svg';
@@ -10,23 +18,20 @@ import iconInvite from '../../../assets/figma/chat-invite.svg';
 import iconLink from '../../../assets/figma/chat-link.svg';
 import iconMembers from '../../../assets/figma/chat-members.svg';
 import iconPalette from '../../../assets/figma/chat-palette.svg';
-import iconPinSmall from '../../../assets/figma/chat-pin-small.svg';
 import iconPin from '../../../assets/figma/chat-pin.svg';
 import iconSearch from '../../../assets/figma/chat-search.svg';
 import iconServer from '../../../assets/figma/chat-server.svg';
 import iconSettings from '../../../assets/figma/chat-settings.svg';
 import iconTerminal from '../../../assets/figma/chat-terminal.svg';
 import iconAbet from '../../../assets/figma/com-abet.svg';
-import iconClose from '../../../assets/figma/com-close.svg';
 import iconDatabase from '../../../assets/figma/com-database.svg';
 import iconComMembers from '../../../assets/figma/com-members.svg';
 import iconMegaphone from '../../../assets/figma/com-megaphone.svg';
-import iconPinBanner from '../../../assets/figma/com-pin-banner.svg';
-import iconComPin from '../../../assets/figma/com-pin.svg';
 import iconRules from '../../../assets/figma/com-rules.svg';
 import iconComSettings from '../../../assets/figma/com-settings.svg';
 import iconSyllabus from '../../../assets/figma/com-syllabus.svg';
 import { useAuth } from '../../auth';
+import { getErrorMessage } from '../../../services/http-client';
 import {
   Avatar,
   ButtonLink,
@@ -39,10 +44,15 @@ import {
   toast,
 } from '../../../shared/ui';
 import { useChannelMessages, type ChatMessage } from '../hooks/useChat';
-import type { Channel, ChannelIcon, ChatRoom } from '../model/chat-schemas';
+import { isMuted, useNotificationSettings } from '../hooks/useGroupRealtime';
+import { chatApi } from '../api';
+import type { MentionCandidate } from '../../posts';
+import { MembersPanel } from './MembersPanel';
+import { NotificationSettingsDialog } from './NotificationSettingsDialog';
+import { MAX_PINNED_MESSAGES, type Channel, type ChannelIcon, type ChatRoom, type Message } from '../model/chat-schemas';
 import { ChatComposer } from './ChatComposer';
 import { CreateChannelDialog } from './CreateChannelDialog';
-import { continuesGroup, MessageItem } from './MessageItem';
+import { continuesGroup, MessageItem, messageDomId, plainExcerpt } from './MessageItem';
 import styles from './ChatWorkspace.module.css';
 
 const CHANNEL_ICONS: Record<ChannelIcon, string> = {
@@ -124,7 +134,11 @@ function Sidebar({ room, activeId, onSelect, settingsMenu, onInvite, onCreateCha
   useEffect(() => {
     if (!menuOpen) return;
     const onPointer = (event: PointerEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
+      const target = event.target as Element;
+      // Hộp thoại mở từ menu (Thành viên, Mời thành viên…) nằm trong portal, ngoài menuRef: bấm trong đó
+      // mà đóng menu thì hộp thoại cũng bị gỡ theo.
+      if (target.closest?.('[role="dialog"], [role="alertdialog"]')) return;
+      if (!menuRef.current?.contains(target)) setMenuOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setMenuOpen(false);
@@ -155,7 +169,16 @@ function Sidebar({ room, activeId, onSelect, settingsMenu, onInvite, onCreateCha
               >
                 <img src={isCommunity ? iconComSettings : iconSettings} alt="" />
               </button>
-              {menuOpen && <div className={styles.settingsMenu}>{settingsMenu}</div>}
+              {/* Luôn gắn, chỉ ẩn: hộp thoại mở từ menu (Thành viên, Mời thành viên…) phải còn sau khi menu đóng. */}
+              <div
+                className={styles.settingsMenu}
+                hidden={!menuOpen}
+                onClick={(event) => {
+                  if ((event.target as Element).closest('[role="menuitem"]')) setMenuOpen(false);
+                }}
+              >
+                {settingsMenu}
+              </div>
             </span>
           )}
         </div>
@@ -228,6 +251,19 @@ const REVOKED_TEXT: Record<string, string> = {
   CHANNEL_DELETED: 'Kênh này đã bị xóa.',
 };
 
+/** Bỏ dấu, viết thường: gõ "@khoa" vẫn gợi ý "Đặng Khoa". */
+const fold = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase();
+
+const MEMBERS_OPEN_KEY = 'unispace-members-open';
+/** Từ bề rộng này trở lên cột thành viên nằm cạnh khung chat; hẹp hơn thì mở dạng ngăn trượt. */
+const MEMBERS_INLINE_QUERY = '(min-width: 1280px)';
+
 /** Còn cách đáy bao nhiêu px thì coi như đang ở cuối (tự cuộn khi có tin mới). */
 const NEAR_BOTTOM = 80;
 /** Cuộn lên gần đỉnh bao nhiêu px thì tải tin cũ hơn. */
@@ -258,8 +294,50 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
     [user, room.viewerRole],
   );
   const chat = useChannelMessages(channel.id, viewer);
+  const isMember = room.viewerRole !== null;
+  const [membersOpen, setMembersOpen] = useState(() => localStorage.getItem(MEMBERS_OPEN_KEY) !== 'false');
+  const [membersSheetOpen, setMembersSheetOpen] = useState(false);
+  const [notifyOpen, setNotifyOpen] = useState(false);
+  const notifySettings = useNotificationSettings(user?.id ?? null);
+  const notify = notifySettings.get(room.kind, room.id);
+  const isSilent = isMuted(notify) || notify.level === 'NONE';
+
+  const toggleMembers = () => {
+    if (window.matchMedia?.(MEMBERS_INLINE_QUERY).matches ?? true) {
+      setMembersOpen((open) => {
+        localStorage.setItem(MEMBERS_OPEN_KEY, String(!open));
+        return !open;
+      });
+    } else {
+      setMembersSheetOpen(true);
+    }
+  };
+
+  // Gợi ý nhắc tên: thành viên nhóm (tải một lần cho mỗi kênh), trừ chính mình.
+  const membersCache = useRef<{ channelId: string; list: Promise<MentionCandidate[]> } | null>(null);
+  const mentionSearch = useCallback(
+    async (q: string) => {
+      if (membersCache.current?.channelId !== channel.id) {
+        membersCache.current = {
+          channelId: channel.id,
+          list: chatApi.getChannelMembers(channel.id).then((data) =>
+            [...data.online, ...data.offline].map((m) => ({ id: m.id, fullName: m.fullName, avatarUrl: m.avatarUrl, universityName: null })),
+          ),
+        };
+        membersCache.current.list.catch(() => {
+          membersCache.current = null;
+        });
+      }
+      const needle = fold(q);
+      return (await membersCache.current.list).filter((m) => m.id !== user?.id && fold(m.fullName).includes(needle)).slice(0, 6);
+    },
+    [channel.id, user?.id],
+  );
   const [query, setQuery] = useState('');
-  const [showPinned, setShowPinned] = useState(true);
+  const [pinsOpen, setPinsOpen] = useState(true);
+  // "Xem" ở thanh tin ghim: tin cần tới (tải thêm tin cũ nếu chưa có) và tin đang nháy nền
+  const [jumpTo, setJumpTo] = useState<{ id: string; tries: number } | null>(null);
+  const [flashId, setFlashId] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [newCount, setNewCount] = useState(0);
   const [channelsOpen, setChannelsOpen] = useState(false);
@@ -273,6 +351,19 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
     ? chat.items.filter((message) => message.content.toLowerCase().includes(query.trim().toLowerCase()))
     : chat.items;
   const canDeleteOthers = room.viewerRole === 'OWNER' || room.viewerRole === 'MODERATOR';
+  const canPin = room.canPost && canDeleteOthers;
+  const pinFull = chat.pins.length >= MAX_PINNED_MESSAGES;
+
+  const togglePin = async (message: Message) => {
+    const pin = message.pinnedAt === null;
+    try {
+      await chat.setPinned(message.id, pin);
+      if (pin) setPinsOpen(true);
+      toast.success(pin ? 'Đã ghim tin lên đầu kênh.' : 'Đã bỏ ghim tin.');
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    }
+  };
 
   const scrollToBottom = useCallback(() => {
     const stream = streamRef.current;
@@ -304,7 +395,40 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
     atBottom.current = true;
     setNewCount(0);
     setReplyTo(null);
+    setJumpTo(null);
   }, [channel.id]);
+
+  // Tới tin ghim: có trong luồng thì cuộn tới + focus + nháy nền; chưa có thì tải thêm tin cũ (tối đa 10 trang)
+  useEffect(() => {
+    if (!jumpTo || chat.isLoadingOlder) return;
+    const target = document.getElementById(messageDomId(jumpTo.id));
+    if (target) {
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView?.({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+      target.focus({ preventScroll: true });
+      setFlashId(jumpTo.id);
+      setJumpTo(null);
+      return;
+    }
+    if (chat.hasOlder && jumpTo.tries < 10) {
+      loadOlder(); // giữ nguyên vị trí cuộn như khi người dùng tự kéo lên
+      setJumpTo({ id: jumpTo.id, tries: jumpTo.tries + 1 });
+      return;
+    }
+    toast.error('Không tìm thấy tin này trong kênh. Có thể tin đã bị xóa.');
+    setJumpTo(null);
+  }, [jumpTo, chat]);
+
+  useEffect(() => {
+    if (!flashId) return;
+    const timer = window.setTimeout(() => setFlashId(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [flashId]);
+
+  const viewPin = (messageId: string) => {
+    setQuery(''); // tin ghim có thể đang bị bộ lọc tìm kiếm ẩn
+    setJumpTo({ id: messageId, tries: 0 });
+  };
 
   const loadOlder = () => {
     const stream = streamRef.current;
@@ -392,19 +516,25 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
                   Giảng viên &amp; Sinh viên
                   <span className={styles.tabCount}>{room.memberCount.toLocaleString('vi-VN')}</span>
                 </span>
-                <span className={`${styles.tab} ${styles.tabGreen}`}>
-                  <img src={iconComPin} alt="" />
-                  {room.pinnedCount} ghim
-                </span>
               </div>
             )}
           </div>
           <div className={styles.topRight}>
-            {!isCommunity && (
-              <span className={styles.pinCount}>
-                <img src={iconPinSmall} alt="" />
-                {room.pinnedCount} ghim
-              </span>
+            {chat.pins.length > 0 && (
+              <button
+                type="button"
+                className={styles.pinToggle}
+                aria-expanded={pinsOpen}
+                aria-controls="pinned-messages"
+                aria-label={`${chat.pins.length} tin đã ghim`}
+                onClick={() => setPinsOpen((open) => !open)}
+              >
+                <IconPin size={14} aria-hidden="true" />
+                <span aria-hidden="true">{chat.pins.length}</span>
+                <span className={styles.pinToggleText} aria-hidden="true">
+                  ghim
+                </span>
+              </button>
             )}
             <label className={styles.search}>
               <img src={iconSearch} alt="" className={styles.searchIcon} />
@@ -428,6 +558,27 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
             >
               <IconSearchLucide size={20} aria-hidden="true" />
             </button>
+            {isMember && (
+              <button
+                type="button"
+                className={styles.iconBtn}
+                aria-label={isSilent ? 'Cài đặt thông báo (đang tắt)' : 'Cài đặt thông báo'}
+                title="Cài đặt thông báo"
+                onClick={() => setNotifyOpen(true)}
+              >
+                {isSilent ? <BellOff size={20} aria-hidden="true" /> : <Bell size={20} aria-hidden="true" />}
+              </button>
+            )}
+            <button
+              type="button"
+              className={styles.iconBtn}
+              aria-label="Danh sách thành viên"
+              aria-pressed={membersOpen}
+              title={membersOpen ? 'Ẩn danh sách thành viên' : 'Hiện danh sách thành viên'}
+              onClick={toggleMembers}
+            >
+              <Users size={20} aria-hidden="true" />
+            </button>
             <span className={styles.people}>
               <MemberStack room={room} />
               {isCommunity && (
@@ -445,17 +596,47 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
           </div>
         )}
 
-        {isCommunity && room.pinned && showPinned && (
-          <div className={styles.pinned}>
-            <img src={iconPinBanner} alt="" className={styles.pinnedIcon} />
-            <p className={styles.pinnedText}>
-              <strong>Ghim từ {room.pinned.authorName}:</strong>
-              <span>{room.pinned.text}</span>
+        {!chat.revoked && chat.pins.length > 0 && pinsOpen && (
+          <section id="pinned-messages" className={styles.pinnedBar} aria-labelledby="pinned-messages-title">
+            <p id="pinned-messages-title" className={styles.pinnedTitle}>
+              Tin đã ghim
+              {canPin && (
+                <span className={styles.pinnedHint}>
+                  {chat.pins.length}/{MAX_PINNED_MESSAGES}
+                  {pinFull && ' · bỏ ghim một tin để ghim tin khác'}
+                </span>
+              )}
             </p>
-            <button type="button" className={styles.iconBtn} aria-label="Ẩn tin ghim" onClick={() => setShowPinned(false)}>
-              <img src={iconClose} alt="" />
-            </button>
-          </div>
+            <ul className={styles.pinnedList}>
+              {chat.pins.map((pin) => {
+                const excerpt = plainExcerpt(pin.content) || (pin.attachments.length ? 'Tệp đính kèm' : '');
+                return (
+                  <li key={pin.id} className={styles.pinnedItem}>
+                    <IconPin size={14} aria-hidden="true" className={styles.pinnedIcon} />
+                    <button
+                      type="button"
+                      className={styles.pinnedJump}
+                      onClick={() => viewPin(pin.id)}
+                      aria-label={`Xem tin ghim của ${pin.author.fullName}: ${excerpt}`}
+                    >
+                      <strong>{pin.author.fullName}</strong>
+                      <span>{excerpt}</span>
+                    </button>
+                    {canPin && (
+                      <button
+                        type="button"
+                        className={styles.pinnedUnpin}
+                        onClick={() => void togglePin(pin)}
+                        aria-label={`Bỏ ghim tin của ${pin.author.fullName}`}
+                      >
+                        Bỏ ghim
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         )}
 
         {chat.revoked ? (
@@ -530,6 +711,10 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
                         onDelete={chat.remove}
                         onRetry={chat.retrySend}
                         onDiscard={chat.discard}
+                        onTogglePin={canPin ? togglePin : undefined}
+                        pinFull={pinFull}
+                        flash={flashId === message.id}
+                        viewerId={viewer?.id}
                       />
                     );
                   })}
@@ -559,11 +744,31 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
                 replyTo={replyTo}
                 onCancelReply={() => setReplyTo(null)}
                 onSend={chat.send}
+                mentionSearch={mentionSearch}
               />
             ) : (
               readOnlyBar
             )))}
       </section>
+
+      {membersOpen && <MembersPanel channelId={channel.id} className={styles.membersInline} />}
+      <Sheet open={membersSheetOpen} onOpenChange={setMembersSheetOpen}>
+        <SheetContent side="right" className={styles.membersSheet}>
+          <SheetTitle className={styles.srOnly}>Thành viên của {room.name}</SheetTitle>
+          <SheetDescription className={styles.srOnly}>Ai đang trực tuyến trong nhóm.</SheetDescription>
+          <MembersPanel channelId={channel.id} />
+        </SheetContent>
+      </Sheet>
+
+      {notifyOpen && user && (
+        <NotificationSettingsDialog
+          kind={room.kind}
+          groupId={room.id}
+          groupName={room.name}
+          userId={user.id}
+          onClose={() => setNotifyOpen(false)}
+        />
+      )}
 
       {creatingChannel && (
         <CreateChannelDialog

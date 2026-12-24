@@ -4,7 +4,8 @@ import { findVisiblePost, loadViewer, PostService } from '../services/post.servi
 import { RecruitmentService } from '../services/recruitment.service.js';
 import { toUploadError, uploadSingle, UploadService } from '../services/upload.service.js';
 import { getParamId } from '../utils/params.js';
-import { listCommentsQuery, listPostsQuery } from '../validations/post.validation.js';
+import { listCommentsQuery, listPostsQuery, listSavedPostsQuery, sharePostSchema } from '../validations/post.validation.js';
+import { MessageService } from '../services/message.service.js';
 import { requireUser } from './community.controller.js';
 
 /** Bài phải còn và người gọi được xem; không thì 404 (BR-F04-06). */
@@ -36,6 +37,19 @@ export const PostController = {
   toggleLike: handle(async (req, res) => {
     res.status(200).json(await PostService.toggleLike(getParamId(req.params.postId), requireUser(req)));
   }),
+  save: handle(async (req, res) => {
+    res.status(200).json(await PostService.setSaved(getParamId(req.params.postId), requireUser(req), true));
+  }),
+  unsave: handle(async (req, res) => {
+    res.status(200).json(await PostService.setSaved(getParamId(req.params.postId), requireUser(req), false));
+  }),
+  listSaved: handle(async (req, res) => {
+    res.status(200).json(await PostService.listSaved(requireUser(req), listSavedPostsQuery.parse(req.query)));
+  }),
+  share: handle(async (req, res) => {
+    const dto = sharePostSchema.parse(req.body ?? {});
+    res.status(201).json(await MessageService.sharePost(getParamId(req.params.postId), requireUser(req), dto));
+  }),
 
   updateRecruitment: handle(async (req, res) => {
     const actor = requireUser(req);
@@ -62,6 +76,12 @@ export const PostController = {
   updateComment: handle(async (req, res) => {
     const id = getParamId(req.params.commentId);
     res.status(200).json(await CommentService.update(id, requireUser(req), req.body.content));
+  }),
+  pinComment: handle(async (req, res) => {
+    res.status(200).json(await CommentService.setPinned(getParamId(req.params.commentId), requireUser(req), true));
+  }),
+  unpinComment: handle(async (req, res) => {
+    res.status(200).json(await CommentService.setPinned(getParamId(req.params.commentId), requireUser(req), false));
   }),
   removeComment: handle(async (req, res) => {
     await CommentService.remove(getParamId(req.params.commentId), requireUser(req));

@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 export const COMMENT_MAX_LENGTH = 2000;
+/** Mỗi bài ghim tối đa 3 bình luận gốc (giống BE). */
+export const MAX_PINNED_COMMENTS = 3;
 
 /**
  * Bình luận của bài viết. Chỉ có 1 cấp trả lời:
@@ -22,6 +24,8 @@ export const commentSchema = z.object({
   /** Bình luận gốc đã xóa nhưng còn phản hồi thì vẫn giữ chỗ (BR-F04-13). */
   isDeleted: z.boolean().default(false),
   isEdited: z.boolean().default(false),
+  /** Thời điểm tác giả bài ghim bình luận; null = không ghim. */
+  pinnedAt: z.string().nullable().default(null),
   replyCount: z.number(),
   createdAt: z.string(),
   updatedAt: z.string(),

@@ -34,7 +34,12 @@ tags:
   - name: F11
     description: Thông báo (bản tối thiểu, sự kiện F07; socket `NOTIFICATION_CREATED`) — specs/F11-notifications/spec.md
   - name: F09
-    description: Realtime chat (REST; sự kiện socket mô tả trong spec mục 8.2) — specs/F09-realtime-chat/spec.md
+    description: |
+      Realtime chat (REST; sự kiện socket mô tả trong spec mục 8.2) — specs/F09-realtime-chat/spec.md.
+      Thêm: danh sách thành viên trực tuyến, @nhắc tên, cài đặt thông báo theo nhóm. Socket phòng `channel:<id>` nhận
+      `PRESENCE_CHANGED { userId, online }` (trạng thái giữ trong bộ nhớ, trễ 15 giây trước khi báo offline);
+      phòng `user:<id>` nhận `GROUP_MESSAGE { kind, groupId, groupName, channelId, channelName, messageId, authorName, excerpt, mentioned }`
+      khi có tin mới trong nhóm mà cài đặt thông báo cho phép báo.
   - name: SOCIAL
     description: Kết bạn và nhắn tin riêng 1-1 (chỉ giữa bạn bè). Tin nhắn đọc / gửi qua Chat API F09 bằng `channelId` của cuộc trò chuyện. Socket `user:<id>` nhận `FRIENDSHIP_CHANGED { userId }` và `DIRECT_UPDATED { conversationId }`.
   - name: F12
@@ -275,7 +280,10 @@ paths:
       tags: [F04, F05]
       operationId: getPost
       summary: Xem chi tiết bài viết
-      description: Người không có quyền xem nhận 404 (BR-F04-06).
+      description: |
+        Bài trong community chỉ thành viên (và tác giả) xem được (BR-F04-06, BR-F03-12): người ngoài nhận 403
+        `COMMUNITY_MEMBERS_ONLY` kèm `details.community`. Bài đã xóa / không tồn tại / community đã lưu trữ: 404.
+        Bình luận, thích, lưu bài cũng trả 403 này.
       responses:
         '200':
           description: Chi tiết bài, kèm thông tin tuyển nếu là bài tuyển
@@ -285,6 +293,19 @@ paths:
                 $ref: '#/components/schemas/Post'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Bài trong community mà người xem chưa tham gia
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                membersOnly:
+                  value:
+                    message: Bài này chỉ dành cho thành viên cộng đồng Lập trình Web Nâng cao.
+                    code: COMMUNITY_MEMBERS_ONLY
+                    details: { community: { id: 3f0c1a52-5b8e-4f43-9d0a-1b2c3d4e5f60, name: Lập trình Web Nâng cao } }
+                    fieldErrors: {}
         '404':
           $ref: '#/components/responses/NotFound'
     patch:
@@ -350,6 +371,96 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /posts/{postId}/save:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    put:
+      tags: [F04]
+      operationId: savePost
+      summary: Lưu bài vào mục "Đã lưu"
+      description: Lưu lại bài đã lưu không đổi gì. Chỉ lưu được bài mà người xem có quyền xem.
+      responses:
+        '200':
+          description: Bài sau khi đổi, `savedByMe = true`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [F04]
+      operationId: unsavePost
+      summary: Bỏ lưu bài
+      responses:
+        '200':
+          description: Bài sau khi đổi, `savedByMe = false`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /me/saved-posts:
+    get:
+      tags: [F04]
+      operationId: listSavedPosts
+      summary: Bài người dùng đã lưu, lưu gần nhất trước
+      description: Bài đã xóa hoặc người xem không còn quyền xem thì không trả về.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Một trang bài đã lưu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /posts/{postId}/share:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    post:
+      tags: [F04, F09]
+      operationId: sharePost
+      summary: Chia sẻ bài vào chat
+      description: |
+        Gửi một tin nhắn có thẻ xem trước bài (`sharedPost`) vào đúng một nơi: kênh mặc định của một Space,
+        một cuộc trò chuyện riêng đã có, hoặc một người bạn (`userId`: mở cuộc trò chuyện riêng nếu chưa có).
+        Bài trong cộng đồng (mọi mức hiển thị) chỉ chia sẻ được bằng liên kết: gửi vào chat nhận 400 `COMMUNITY_POST` (BR-F03-12). Tin đi qua cùng đường ghi với
+        `sendMessage`, nên cũng phát `MESSAGE_CREATED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SharePostRequest'
+      responses:
+        '201':
+          description: Tin nhắn đã gửi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /posts/{postId}/comments:
     parameters:
       - $ref: '#/components/parameters/PostId'
@@ -357,7 +468,10 @@ paths:
       tags: [F04]
       operationId: listComments
       summary: Danh sách bình luận gốc, hoặc phản hồi của một bình luận
-      description: Bình luận gốc mới nhất trước; phản hồi cũ nhất trước (BR-F04-12).
+      description: |
+        Bình luận gốc mới nhất trước; phản hồi cũ nhất trước (BR-F04-12).
+        Bình luận đã ghim không nằm trong `items`: trang đầu của bình luận gốc (không `parentId`, không `cursor`)
+        trả thêm `pinned`, xếp theo thứ tự ghim.
       parameters:
         - name: parentId
           in: query
@@ -440,6 +554,53 @@ paths:
       responses:
         '204':
           description: Đã xóa
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /comments/{commentId}/pin:
+    parameters:
+      - $ref: '#/components/parameters/CommentId'
+    put:
+      tags: [F04]
+      operationId: pinComment
+      summary: Tác giả bài ghim bình luận gốc lên đầu
+      description: |
+        Chỉ tác giả bài, chỉ bình luận gốc còn hiện. Tối đa 3 bình luận ghim mỗi bài; ghim lại bình luận
+        đang ghim không đổi gì. Xóa bình luận đang ghim thì bỏ ghim.
+      responses:
+        '200':
+          description: Đã ghim (hoặc đã ghim từ trước)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [F04]
+      operationId: unpinComment
+      summary: Tác giả bài bỏ ghim bình luận
+      responses:
+        '200':
+          description: Đã bỏ ghim
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -925,7 +1086,7 @@ paths:
       tags: [F09]
       operationId: deleteMessage
       summary: Người gửi, Owner hoặc Moderator xóa tin nhắn
-      description: Xóa mềm, phát `MESSAGE_DELETED` sau khi lưu (BR-F09-04).
+      description: Xóa mềm, phát `MESSAGE_DELETED` sau khi lưu (BR-F09-04). Tin đang ghim thì bỏ ghim.
       responses:
         '204':
           description: Đã xóa
@@ -933,6 +1094,163 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /channels/{channelId}/pins:
+    parameters:
+      - $ref: '#/components/parameters/ChannelId'
+    get:
+      tags: [F09]
+      operationId: listPinnedMessages
+      summary: Tin đã ghim của kênh (tối đa 3), ghim trước đứng trước
+      description: Ai đọc được kênh thì đọc được danh sách ghim.
+      responses:
+        '200':
+          description: Danh sách tin ghim
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Message'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /messages/{messageId}/pin:
+    parameters:
+      - $ref: '#/components/parameters/MessageId'
+    put:
+      tags: [F09]
+      operationId: pinMessage
+      summary: Owner / Moderator ghim tin lên đầu kênh
+      description: |
+        Kênh Space hoặc cộng đồng, không có ở tin nhắn riêng. Tối đa 3 tin ghim mỗi kênh; ghim lại tin đang ghim
+        không đổi gì. Phát `MESSAGE_UPDATED` (tin có `pinnedAt`) để mọi người cập nhật thanh tin ghim.
+      responses:
+        '200':
+          description: Đã ghim (hoặc đã ghim từ trước)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [F09]
+      operationId: unpinMessage
+      summary: Owner / Moderator bỏ ghim tin
+      description: Phát `MESSAGE_UPDATED` (tin có `pinnedAt = null`).
+      responses:
+        '200':
+          description: Đã bỏ ghim
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /channels/{channelId}/members:
+    parameters:
+      - $ref: '#/components/parameters/ChannelId'
+    get:
+      tags: [F09]
+      operationId: listChannelMembers
+      summary: Thành viên của nhóm chứa kênh, chia Trực tuyến / Ngoại tuyến
+      description: |
+        Kênh Space, cộng đồng hoặc tin nhắn riêng. Mỗi nhóm sắp theo vai trò (Owner, Moderator, Member) rồi theo tên.
+        Trả tối đa 100 người trực tuyến và 50 người ngoại tuyến; `onlineCount`, `offlineCount` là tổng thật.
+        Không đọc được kênh thì nhận 404. FE cập nhật tiếp bằng socket `PRESENCE_CHANGED`.
+      responses:
+        '200':
+          description: Danh sách thành viên
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelMembers'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /me/notification-settings:
+    get:
+      tags: [F09]
+      operationId: listNotificationSettings
+      summary: Cài đặt thông báo người dùng đã chỉnh, theo từng nhóm
+      description: |
+        Chỉ có nhóm đã chỉnh. Nhóm không có trong danh sách dùng mặc định: Space `ALL`, cộng đồng `MENTIONS`.
+      responses:
+        '200':
+          description: Danh sách cài đặt
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NotificationSetting'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /me/notification-settings/{kind}/{groupId}:
+    parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [space, community]
+      - name: groupId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      tags: [F09]
+      operationId: updateNotificationSetting
+      summary: Đổi mức thông báo hoặc tắt tiếng một nhóm
+      description: |
+        Gửi `level`, `muteFor` hoặc cả hai. Không phải thành viên của nhóm thì nhận 404.
+        Đang tắt tiếng thì không báo gì, kể cả khi được nhắc tên.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateNotificationSettingRequest'
+      responses:
+        '200':
+          description: Cài đặt sau khi đổi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationSetting'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -1144,6 +1462,332 @@ paths:
                   $ref: '#/components/schemas/RoomSummary'
         '401':
           $ref: '#/components/responses/Unauthorized'
+
+  /spaces:
+    post:
+      tags: [F08]
+      operationId: createSpace
+      summary: Tự tạo Space không cần bài tuyển
+      description: |
+        Người tạo là Owner, có sẵn kênh `#general`. Mỗi người tối đa 10 Space tự tạo còn mở (409 `SPACE_LIMIT`).
+        Space tự tạo không gắn bài tuyển; thêm người bằng lời mời bạn bè hoặc link mời.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSpaceRequest'
+      responses:
+        '201':
+          description: Space vừa tạo, cùng dạng với GET /spaces/{spaceId}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatRoom'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /me/spaces/overview:
+    get:
+      tags: [F08]
+      operationId: listMySpaceOverview
+      summary: Thẻ nhóm cho trang /spaces
+      description: Hoạt động gần nhất (tin mới nhất, hoặc lúc tạo nếu chưa có tin) đứng trước.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [active, closed]
+            default: active
+      responses:
+        '200':
+          description: Danh sách thẻ nhóm
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SpaceCard'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /spaces/{spaceId}/invite-candidates:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+    get:
+      tags: [F08]
+      operationId: listSpaceInviteCandidates
+      summary: Bạn bè của người mời, kèm trạng thái với Space
+      description: Owner / Moderator. `state` cho biết ai chọn mời được (`AVAILABLE`).
+      responses:
+        '200':
+          description: Bạn bè và trạng thái
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SpaceInviteCandidate'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /spaces/{spaceId}/invites:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+    post:
+      tags: [F08]
+      operationId: inviteToSpace
+      summary: Owner / Moderator mời bạn bè vào Space
+      description: |
+        Chỉ mời được bạn bè. Người không mời được thì nằm trong `skipped` kèm lý do, không làm hỏng cả lô.
+        Space tối đa 50 thành viên (tính cả lời mời đang chờ). Người được mời nhận thông báo `SPACE_INVITE_CREATED`.
+        Space đã đóng: 400.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteToSpaceRequest'
+      responses:
+        '200':
+          description: Kết quả mời
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteToSpaceResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /me/space-invites:
+    get:
+      tags: [F08]
+      operationId: listMySpaceInvites
+      summary: Lời mời vào Space đang chờ của chính mình
+      responses:
+        '200':
+          description: Lời mời đang chờ, mới nhất trước
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SpaceInvite'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /space-invites/{inviteId}/accept:
+    parameters:
+      - name: inviteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [F08]
+      operationId: acceptSpaceInvite
+      summary: Nhận lời mời và vào Space
+      description: |
+        Người vào bằng lời mời không chiếm chỗ của bài tuyển (`acceptedCount` không đổi). Báo người mời bằng
+        `SPACE_INVITE_ACCEPTED`. Lời mời không còn chờ: 409. Bị chặn: 403. Space đủ 50 người: 409 `SPACE_FULL`.
+      responses:
+        '200':
+          description: Đã vào nhóm
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceIdResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /space-invites/{inviteId}/decline:
+    parameters:
+      - name: inviteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [F08]
+      operationId: declineSpaceInvite
+      summary: Từ chối lời mời vào Space
+      responses:
+        '204':
+          description: Đã từ chối
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /spaces/{spaceId}/invite-links:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+    get:
+      tags: [F08]
+      operationId: listSpaceInviteLinks
+      summary: Link mời còn dùng được (Owner / Moderator)
+      responses:
+        '200':
+          description: Link mời, mới nhất trước
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SpaceInviteLink'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [F08]
+      operationId: createSpaceInviteLink
+      summary: Tạo link mời
+      description: Ai có link và đã đăng nhập đều vào được, không cần là bạn bè. Mặc định hết hạn sau 7 ngày, không giới hạn lượt.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSpaceInviteLinkRequest'
+      responses:
+        '201':
+          description: Link vừa tạo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceInviteLink'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /invite-links/{linkId}:
+    parameters:
+      - name: linkId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      tags: [F08]
+      operationId: revokeSpaceInviteLink
+      summary: Thu hồi link mời (Owner / Moderator)
+      responses:
+        '204':
+          description: Đã thu hồi (thu hồi lại không lỗi)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /invites/{code}:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [F08]
+      operationId: previewSpaceInviteLink
+      summary: Xem trước nhóm từ link mời
+      description: Link không còn dùng được vẫn trả 200 kèm `status` để FE nói rõ lý do. Mã không tồn tại thì 404.
+      responses:
+        '200':
+          description: Thông tin nhóm và trạng thái link
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceInviteLinkPreview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /invites/{code}/join:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [F08]
+      operationId: joinSpaceByLink
+      summary: Vào Space bằng link mời
+      description: |
+        Đã là thành viên thì trả luôn `spaceId`, không tốn lượt. Link hết hạn / bị thu hồi / hết lượt / nhóm đã đóng: 409
+        (`LINK_EXPIRED`, `LINK_REVOKED`, `LINK_USED_UP`, `LINK_SPACE_CLOSED`). Bị chặn: 403. Đủ 50 người: 409 `SPACE_FULL`.
+      responses:
+        '200':
+          description: Đã vào nhóm
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceIdResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /spaces/{spaceId}:
     parameters:
@@ -2126,7 +2770,16 @@ components:
             `OWNER` (chủ bài tự xin vào / tự mời), `ALREADY_MEMBER`, `NOT_RECRUITING`, `ALREADY_PENDING`,
             `REJECTED_BEFORE`, `BANNED`, `FULL`, `REQUEST_PENDING` (người được mời đang xin vào), `ALREADY_INVITED`.
             F09 dùng `RATE_LIMITED` (429, quá 10 tin / 10 giây).
+            BR-F03-12 dùng `COMMUNITY_MEMBERS_ONLY` (403, bài trong community mà người xem chưa tham gia) và
+            `COMMUNITY_POST` (400, chia sẻ bài community vào chat: chỉ chia sẻ được bằng liên kết).
           examples: [NOT_RECRUITING]
+        details:
+          type: object
+          additionalProperties: true
+          description: |
+            Dữ liệu kèm theo để FE xử lý riêng. `COMMUNITY_MEMBERS_ONLY` có `{ community: { id, name } }`.
+          examples:
+            - community: { id: 3f0c1a52-5b8e-4f43-9d0a-1b2c3d4e5f60, name: Lập trình Web Nâng cao }
         fieldErrors:
           type: object
           additionalProperties:
@@ -2591,7 +3244,7 @@ components:
 
     Post:
       type: object
-      required: [id, type, title, content, tags, attachments, author, communityId, likeCount, commentCount, likedByMe, isEdited, createdAt, updatedAt, recruitment, seeking, mentions]
+      required: [id, type, title, content, tags, attachments, author, communityId, community, likeCount, commentCount, likedByMe, savedByMe, isEdited, createdAt, updatedAt, recruitment, seeking, mentions]
       properties:
         id:
           type: string
@@ -2615,6 +3268,13 @@ components:
         communityId:
           type: [string, 'null']
           format: uuid
+        community:
+          description: Community chứa bài (chỉ thành viên xem được, BR-F03-12); null = bài trên bảng tin
+          type: [object, 'null']
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
         likeCount:
           type: integer
         commentCount:
@@ -2622,6 +3282,9 @@ components:
           description: Không tính bình luận đã xóa (BR-F04-14)
         likedByMe:
           type: boolean
+        savedByMe:
+          type: boolean
+          description: Người xem đã lưu bài vào mục "Đã lưu"
         isEdited:
           type: boolean
         createdAt:
@@ -2768,7 +3431,7 @@ components:
         id: { type: string, format: uuid }
         type:
           type: string
-          enum: [JOIN_REQUEST_CREATED, JOIN_REQUEST_ACCEPTED, JOIN_REQUEST_REJECTED, INVITATION_CREATED, INVITATION_ACCEPTED, FRIEND_REQUEST_CREATED, FRIEND_REQUEST_ACCEPTED]
+          enum: [JOIN_REQUEST_CREATED, JOIN_REQUEST_ACCEPTED, JOIN_REQUEST_REJECTED, INVITATION_CREATED, INVITATION_ACCEPTED, FRIEND_REQUEST_CREATED, FRIEND_REQUEST_ACCEPTED, SPACE_INVITE_CREATED, SPACE_INVITE_ACCEPTED]
         actor:
           description: Người gây ra sự kiện; null nếu tài khoản đã bị xóa
           type: [object, 'null']
@@ -2831,7 +3494,7 @@ components:
 
     Comment:
       type: object
-      required: [id, postId, parentId, author, content, isDeleted, isEdited, replyCount, createdAt, updatedAt]
+      required: [id, postId, parentId, author, content, isDeleted, isEdited, pinnedAt, replyCount, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -2851,6 +3514,10 @@ components:
           type: boolean
         isEdited:
           type: boolean
+        pinnedAt:
+          type: [string, 'null']
+          format: date-time
+          description: Thời điểm tác giả bài ghim; null = không ghim
         replyCount:
           type: integer
           description: Số phản hồi chưa xóa; luôn 0 với phản hồi
@@ -2871,6 +3538,11 @@ components:
             $ref: '#/components/schemas/Comment'
         nextCursor:
           type: [string, 'null']
+        pinned:
+          type: array
+          description: Chỉ có ở trang đầu của bình luận gốc; tối đa 3, theo thứ tự ghim
+          items:
+            $ref: '#/components/schemas/Comment'
 
     RoomSummary:
       type: object
@@ -3101,6 +3773,15 @@ components:
           items:
             type: string
             format: uuid
+        mentionIds:
+          type: array
+          maxItems: 20
+          description: |
+            Người được @nhắc trong tin. BE chỉ giữ thành viên đang hoạt động của nhóm (bỏ chính người gửi);
+            tin nhắn riêng bỏ qua. Người được nhắc nhận `GROUP_MESSAGE` với `mentioned = true`.
+          items:
+            type: string
+            format: uuid
 
     UpdateMessageRequest:
       type: object
@@ -3128,7 +3809,7 @@ components:
 
     Message:
       type: object
-      required: [id, channelId, clientId, author, authorRole, content, attachments, replyTo, isEdited, isDeleted, createdAt, updatedAt]
+      required: [id, channelId, clientId, author, authorRole, content, attachments, replyTo, sharedPost, mentions, isEdited, isDeleted, pinnedAt, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -3159,16 +3840,366 @@ components:
           oneOf:
             - $ref: '#/components/schemas/MessageReplyPreview'
             - type: 'null'
+        sharedPost:
+          description: Bài được chia sẻ qua `sharePost`; null khi tin không chia sẻ bài hoặc `isDeleted = true`
+          oneOf:
+            - $ref: '#/components/schemas/SharedPostPreview'
+            - type: 'null'
+        mentions:
+          type: array
+          description: Người được @nhắc, theo thứ tự. Rỗng khi `isDeleted = true`. FE tô "@Tên" trong nội dung
+          items:
+            type: object
+            required: [id, fullName]
+            properties:
+              id:
+                type: string
+                format: uuid
+              fullName:
+                type: string
         isEdited:
           type: boolean
         isDeleted:
           type: boolean
+        pinnedAt:
+          type: [string, 'null']
+          format: date-time
+          description: Thời điểm Owner / Moderator ghim; null = không ghim
         createdAt:
           type: string
           format: date-time
         updatedAt:
           type: string
           format: date-time
+
+    CreateSpaceRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 80
+          description: Có ít nhất một chữ cái hoặc chữ số
+        description:
+          type: string
+          maxLength: 1000
+          default: ''
+
+    SpaceCard:
+      type: object
+      required: [id, name, description, status, origin, viewerRole, memberCount, onlineCount, lastMessage, createdAt, closedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [ACTIVE, CLOSED]
+        origin:
+          type: string
+          enum: [RECRUITMENT, STANDALONE]
+          description: Sinh từ bài tuyển (F07) hay tự tạo
+        viewerRole:
+          $ref: '#/components/schemas/GroupRole'
+        memberCount:
+          type: integer
+        onlineCount:
+          type: integer
+          description: Số thành viên đang có kết nối socket
+        lastMessage:
+          oneOf:
+            - type: object
+              required: [authorName, excerpt, createdAt]
+              properties:
+                authorName:
+                  type: string
+                excerpt:
+                  type: string
+                  maxLength: 120
+                createdAt:
+                  type: string
+                  format: date-time
+            - type: 'null'
+        createdAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: [string, 'null']
+          format: date-time
+
+    SpaceInviteCandidate:
+      type: object
+      required: [user, state]
+      properties:
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        state:
+          type: string
+          enum: [AVAILABLE, MEMBER, INVITED, BANNED]
+
+    InviteToSpaceRequest:
+      type: object
+      required: [userIds]
+      properties:
+        userIds:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+
+    InviteToSpaceResult:
+      type: object
+      required: [invited, skipped]
+      properties:
+        invited:
+          type: array
+          items:
+            type: string
+            format: uuid
+        skipped:
+          type: array
+          items:
+            type: object
+            required: [userId, reason]
+            properties:
+              userId:
+                type: string
+                format: uuid
+              reason:
+                type: string
+                enum: [NOT_FRIEND, ALREADY_MEMBER, ALREADY_INVITED, BANNED, SPACE_FULL]
+
+    SpaceInvite:
+      type: object
+      required: [id, space, inviter, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        space:
+          type: object
+          required: [id, name, memberCount]
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            memberCount:
+              type: integer
+        inviter:
+          $ref: '#/components/schemas/UserSummary'
+        createdAt:
+          type: string
+          format: date-time
+
+    SpaceIdResult:
+      type: object
+      required: [spaceId]
+      properties:
+        spaceId:
+          type: string
+          format: uuid
+
+    CreateSpaceInviteLinkRequest:
+      type: object
+      properties:
+        expiresIn:
+          type: string
+          enum: ['1d', '7d', never]
+          default: '7d'
+        maxUses:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 100
+          default: null
+          description: null = không giới hạn
+
+    SpaceInviteLink:
+      type: object
+      required: [id, code, expiresAt, maxUses, uses, createdBy, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          description: FE ghép thành `<origin>/join/<code>`
+        expiresAt:
+          type: [string, 'null']
+          format: date-time
+        maxUses:
+          type: [integer, 'null']
+        uses:
+          type: integer
+        createdBy:
+          type: object
+          required: [id, fullName]
+          properties:
+            id:
+              type: string
+              format: uuid
+            fullName:
+              type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    SpaceInviteLinkPreview:
+      type: object
+      required: [code, status, space, membership]
+      properties:
+        code:
+          type: string
+        status:
+          type: string
+          enum: [VALID, EXPIRED, REVOKED, USED_UP, SPACE_CLOSED]
+        space:
+          type: object
+          required: [id, name, description, memberCount]
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            description:
+              type: string
+            memberCount:
+              type: integer
+        membership:
+          type: string
+          enum: [NONE, MEMBER, BANNED]
+          description: Quan hệ của người xem với nhóm
+
+    SharedPostPreview:
+      type: object
+      description: Thẻ xem trước bài trong tin nhắn. Bài đã bị xóa thì `isDeleted = true` và các trường nội dung rỗng
+      required: [id, type, title, excerpt, authorName, authorAvatarUrl, imageUrl, isDeleted]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/PostType'
+        title:
+          type: [string, 'null']
+        excerpt:
+          type: string
+          description: Đoạn đầu nội dung bài
+        authorName:
+          type: string
+        authorAvatarUrl:
+          type: [string, 'null']
+        imageUrl:
+          type: [string, 'null']
+          description: Ảnh đính kèm đầu tiên, nếu có
+        isDeleted:
+          type: boolean
+
+    SharePostRequest:
+      type: object
+      description: Đúng một trong `spaceId`, `conversationId`, `userId`
+      properties:
+        spaceId:
+          type: string
+          format: uuid
+          description: Gửi vào kênh mặc định của Space (phải là thành viên)
+        conversationId:
+          type: string
+          format: uuid
+          description: Cuộc trò chuyện riêng đã có
+        userId:
+          type: string
+          format: uuid
+          description: Một người bạn; mở cuộc trò chuyện riêng nếu chưa có
+        note:
+          type: string
+          maxLength: 1000
+          default: ''
+          description: Lời nhắn kèm theo, thành nội dung của tin
+
+    ChannelMember:
+      type: object
+      required: [id, fullName, avatarUrl, role]
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        avatarUrl:
+          type: [string, 'null']
+        role:
+          description: Vai trò trong Space hoặc cộng đồng; null ở tin nhắn riêng
+          oneOf:
+            - $ref: '#/components/schemas/GroupRole'
+            - type: 'null'
+
+    ChannelMembers:
+      type: object
+      required: [onlineCount, offlineCount, online, offline]
+      properties:
+        onlineCount:
+          type: integer
+        offlineCount:
+          type: integer
+        online:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/ChannelMember'
+        offline:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/ChannelMember'
+
+    NotifyLevel:
+      type: string
+      enum: [ALL, MENTIONS, NONE]
+      description: |
+        `ALL`: báo mọi tin mới trong nhóm. `MENTIONS`: chỉ khi được @nhắc. `NONE`: không báo.
+
+    NotificationSetting:
+      type: object
+      required: [kind, groupId, level, mutedUntil]
+      properties:
+        kind:
+          type: string
+          enum: [SPACE, COMMUNITY]
+        groupId:
+          type: string
+          format: uuid
+        level:
+          $ref: '#/components/schemas/NotifyLevel'
+        mutedUntil:
+          type: [string, 'null']
+          format: date-time
+          description: Tắt tiếng đến thời điểm này; 9999-12-31 = đến khi bật lại; null hoặc đã qua = không tắt tiếng
+
+    UpdateNotificationSettingRequest:
+      type: object
+      description: Cần ít nhất một trong `level`, `muteFor`
+      properties:
+        level:
+          $ref: '#/components/schemas/NotifyLevel'
+        muteFor:
+          description: Số phút tắt tiếng (1 đến 43200), `forever` = đến khi bật lại, null = bật lại tiếng
+          oneOf:
+            - type: integer
+              minimum: 1
+              maximum: 43200
+            - type: string
+              const: forever
+            - type: 'null'
 
     MessagePage:
       type: object

@@ -64,8 +64,8 @@ async function smallTargets(page: Page) {
       if (!rect.width || !rect.height || getComputedStyle(el).visibility === 'hidden') continue;
       if (rect.width >= 44 && rect.height >= 44) continue;
       const style = getComputedStyle(el);
-      // Link chữ trong câu / dòng thông tin (WCAG 2.5.8 miễn trừ).
-      if (el.tagName === 'A' && (style.display === 'inline' || /authorName|avatarLink|name\b/.test(el.className))) continue;
+      // Link chữ trong câu / dòng thông tin tác giả (WCAG 2.5.8 miễn trừ); chip cộng đồng cao 26px, vẫn ≥ 24px.
+      if (el.tagName === 'A' && (style.display === 'inline' || /authorName|avatarLink|chipCommunity|name\b/.test(el.className))) continue;
       // Ô checkbox/radio gốc: vùng chạm là cả nhãn bao quanh.
       if (el instanceof HTMLInputElement && ['checkbox', 'radio'].includes(el.type) && el.closest('label')) continue;
       out.push(`${el.tagName.toLowerCase()} "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 30)}" ${Math.round(rect.width)}×${Math.round(rect.height)}`);

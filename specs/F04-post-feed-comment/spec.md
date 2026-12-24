@@ -49,11 +49,9 @@ FE đã có giao diện và mock cho phần này (`FE/src/features/posts`). Spec
 - **BR-F04-05:** Đăng vào community: người đăng phải là thành viên community đó (F03).
 - **BR-F04-06:** Ai xem được bài:
   - Bài không thuộc community: mọi user đã đăng nhập.
-  - Bài trong community `PUBLIC`: mọi user đã đăng nhập.
-  - Bài trong community `SCHOOL_ONLY`: thành viên, và user cùng trường với community.
-  - Bài trong community `PRIVATE`: chỉ thành viên.
+  - Bài trong community (mọi mức hiển thị): chỉ thành viên, và tác giả (BR-F03-12, từ 24/12).
 
-  Người không có quyền xem nhận 404 (không lộ việc bài tồn tại).
+  Người không có quyền xem bài trong community đang hoạt động nhận 403 `COMMUNITY_MEMBERS_ONLY` (kèm tên community để mời tham gia); bài đã xóa hoặc community đã lưu trữ thì 404.
 - **BR-F04-07:** Chỉ tác giả sửa được bài. Không đổi được loại bài và community sau khi tạo. Bài đã sửa hiện "đã chỉnh sửa".
 - **BR-F04-08:** Tác giả hoặc Admin xóa được bài. Xóa là xóa mềm: bài biến mất khỏi mọi danh sách, gọi xem trả 404. Bình luận và like của bài cũng ẩn theo. Nếu bài tuyển đã có Space, Space **vẫn hoạt động**, chỉ mất liên kết tới bài nguồn.
 
@@ -119,7 +117,7 @@ FE đã có giao diện và mock cho phần này (`FE/src/features/posts`). Spec
 - **AC-F04-03:** *Given* `tags = ["#React", "react", "Node.js"]` *When* tạo bài *Then* lưu thành `["React", "Node.js"]`.
 - **AC-F04-04:** *Given* id đính kèm do user khác upload, hoặc đã gắn vào bài khác *When* tạo bài *Then* nhận 400 với lỗi ở `attachmentIds`.
 - **AC-F04-05:** *Given* user không phải thành viên community X *When* đăng bài vào X *Then* nhận 403.
-- **AC-F04-06:** *Given* bài trong community `PRIVATE` *When* người ngoài community gọi xem bài *Then* nhận 404; bài cũng không có trong bảng tin hay danh sách bài của tác giả mà người đó xem.
+- **AC-F04-06:** *Given* bài trong community (kể cả `PUBLIC`) *When* người ngoài community gọi xem bài *Then* nhận 403 `COMMUNITY_MEMBERS_ONLY` kèm `details.community`; bài cũng không có trong bảng tin hay danh sách bài của tác giả mà người đó xem.
 - **AC-F04-07:** *Given* tác giả sửa nội dung bài *When* lưu *Then* nội dung đổi, `updatedAt > createdAt`, loại bài và community giữ nguyên dù request có gửi giá trị khác.
 - **AC-F04-08:** *Given* user không phải tác giả *When* sửa bài *Then* nhận 403. *When* xóa bài và không phải Admin *Then* nhận 403.
 - **AC-F04-09:** *Given* bài tuyển đã có Space *When* tác giả xóa bài *Then* gọi xem bài nhận 404, Space vẫn mở được và thành viên vẫn chat được.
@@ -202,3 +200,4 @@ Còn lại, có chủ đích:
 | 21/12/2026 | BR-F04-12: bình luận gốc mới nhất trước (giữ hành vi FE). Thêm mục 11 trạng thái triển khai | Trưởng nhóm |
 | 21/12/2026 | Thêm BR-F04-16 gắn thẻ bạn bè (@tên) và nút chèn emoji trong form bài viết | Trưởng nhóm |
 | 22/12/2026 | Đổi trạng thái thành Đã triển khai; cập nhật mục 11 sau khi có F11 bản tối thiểu | Trưởng nhóm |
+| 24/12/2026 | BR-F04-06 / AC-F04-06: bài trong community chỉ thành viên xem, người ngoài nhận 403 `COMMUNITY_MEMBERS_ONLY` (BR-F03-12) | Trưởng nhóm |

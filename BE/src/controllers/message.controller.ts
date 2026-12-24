@@ -1,7 +1,14 @@
 import { NextFunction, Request, Response } from 'express';
 import { MessageService } from '../services/message.service.js';
 import { getParamId } from '../utils/params.js';
-import { listMessagesQuery, sendMessageSchema, updateMessageSchema } from '../validations/message.validation.js';
+import {
+  listMessagesQuery,
+  sendMessageSchema,
+  updateMessageSchema,
+  updateNotificationSettingSchema,
+} from '../validations/message.validation.js';
+import { NotificationSettingService, parseGroupKind } from '../services/group-notify.service.js';
+import { listChannelMembers } from '../services/presence.service.js';
 import { requireUser } from './community.controller.js';
 
 type Handler = (req: Request, res: Response) => Promise<void>;
@@ -21,6 +28,27 @@ export const MessageController = {
   update: handle(async (req, res) => {
     const { content } = updateMessageSchema.parse(req.body ?? {});
     res.status(200).json(await MessageService.update(getParamId(req.params.messageId), requireUser(req), content));
+  }),
+  listPins: handle(async (req, res) => {
+    res.status(200).json(await MessageService.listPins(getParamId(req.params.channelId), requireUser(req)));
+  }),
+  pin: handle(async (req, res) => {
+    res.status(200).json(await MessageService.setPinned(getParamId(req.params.messageId), requireUser(req), true));
+  }),
+  unpin: handle(async (req, res) => {
+    res.status(200).json(await MessageService.setPinned(getParamId(req.params.messageId), requireUser(req), false));
+  }),
+  /** Thành viên của nhóm chứa kênh, chia trực tuyến / ngoại tuyến. */
+  listMembers: handle(async (req, res) => {
+    res.status(200).json(await listChannelMembers(getParamId(req.params.channelId), requireUser(req)));
+  }),
+  listNotificationSettings: handle(async (req, res) => {
+    res.status(200).json(await NotificationSettingService.listMine(requireUser(req).userId));
+  }),
+  updateNotificationSetting: handle(async (req, res) => {
+    const dto = updateNotificationSettingSchema.parse(req.body ?? {});
+    const kind = parseGroupKind(getParamId(req.params.kind));
+    res.status(200).json(await NotificationSettingService.update(requireUser(req).userId, kind, getParamId(req.params.groupId), dto));
   }),
   remove: handle(async (req, res) => {
     await MessageService.remove(getParamId(req.params.messageId), requireUser(req));

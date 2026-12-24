@@ -19,7 +19,7 @@ const include = {
         where: { deletedAt: null },
         orderBy: { seq: 'desc' },
         take: 1,
-        select: { content: true, authorId: true, createdAt: true, attachments: { select: { id: true } } },
+        select: { content: true, authorId: true, createdAt: true, sharedPostId: true, attachments: { select: { id: true } } },
       },
     },
   },
@@ -37,8 +37,8 @@ async function toView(row: Row, viewerId: string) {
     channelId: row.channelId,
     user: userSummary(other),
     lastMessage: last && {
-      // Tin chỉ có tệp đính kèm: hiện nhãn thay cho nội dung rỗng
-      content: last.content || (last.attachments.length ? 'Đã gửi tệp đính kèm' : ''),
+      // Tin chỉ có tệp đính kèm / chỉ chia sẻ bài: hiện nhãn thay cho nội dung rỗng
+      content: last.content || (last.sharedPostId ? 'Đã chia sẻ một bài viết' : last.attachments.length ? 'Đã gửi tệp đính kèm' : ''),
       fromMe: last.authorId === viewerId,
       createdAt: last.createdAt.toISOString(),
     },

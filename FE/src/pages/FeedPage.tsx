@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { usePostCommunities } from '../features/communities';
 import { PostCard, PostFormModal, usePosts, useViewer } from '../features/posts';
 import { Avatar, Button, ErrorState, FOCUS_FALLBACK_ATTR, Skeleton, toast } from '../shared/ui';
 import styles from './FeedPage.module.css';
@@ -10,6 +11,7 @@ export function FeedPage() {
   // Tìm/lọc bài làm ở trang Khám phá (mở từ ô tìm kiếm trên header); Bảng tin chỉ hiện bài mới nhất
   const feed = usePosts('');
   const { state, retry, posts, create, update, remove, toggleLike } = feed;
+  const postCommunities = usePostCommunities();
   const location = useLocation();
   const navigate = useNavigate();
   // null = đóng; 'new' = tạo bài; chuỗi khác = id bài đang sửa (luôn đọc bản mới nhất trong posts)
@@ -102,6 +104,8 @@ export function FeedPage() {
         <PostFormModal
           post={editingPost}
           author={composerAuthor}
+          communities={postCommunities.communities}
+          searchCommunityMembers={postCommunities.searchMembers}
           onSubmit={async (input) => {
             if (editingPost) {
               await update(editingPost.id, input);

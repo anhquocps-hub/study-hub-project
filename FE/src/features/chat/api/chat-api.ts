@@ -3,9 +3,17 @@ import { io, type Socket } from 'socket.io-client';
 import { z } from 'zod';
 import { API_BASE_URL, refreshAuthSession, request } from '../../../services/http-client';
 import {
+  channelMembersSchema,
+  notificationSettingSchema,
+  type ChannelMembers,
+  type GroupKind,
+  type MuteFor,
+  type NotificationSetting,
+  type NotifyLevel,
   chatRoomSchema,
   messagePageSchema,
   messageSchema,
+  pinListSchema,
   roomSummarySchema,
   type ChatEvent,
   type ChatRoom,
@@ -57,6 +65,38 @@ export async function updateMessage(messageId: string, content: string): Promise
 
 export async function deleteMessage(messageId: string): Promise<void> {
   await request(`/messages/${encodeURIComponent(messageId)}`, { method: 'DELETE' });
+}
+
+/** GET /channels/:id/pins → tin đã ghim của kênh (tối đa 3), ghim trước đứng trước. */
+export async function getPins(channelId: string, signal?: AbortSignal): Promise<Message[]> {
+  const data = await request(`/channels/${encodeURIComponent(channelId)}/pins`, { signal });
+  return pinListSchema.parse(data).items;
+}
+
+/** Owner / Moderator ghim (PUT) / bỏ ghim (DELETE). Quá 3 tin ghim → 409. */
+export async function setMessagePinned(messageId: string, pinned: boolean): Promise<Message> {
+  const data = await request(`/messages/${encodeURIComponent(messageId)}/pin`, { method: pinned ? 'PUT' : 'DELETE' });
+  return messageSchema.parse(data);
+}
+
+export async function getChannelMembers(channelId: string, signal?: AbortSignal): Promise<ChannelMembers> {
+  return channelMembersSchema.parse(await request(`/channels/${encodeURIComponent(channelId)}/members`, { signal }));
+}
+
+export async function listNotificationSettings(signal?: AbortSignal): Promise<NotificationSetting[]> {
+  return z.array(notificationSettingSchema).parse(await request('/me/notification-settings', { signal }));
+}
+
+export async function updateNotificationSetting(
+  kind: GroupKind,
+  groupId: string,
+  input: { level?: NotifyLevel; muteFor?: MuteFor },
+): Promise<NotificationSetting> {
+  const data = await request(`/me/notification-settings/${kind.toLowerCase()}/${encodeURIComponent(groupId)}`, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  });
+  return notificationSettingSchema.parse(data);
 }
 
 // ---- Realtime ----

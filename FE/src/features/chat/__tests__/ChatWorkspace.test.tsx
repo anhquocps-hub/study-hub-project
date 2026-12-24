@@ -21,7 +21,7 @@ async function renderRoom(patch: Partial<ChatRoom> = {}) {
   return userEvent.setup();
 }
 
-const box = () => screen.getByRole('textbox', { name: /Tin nhắn gửi vào/ });
+const box = () => screen.getByRole('combobox', { name: /Tin nhắn gửi vào/ });
 
 beforeEach(() => {
   vi.spyOn(mockDb, 'delay').mockResolvedValue(undefined);
@@ -77,7 +77,7 @@ describe('F09 — màn hình chat', () => {
 
   it('nhóm đã đóng: không có ô soạn, chỉ xem', async () => {
     await renderRoom({ canPost: false });
-    expect(screen.queryByRole('textbox', { name: /Tin nhắn gửi vào/ })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: /Tin nhắn gửi vào/ })).toBeNull();
     expect(screen.getByRole('note')).toHaveTextContent('Nhóm đã đóng');
     expect(within(screen.getByRole('article', { name: /Tin nhắn của Lê Nam/ })).queryByRole('button', { name: 'Trả lời' })).toBeNull();
   });

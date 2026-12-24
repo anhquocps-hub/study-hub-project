@@ -243,11 +243,15 @@ Thứ tự thông tin chuẩn:
 5. Tiến độ đủ thành viên.
 6. Reaction, bình luận, chia sẻ, lưu và CTA tham gia.
 
+Ghim bình luận: tác giả bài ghim tối đa 3 bình luận gốc (không ghim phản hồi) bằng nút chữ "Ghim" / "Bỏ ghim" ở dòng meta của bình luận. Bình luận đã ghim nằm trong nhóm "Bình luận đã ghim" (icon ghim) ngay dưới ô viết bình luận, theo thứ tự ghim, tách khỏi danh sách thường bằng đường kẻ và không lặp lại bên dưới. Tác giả bài thấy thêm "2/3"; khi đủ 3 thì nút "Ghim" ẩn ở các bình luận khác và tiêu đề nhóm ghi "bỏ ghim một bình luận để ghim bình luận khác". Ghim / bỏ ghim làm bình luận đổi chỗ nên focus đi theo nút ghim của nó; kết quả báo bằng toast.
+
 ### 8.4. Space và chat
 
 Gồm channel sidebar, chat header, message stream và member/resource panel. Tin liên tiếp của cùng người gửi trong vòng 5 phút (không phải tin trả lời) được gộp: ẩn avatar và dòng tên, giờ gửi hiện ở lề khi rê chuột hoặc focus. Kênh cộng đồng chưa có tin: lời mời mở đầu nằm trong thẻ chào mừng, không thêm empty state thứ hai. Trên mobile, cột kênh ẩn và mở bằng nút "Kênh" (biểu tượng panel) dạng `Sheet` từ trái; ô tìm tin nhắn bật bằng nút kính lúp và hiện thành hàng riêng dưới thanh tiêu đề. Tin nhắn hỗ trợ Markdown, code block và attachment; nội dung do người dùng nhập phải được sanitize trước khi render HTML.
 
 Ô nhập tin nhắn có viền `--ui-border` để tách khỏi nền khung chat; focus thì viền đổi thành vòng accent bao cả ô chữ lẫn thanh công cụ. Trưởng nhóm / điều hành viên (Space và cộng đồng) thấy nút "+" cạnh tên nhóm kênh để tạo kênh (`CreateChannelDialog`: tên chuẩn hóa khi gõ, 2–32 ký tự a–z, 0–9, `-`); tạo xong kênh được thêm ngay vào danh sách và mở luôn. Thành viên thường không thấy nút này — không hiện nút rồi báo lỗi quyền.
+
+Ghim tin nhắn (kênh Space và cộng đồng, không có ở tin nhắn riêng): Owner / Moderator ghim tối đa 3 tin mỗi kênh bằng "Ghim" / "Bỏ ghim" trong thanh thao tác của tin. Tin đã ghim có dòng "Đã ghim" (icon ghim, màu accent). Thanh "Tin đã ghim" nằm ngay dưới thanh tiêu đề kênh, mỗi tin một dòng (tên người gửi + trích đoạn một dòng); bấm dòng để cuộn tới tin (tải thêm tin cũ nếu cần) và nháy nền 2 giây. Nút "N ghim" trên thanh tiêu đề mở / thu gọn thanh này; chỉ hiện khi có tin ghim (màn ≤640px chỉ còn icon + số). Owner / Moderator thấy thêm "2/3" và "Bỏ ghim" trên từng dòng; đủ 3 thì nút "Ghim" ẩn và thanh ghi "bỏ ghim một tin để ghim tin khác". Ghim / bỏ ghim cập nhật realtime cho mọi người trong kênh.
 
 ### 8.4.1. Bạn bè và tin nhắn riêng
 

@@ -84,6 +84,8 @@ export const postSchema = z.object({
   tags: z.array(z.string()),
   attachments: z.array(attachmentSchema).default([]),
   communityId: z.string().nullable().default(null),
+  /** Cộng đồng chứa bài: chỉ thành viên xem được (BR-F03-12). null = bài trên bảng tin. */
+  community: z.object({ id: z.string(), name: z.string() }).nullable().default(null),
   isEdited: z.boolean().default(false),
   /** Có với FIND_TEAMMATE, FIND_STUDY_GROUP (F05). */
   recruitment: recruitmentSchema.nullable().default(null),
@@ -93,10 +95,30 @@ export const postSchema = z.object({
   likeCount: z.number(),
   commentCount: z.number(),
   likedByMe: z.boolean(),
+  /** Người xem đã lưu bài này (trang "Đã lưu"). */
+  savedByMe: z.boolean().default(false),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
 export type Post = z.infer<typeof postSchema>;
+
+/** Nơi gửi bài khi chia sẻ: không gian nhóm đang tham gia (GET /me/spaces) và bạn bè (GET /me/friends). */
+export const shareTargetsSchema = z.object({
+  spaces: z.array(z.object({ id: z.string(), name: z.string() })),
+  friends: z.array(
+    z.object({ id: z.string(), fullName: z.string(), avatarUrl: z.string().nullable(), universityName: z.string().nullable() }),
+  ),
+});
+export type ShareTargets = z.infer<typeof shareTargetsSchema>;
+
+/** Lỗi khi mở bài của cộng đồng chưa tham gia (403 COMMUNITY_MEMBERS_ONLY): cộng đồng để mời tham gia. */
+export function lockedCommunityOf(error: unknown): { id: string; name: string } | null {
+  if (typeof error !== 'object' || error === null) return null;
+  const { code, details } = error as { code?: unknown; details?: { community?: { id?: unknown; name?: unknown } } };
+  const community = details?.community;
+  if (code !== 'COMMUNITY_MEMBERS_ONLY' || typeof community?.id !== 'string' || typeof community.name !== 'string') return null;
+  return { id: community.id, name: community.name };
+}
 
 /** Phần riêng theo loại bài: loại nào kiểm tra phần đó (khớp BE). */
 const SECTION_FOR = {
@@ -147,6 +169,8 @@ export interface PostInput {
   tags: string[];
   attachmentIds: string[];
   mentionIds: string[];
+  /** Đăng vào cộng đồng (chỉ khi tạo); null / bỏ trống = bảng tin. */
+  communityId?: string | null;
   project?: ProjectInput;
   studyGroup?: StudyGroupInput;
   seeking?: SeekingInput;

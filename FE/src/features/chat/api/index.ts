@@ -15,7 +15,12 @@ export const chatApi = {
   sendMessage: messages.sendMessage,
   updateMessage: messages.updateMessage,
   deleteMessage: messages.deleteMessage,
+  getPins: messages.getPins,
+  setMessagePinned: messages.setMessagePinned,
   subscribe: messages.subscribe,
+  getChannelMembers: messages.getChannelMembers,
+  listNotificationSettings: messages.listNotificationSettings,
+  updateNotificationSetting: messages.updateNotificationSetting,
 };
 
 /** F08: quản lý Space (thành viên, kênh). Theo công tắc 'rooms'. */

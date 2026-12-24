@@ -1,8 +1,9 @@
+import { Flag, Pencil, Pin, PinOff, Reply, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import iconSend from '../../../assets/figma/chat-send.svg';
 import { getErrorMessage } from '../../../services/http-client';
-import { Avatar, ConfirmDialog, FOCUS_FALLBACK_ATTR } from '../../../shared/ui';
+import { Avatar, ConfirmDialog, FOCUS_FALLBACK_ATTR, IconActionButton } from '../../../shared/ui';
 import { ReportButton } from '../../reports';
 import { useCommentThread } from '../hooks/useCommentThread';
 import type { Comment } from '../model/comment-schemas';
@@ -23,12 +24,16 @@ interface CommentItemProps {
   onDelete: (comment: Comment) => Promise<void>;
   /** Chỉ bình luận gốc: phản hồi được thêm/xóa (để cập nhật replyCount và commentCount của bài). */
   onRepliesChange?: (delta: number) => void;
+  /** Có khi người xem là tác giả bài và được ghim / bỏ ghim bình luận này (chưa đủ 3 ghim hoặc đang ghim). */
+  onTogglePin?: (comment: Comment) => Promise<void>;
+  /** Vừa ghim / bỏ ghim: bình luận đổi chỗ nên đưa focus về nút ghim của nó. */
+  focusPin?: boolean;
 }
 
 type FocusTarget = 'edit' | 'reply' | null;
 
 /** Một bình luận. Bình luận gốc có thêm nút "Trả lời" và luồng phản hồi (tải khi mở). */
-export function CommentItem({ comment, currentUser, onUpdate, onDelete, onRepliesChange }: CommentItemProps) {
+export function CommentItem({ comment, currentUser, onUpdate, onDelete, onRepliesChange, onTogglePin, focusPin }: CommentItemProps) {
   const isRoot = comment.parentId === null;
   const isMine = currentUser?.id === comment.author.id;
   const author = comment.author.fullName;
@@ -40,6 +45,9 @@ export function CommentItem({ comment, currentUser, onUpdate, onDelete, onReplie
   const [focusTarget, setFocusTarget] = useState<FocusTarget>(null);
   const editBtnRef = useRef<HTMLButtonElement>(null);
   const replyBtnRef = useRef<HTMLButtonElement>(null);
+  const pinBtnRef = useRef<HTMLButtonElement>(null);
+  const [isPinning, setIsPinning] = useState(false);
+  const isPinned = comment.pinnedAt !== null;
   const replies = useCommentThread(comment.postId, comment.id, isRoot && isRepliesOpen);
   const repliesId = `comment-${comment.id}-replies`;
 
@@ -48,6 +56,20 @@ export function CommentItem({ comment, currentUser, onUpdate, onDelete, onReplie
     (focusTarget === 'edit' ? editBtnRef : replyBtnRef).current?.focus();
     setFocusTarget(null);
   }, [focusTarget]);
+
+  useEffect(() => {
+    if (focusPin) pinBtnRef.current?.focus();
+  }, [focusPin]);
+
+  const togglePin = async () => {
+    if (!onTogglePin || isPinning) return;
+    setIsPinning(true);
+    try {
+      await onTogglePin(comment);
+    } finally {
+      setIsPinning(false);
+    }
+  };
 
   const closeEditor = () => {
     setIsEditing(false);
@@ -126,33 +148,50 @@ export function CommentItem({ comment, currentUser, onUpdate, onDelete, onReplie
               {timeAgo(comment.createdAt)}
             </time>
             {comment.isEdited && !comment.isDeleted && <span>(đã sửa)</span>}
+            {onTogglePin && isRoot && !comment.isDeleted && (
+              <IconActionButton
+                ref={pinBtnRef}
+                label={isPinned ? 'Bỏ ghim' : 'Ghim'}
+                accessibleName={`${isPinned ? 'Bỏ ghim' : 'Ghim'} bình luận của ${author}`}
+                className={styles.iconBtn}
+                data-active={isPinned || undefined}
+                onClick={() => void togglePin()}
+                disabled={isPinning}
+              >
+                {isPinned ? <PinOff size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />}
+              </IconActionButton>
+            )}
             {isRoot && currentUser && !comment.isDeleted && (
-              <button ref={replyBtnRef} type="button" className={styles.metaBtn} onClick={startReply}>
-                Trả lời
-              </button>
+              <IconActionButton ref={replyBtnRef} label="Trả lời" className={styles.iconBtn} onClick={startReply}>
+                <Reply size={14} aria-hidden="true" />
+              </IconActionButton>
             )}
             {currentUser && !isMine && !comment.isDeleted && (
-              <ReportButton target={{ type: 'COMMENT', id: comment.id, name: `của ${author}` }} className={styles.metaBtn} />
+              <ReportButton
+                target={{ type: 'COMMENT', id: comment.id, name: `của ${author}` }}
+                className={styles.iconBtn}
+                icon={<Flag size={14} aria-hidden="true" />}
+              />
             )}
             {isMine && !comment.isDeleted && (
               <>
-                <button
+                <IconActionButton
                   ref={editBtnRef}
-                  type="button"
-                  className={styles.metaBtn}
-                  aria-label={`Sửa bình luận của ${author}`}
+                  label="Sửa"
+                  accessibleName={`Sửa bình luận của ${author}`}
+                  className={styles.iconBtn}
                   onClick={() => setIsEditing(true)}
                 >
-                  Sửa
-                </button>
-                <button
-                  type="button"
-                  className={`${styles.metaBtn} ${styles.danger}`}
-                  aria-label={`Xóa bình luận của ${author}`}
+                  <Pencil size={14} aria-hidden="true" />
+                </IconActionButton>
+                <IconActionButton
+                  label="Xóa"
+                  accessibleName={`Xóa bình luận của ${author}`}
+                  className={`${styles.iconBtn} ${styles.danger}`}
                   onClick={() => setConfirmState({ busy: false, error: null })}
                 >
-                  Xóa
-                </button>
+                  <Trash2 size={14} aria-hidden="true" />
+                </IconActionButton>
               </>
             )}
           </div>

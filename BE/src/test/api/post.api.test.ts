@@ -68,12 +68,15 @@ test('BR-F04-04: trình duyệt gửi mime chung chung (octet-stream) → xét t
   assert.equal((await lan.upload('anh.pdf', 'image/png', 100)).status, 400);
 });
 
-test('AC-F04-05/06: community PRIVATE — người ngoài không đăng được, không thấy bài (404)', async () => {
+test('AC-F04-05/06: community PRIVATE — người ngoài không đăng được, không thấy bài (403 COMMUNITY_MEMBERS_ONLY)', async () => {
   const id = await newCommunity('Posts private', { visibility: 'PRIVATE' });
   assert.equal((await an.call('POST', '/posts', { type: 'GENERAL', content: TEXT, communityId: id })).status, 403);
 
   const post = await newPost(lan, { communityId: id });
-  assert.equal((await an.call('GET', `/posts/${post.id}`)).status, 404);
+  const locked = await an.call('GET', `/posts/${post.id}`);
+  assert.equal(locked.status, 403);
+  assert.equal(locked.json.code, 'COMMUNITY_MEMBERS_ONLY');
+  assert.equal(locked.json.details.community.id, id);
   const byAuthor = await an.call('GET', `/posts?authorId=${lan.id}`);
   assert.ok(!byAuthor.json.items.some((p: { id: string }) => p.id === post.id));
   assert.equal((await lan.call('GET', `/posts/${post.id}`)).status, 200);
@@ -139,6 +142,50 @@ test('AC-F04-15/16: trả lời phản hồi gắn vào gốc; xóa gốc còn p
   assert.equal(roots[0].content, '');
   assert.equal(roots[0].replyCount, 2);
   assert.equal((await lan.call('GET', `/posts/${post.id}`)).json.commentCount, 2);
+});
+
+test('Ghim bình luận: chỉ tác giả bài, chỉ bình luận gốc, tối đa 3; ghim hiện riêng ở trang đầu', async () => {
+  const post = await newPost();
+  const comment = async (user: typeof an, content: string) =>
+    (await user.call('POST', `/posts/${post.id}/comments`, { content })).json as { id: string };
+  const c = [];
+  for (let i = 0; i < 5; i++) c.push(await comment(i % 2 ? binh : an, `Bình luận ${i}`));
+  const reply = (await binh.call('POST', `/posts/${post.id}/comments`, { content: 'Phản hồi', parentId: c[0].id })).json;
+
+  // Không phải tác giả bài: 403; phản hồi: 400; chưa đăng nhập không có ở đây (authenticate)
+  assert.equal((await an.call('PUT', `/comments/${c[0].id}/pin`)).status, 403);
+  assert.equal((await lan.call('PUT', `/comments/${reply.id}/pin`)).status, 400);
+
+  for (const i of [3, 0, 1]) {
+    const res = await lan.call('PUT', `/comments/${c[i].id}/pin`);
+    assert.equal(res.status, 200, res.text);
+    assert.ok(res.json.pinnedAt);
+  }
+  // Ghim lại cái đã ghim: không đổi, không tính thêm
+  assert.equal((await lan.call('PUT', `/comments/${c[3].id}/pin`)).status, 200);
+  const full = await lan.call('PUT', `/comments/${c[4].id}/pin`);
+  assert.equal(full.status, 409);
+  assert.match(full.json.message, /tối đa 3/);
+
+  // Trang đầu: pinned theo thứ tự ghim; danh sách thường không lặp lại bình luận đã ghim
+  const first = (await an.call('GET', `/posts/${post.id}/comments?limit=10`)).json;
+  assert.deepEqual(first.pinned.map((x: { id: string }) => x.id), [c[3].id, c[0].id, c[1].id]);
+  assert.deepEqual(first.items.map((x: { id: string }) => x.id), [c[4].id, c[2].id]);
+  assert.equal(first.pinned[1].replyCount, 1);
+  // Trang sau và luồng phản hồi không trả pinned
+  const replies = (await an.call('GET', `/posts/${post.id}/comments?parentId=${c[0].id}`)).json;
+  assert.equal(replies.pinned, undefined);
+
+  // Bỏ ghim trả chỗ; xóa bình luận đang ghim cũng trả chỗ
+  assert.equal((await an.call('DELETE', `/comments/${c[0].id}/pin`)).status, 403);
+  const unpinned = await lan.call('DELETE', `/comments/${c[0].id}/pin`);
+  assert.equal(unpinned.json.pinnedAt, null);
+  assert.equal((await lan.call('PUT', `/comments/${c[4].id}/pin`)).status, 200);
+  assert.equal((await binh.call('DELETE', `/comments/${c[1].id}`)).status, 204);
+  assert.equal((await lan.call('PUT', `/comments/${c[2].id}/pin`)).status, 200);
+
+  const after = (await an.call('GET', `/posts/${post.id}/comments?limit=10`)).json;
+  assert.deepEqual(after.pinned.map((x: { id: string }) => x.id), [c[3].id, c[4].id, c[2].id]);
 });
 
 test('AC-F04-18/19: like bật/tắt, hai người like cùng lúc tăng đúng 2', async () => {

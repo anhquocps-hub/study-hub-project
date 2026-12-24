@@ -6,10 +6,12 @@ export type GroupAction =
   | 'channel.create'
   | 'channel.update'
   | 'member.approve'
+  | 'member.invite'
   | 'member.kick'
   | 'member.ban'
   | 'member.changeRole'
-  | 'message.deleteOthers';
+  | 'message.deleteOthers'
+  | 'message.pin';
 
 const MATRIX: Record<GroupAction, readonly GroupRole[]> = {
   'group.update': ['OWNER'],
@@ -17,10 +19,12 @@ const MATRIX: Record<GroupAction, readonly GroupRole[]> = {
   'channel.create': ['OWNER', 'MODERATOR'],
   'channel.update': ['OWNER', 'MODERATOR'],
   'member.approve': ['OWNER', 'MODERATOR'],
+  'member.invite': ['OWNER', 'MODERATOR'],
   'member.kick': ['OWNER', 'MODERATOR'],
   'member.ban': ['OWNER'],
   'member.changeRole': ['OWNER'],
   'message.deleteOthers': ['OWNER', 'MODERATOR'],
+  'message.pin': ['OWNER', 'MODERATOR'],
 };
 
 const RANK: Record<GroupRole, number> = { OWNER: 3, MODERATOR: 2, MEMBER: 1 };

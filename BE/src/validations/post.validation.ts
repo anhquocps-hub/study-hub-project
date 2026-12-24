@@ -98,6 +98,27 @@ export const listPostsQuery = z.object({
   limit: z.string().optional(),
 });
 
+export const listSavedPostsQuery = z.object({
+  cursor: z.string().optional(),
+  limit: z.string().optional(),
+});
+
+/**
+ * Chia sẻ bài vào chat: đúng một nơi nhận, kèm lời nhắn tùy chọn. Nơi nhận là một Space, một cuộc trò
+ * chuyện riêng đã có, hoặc một người bạn (`userId`: mở cuộc trò chuyện riêng nếu chưa có).
+ */
+export const sharePostSchema = z
+  .object({
+    spaceId: z.uuid('Không gian nhóm không hợp lệ.').optional(),
+    conversationId: z.uuid('Cuộc trò chuyện không hợp lệ.').optional(),
+    userId: z.uuid('Người nhận không hợp lệ.').optional(),
+    note: z.string().trim().max(1000, 'Lời nhắn tối đa 1000 ký tự.').default(''),
+  })
+  .refine((v) => [v.spaceId, v.conversationId, v.userId].filter(Boolean).length === 1, {
+    path: ['spaceId'],
+    message: 'Chọn một nơi để chia sẻ: không gian nhóm hoặc tin nhắn riêng.',
+  });
+
 const commentContent = z
   .string()
   .trim()
@@ -120,5 +141,7 @@ export const listCommentsQuery = z.object({
 export type CreatePostDto = z.output<typeof createPostSchema>;
 export type UpdatePostDto = z.output<typeof updatePostSchema>;
 export type ListPostsQuery = z.output<typeof listPostsQuery>;
+export type ListSavedPostsQuery = z.output<typeof listSavedPostsQuery>;
+export type SharePostDto = z.output<typeof sharePostSchema>;
 export type CreateCommentDto = z.output<typeof createCommentSchema>;
 export type ListCommentsQuery = z.output<typeof listCommentsQuery>;

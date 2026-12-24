@@ -29,7 +29,9 @@ export function CommunityGate({ community, onChange }: Props) {
         <p className={styles.meta}>{communityMeta(community)}</p>
         <div className={styles.cardInfo}>
           <VisibilityBadge community={community} />
-          <span className={styles.members}>{community.memberCount.toLocaleString('vi-VN')} thành viên</span>
+          <span className={styles.members}>
+            {community.memberCount.toLocaleString('vi-VN')} thành viên · {community.postCount.toLocaleString('vi-VN')} bài viết
+          </span>
         </div>
         <p className={styles.gateDescription}>{community.description}</p>
         <p className={styles.gateReason}>

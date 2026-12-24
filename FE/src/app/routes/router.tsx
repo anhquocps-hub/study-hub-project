@@ -21,6 +21,9 @@ import { NotFoundPage } from '../../pages/NotFoundPage';
 import { PostDetailPage } from '../../pages/PostDetailPage';
 import { OnboardingPage } from '../../pages/OnboardingPage';
 import { RegisterPage } from '../../pages/RegisterPage';
+import { SavedPostsPage } from '../../pages/SavedPostsPage';
+import { SpacesPage } from '../../pages/SpacesPage';
+import { JoinSpacePage } from '../../pages/JoinSpacePage';
 import { UserManagementPage } from '../../pages/UserManagementPage';
 import { SearchPage } from '../../pages/SearchPage';
 import { UserProfilePage } from '../../pages/UserProfilePage';
@@ -53,6 +56,9 @@ export const router = createBrowserRouter([
           { path: '/spaces/:roomId', element: <ChatRoomPage kind="SPACE" /> },
           { path: '/search', element: <SearchPage /> },
           { path: '/me/requests', element: <MyRequestsPage /> },
+          { path: '/saved', element: <SavedPostsPage /> },
+          { path: '/spaces', element: <SpacesPage /> },
+          { path: '/join/:code', element: <JoinSpacePage /> },
           { path: '/messages', element: <MessagesPage /> },
           { path: '/messages/:conversationId', element: <MessagesPage /> },
           { path: '/communities', element: <CommunitiesPage /> },
