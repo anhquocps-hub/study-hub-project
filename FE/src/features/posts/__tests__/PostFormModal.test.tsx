@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { choosePostType } from '../../../test/post-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockDb } from '../../../test/mock-db';
 import { PostFormModal } from '../components/PostFormModal';
@@ -23,7 +24,7 @@ describe('PostFormModal — đính kèm', () => {
 
   it('chọn ảnh và file thì tải lên ngay, gỡ được, rồi gửi kèm id khi đăng', async () => {
     const { onSubmit, user } = renderForm();
-    await user.selectOptions(screen.getByLabelText('Loại bài viết'), 'GENERAL');
+    await choosePostType(user, 'GENERAL');
     await user.type(screen.getByLabelText('Nội dung bài viết'), 'Chia sẻ sơ đồ ERD cho đồ án');
     await user.upload(screen.getByTestId('attach-image'), [png('erd.png'), png('bo-sung.png')]);
     await user.upload(
@@ -81,7 +82,7 @@ describe('PostFormModal — gắn thẻ bạn bè', () => {
 
   it('gõ @ hiện gợi ý, Enter để gắn thẻ; gửi kèm id người còn tên trong nội dung', async () => {
     const { onSubmit, user } = renderForm();
-    await user.selectOptions(screen.getByLabelText('Loại bài viết'), 'GENERAL');
+    await choosePostType(user, 'GENERAL');
     const content = screen.getByLabelText('Nội dung bài viết');
     await user.type(content, 'Cảm ơn @Trần');
 
@@ -99,7 +100,7 @@ describe('PostFormModal — gắn thẻ bạn bè', () => {
 
   it('xóa tên đã gắn khỏi nội dung thì không gửi người đó; Esc chỉ đóng gợi ý', async () => {
     const { onSubmit, user } = renderForm();
-    await user.selectOptions(screen.getByLabelText('Loại bài viết'), 'GENERAL');
+    await choosePostType(user, 'GENERAL');
     const content = screen.getByLabelText('Nội dung bài viết');
     await user.type(content, 'Hỏi @Minh');
     await screen.findByRole('listbox');
@@ -116,5 +117,46 @@ describe('PostFormModal — gắn thẻ bạn bè', () => {
     await user.click(screen.getByRole('button', { name: 'Đăng' }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
     expect(onSubmit.mock.calls[0][0].mentionIds).toEqual([]);
+  });
+});
+
+describe('PostFormModal — chọn loại bài', () => {
+  beforeEach(() => {
+    vi.spyOn(mockDb, 'delay').mockResolvedValue(undefined);
+    mockDb.session.start('u-demo');
+  });
+
+  it('mở bằng bàn phím, mục có mô tả ngắn, Esc chỉ đóng danh sách và trả focus về nút', async () => {
+    const onClose = vi.fn();
+    render(<PostFormModal post={null} author={AUTHOR} onSubmit={vi.fn()} onClose={onClose} />);
+    const user = userEvent.setup();
+    const trigger = screen.getByRole('button', { name: 'Loại bài viết: Tìm đồng đội / Project' });
+
+    trigger.focus();
+    await user.keyboard('{Enter}');
+    const menu = await screen.findByRole('menu', { name: /^Loại bài viết/ });
+    expect(within(menu).getByRole('menuitemradio', { name: 'Tìm đồng đội / Project' })).toHaveAttribute('aria-checked', 'true');
+
+    await user.keyboard('{ArrowDown}');
+    // Enter mở danh sách và đặt focus vào mục đầu; mũi tên xuống sang mục kế, tooltip đọc mô tả của mục đó.
+    const teammate = within(menu).getByRole('menuitemradio', { name: 'Tìm đồng đội / Project' });
+    await waitFor(() => expect(teammate).toHaveFocus());
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(/Tuyển thành viên cho đồ án/);
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    expect(onClose).not.toHaveBeenCalled();
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it('đổi loại bài thì hiện phần nhập riêng của loại đó', async () => {
+    const { onSubmit, user } = renderForm();
+    await choosePostType(user, 'QUESTION');
+    expect(screen.getByRole('button', { name: 'Loại bài viết: Đặt câu hỏi' })).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Nội dung bài viết'), 'Lỗi CORS khi gọi API từ Vite?');
+    await user.click(screen.getByRole('button', { name: 'Đăng' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0].type).toBe('QUESTION');
   });
 });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { registerStudent, runId } from './helpers';
+import { choosePostType, registerStudent, runId } from './helpers';
 
 const SHOTS = process.env.SHOTS_DIR;
 
@@ -38,9 +38,9 @@ test('Kịch bản E — bài viết trong cộng đồng chỉ thành viên xem
     await a.page.getByRole('button', { name: `Đăng bài trong ${community}…` }).click();
     const dialog = a.page.getByRole('dialog');
     await expect(dialog.getByText(`Chỉ thành viên ${community} xem được bài này.`)).toBeVisible();
-    await dialog.getByLabel('Loại bài viết').selectOption('GENERAL');
+    await choosePostType(dialog, 'Bài viết thường');
     await dialog.getByLabel('Nội dung bài viết').fill(content);
-    await dialog.getByRole('button', { name: 'Đăng' }).click();
+    await dialog.getByRole('button', { name: 'Đăng', exact: true }).click();
     const article = a.page.getByRole('article').filter({ hasText: content });
     await expect(article).toBeVisible();
     await expect(article.getByRole('link', { name: new RegExp(`${community}.*chỉ thành viên`) })).toBeVisible();

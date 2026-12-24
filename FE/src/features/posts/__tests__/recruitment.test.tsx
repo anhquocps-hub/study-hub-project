@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { choosePostType } from '../../../test/post-form';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockDb } from '../../../test/mock-db';
@@ -170,7 +171,7 @@ describe('F05 — form đăng bài tuyển', () => {
 
   it('Find Study Group: nhóm theo lớp bắt buộc giảng viên + mã lớp; không theo lớp thì bỏ (BR-F05-10)', async () => {
     const { onSubmit, user } = renderForm();
-    await user.selectOptions(screen.getByLabelText('Loại bài viết'), 'FIND_STUDY_GROUP');
+    await choosePostType(user, 'FIND_STUDY_GROUP');
     await user.type(screen.getByLabelText('Nội dung bài viết'), 'Lập nhóm ôn giữa kỳ Cơ sở dữ liệu');
     await user.selectOptions(screen.getByLabelText(/^Trường/), 'hcmute');
     await waitFor(() => expect(screen.getByRole('option', { name: 'Kỹ thuật phần mềm' })).toBeInTheDocument());
