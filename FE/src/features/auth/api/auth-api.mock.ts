@@ -7,12 +7,38 @@ import { MOCK_UNIVERSITIES, mockDb } from '../../../test/mock-db';
 import { ApiError } from '../../../services/http-client';
 import type { LoginInput, RegisterInput, User } from '../model/auth-schemas';
 
+/** Giống BE (BR-F01-11): sai 5 lần thì khóa 15 phút; còn ≤ 2 lần thì báo trước. Đếm theo email, trong bộ nhớ. */
+const MAX_FAILS = 5;
+const LOCK_MS = 15 * 60_000;
+const failures = new Map<string, { count: number; lockedUntil: number }>();
+
+function lockedMessage(until: number) {
+  const minutes = Math.max(1, Math.ceil((until - Date.now()) / 60_000));
+  return `Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau ${minutes} phút hoặc dùng "Quên mật khẩu".`;
+}
+
 export async function login(input: LoginInput): Promise<User> {
   await mockDb.delay(500);
+  const key = input.email.trim().toLowerCase();
+  const record = failures.get(key) ?? { count: 0, lockedUntil: 0 };
+  if (record.lockedUntil > Date.now()) throw new ApiError(429, lockedMessage(record.lockedUntil));
   const user = mockDb.findUserByEmail(input.email);
   if (!user || !mockDb.checkPassword(user.id, input.password)) {
-    throw new ApiError(401, 'Email hoặc mật khẩu không đúng.');
+    record.count += 1;
+    if (record.count >= MAX_FAILS) {
+      failures.set(key, { count: 0, lockedUntil: Date.now() + LOCK_MS });
+      throw new ApiError(429, lockedMessage(Date.now() + LOCK_MS));
+    }
+    failures.set(key, record);
+    const left = MAX_FAILS - record.count;
+    throw new ApiError(
+      401,
+      left <= 2
+        ? `Email hoặc mật khẩu không đúng. Còn ${left} lần thử trước khi bị tạm khóa 15 phút.`
+        : 'Email hoặc mật khẩu không đúng.',
+    );
   }
+  failures.delete(key);
   // Giống BE: chỉ kiểm tra trạng thái sau khi mật khẩu đã đúng.
   if (mockDb.getAccount(user.id)?.status === 'BANNED') {
     throw new ApiError(403, 'Tài khoản của bạn đã bị khóa do vi phạm tiêu chuẩn.');
@@ -35,6 +61,7 @@ export async function register(input: RegisterInput): Promise<User> {
       fullName: input.fullName,
       avatarUrl: null,
       coverUrl: null,
+      schoolVerified: false,
       studentId: input.studentId === '' ? null : input.studentId,
       university,
       major: null, // chưa có ngành → profileCompleted = false → chuyển sang trang hoàn thiện hồ sơ

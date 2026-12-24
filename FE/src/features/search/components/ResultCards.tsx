@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { Avatar, IconArrowRight } from '../../../shared/ui';
+import { VerifiedBadge } from '../../school-verification';
 import { ROLE_LABELS, STATUS_LABELS, type Group, type Person } from '../model/search-schemas';
 import styles from './ResultCards.module.css';
 
@@ -14,6 +15,7 @@ export function PersonCard({ person }: { person: Person }) {
         <div className={styles.main}>
           <h2 id={`person-${person.id}`} className={styles.name}>
             <Link to={`/users/${person.id}`}>{person.fullName}</Link>
+            {person.schoolVerified && <VerifiedBadge compact university={person.university} />}
             {person.role && <span className={styles.role}>{ROLE_LABELS[person.role]}</span>}
           </h2>
           {meta && <p className={styles.meta}>{meta}</p>}

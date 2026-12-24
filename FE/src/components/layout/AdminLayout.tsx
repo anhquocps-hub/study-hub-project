@@ -29,6 +29,7 @@ const ADMIN_SECTIONS: { no: number; label: string; to: string; badge?: (stats: A
     badge: (s) =>
       s.reports.open > 0 ? { text: String(s.reports.open), label: `${s.reports.open} báo cáo đang mở`, tone: 'red' } : null,
   },
+  { no: 6, label: 'Trường & xác minh', to: '/admin/universities' },
 ];
 
 function AdminSidebar() {

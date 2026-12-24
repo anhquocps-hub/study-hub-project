@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react';
-import { Avatar, DialogFrame, DialogFrameTitle, IconX, Skeleton } from '../../../shared/ui';
+import { useState, type ReactNode } from 'react';
+import { getErrorMessage } from '../../../services/http-client';
+import { Avatar, ConfirmDialog, DialogFrame, DialogFrameTitle, IconX, Skeleton, toast } from '../../../shared/ui';
+import { schoolVerificationApi, VerifiedBadge } from '../../school-verification';
 import { useAdminUserDetail } from '../hooks/useAdminUserDetail';
 import type { AdminUserDetail } from '../model/admin-user-schemas';
 import { EMPTY_CELL } from '../model/format';
@@ -26,7 +28,62 @@ function Empty() {
 
 const TAG_TONE: Record<string, string> = { 'Đang tuyển': styles.tagGreen, 'Đang hoạt động': styles.tagGreen, Guild: styles.tagAccent };
 
-function DetailBody({ user }: { user: AdminUserDetail }) {
+/** F14: trạng thái xác minh trường, admin thu hồi được (ví dụ khi có báo cáo gian lận). */
+function SchoolVerificationRow({ user, onChanged }: { user: AdminUserDetail; onChanged: () => void }) {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const verification = user.schoolVerification ?? null;
+
+  const revoke = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await schoolVerificationApi.revokeUserVerification(user.id);
+      toast.success(`Đã thu hồi xác minh trường của ${user.fullName}.`);
+      setConfirming(false);
+      onChanged();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className={styles.verifyRow}>
+      <div>
+        <p className={styles.verifyLabel}>Xác minh trường</p>
+        {verification ? (
+          <p className={styles.verifyValue}>
+            <VerifiedBadge university={user.university?.name} /> {verification.email} ·{' '}
+            {new Date(verification.verifiedAt).toLocaleDateString('vi-VN')}
+          </p>
+        ) : (
+          <p className={styles.verifyValue}>Chưa xác minh</p>
+        )}
+      </div>
+      {verification && (
+        <button type="button" className={styles.action} onClick={() => setConfirming(true)}>
+          Thu hồi xác minh
+        </button>
+      )}
+      {confirming && (
+        <ConfirmDialog
+          title="Thu hồi xác minh trường?"
+          message={`${user.fullName} sẽ mất huy hiệu và không tham gia thêm được cộng đồng nội bộ của trường cho tới khi xác minh lại. Email trường được giải phóng.`}
+          confirmLabel="Thu hồi xác minh"
+          isBusy={busy}
+          error={error}
+          onConfirm={() => void revoke()}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function DetailBody({ user, onChanged }: { user: AdminUserDetail; onChanged: () => void }) {
   const subline = [user.studentId ? `MSSV: ${user.studentId}` : user.title, user.cohort].filter(Boolean).join(' • ');
   return (
     <>
@@ -71,6 +128,7 @@ function DetailBody({ user }: { user: AdminUserDetail }) {
             </div>
           ))}
         </dl>
+        <SchoolVerificationRow user={user} onChanged={onChanged} />
       </Section>
 
       <Section
@@ -168,7 +226,7 @@ export function UserDrawer({ userId, onClose }: UserDrawerProps) {
               )}
             </div>
           )}
-          {state.status === 'success' && <DetailBody user={state.data} />}
+          {state.status === 'success' && <DetailBody user={state.data} onChanged={retry} />}
         </div>
 
         <footer className={styles.footer}>

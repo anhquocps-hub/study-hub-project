@@ -131,6 +131,8 @@ export const personSchema = z.object({
   fullName: z.string(),
   avatarUrl: z.string().nullable(),
   university: z.string().nullable(),
+  /** F14: đã xác minh trường. */
+  schoolVerified: z.boolean().optional(),
   major: z.string().nullable(),
   cohort: z.string().nullable(),
   role: roleSchema.nullable(),

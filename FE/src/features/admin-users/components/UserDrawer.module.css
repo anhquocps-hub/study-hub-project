@@ -356,3 +356,32 @@
   color: var(--ui-text);
   text-decoration: underline;
 }
+
+/* F14: xác minh trường */
+.verifyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ui-border);
+}
+
+.verifyLabel {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--ui-text-2);
+}
+
+.verifyValue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--ui-text);
+  overflow-wrap: anywhere;
+}

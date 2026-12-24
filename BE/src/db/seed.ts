@@ -16,6 +16,7 @@ import { nameKey } from '../utils/slug.js';
 import { reindexMissing } from '../services/search-index.js';
 import { JoinRequestService } from '../services/membership.service.js';
 import { flushEvents } from '../services/events.js';
+import { seedSchoolDomains, verifySeedUsers } from './seed-school.js';
 
 const UNIVERSITIES = [
   { id: 'hcmute', name: 'ĐH Sư phạm Kỹ thuật TP.HCM (HCMUTE)' },
@@ -50,7 +51,8 @@ export async function seed() {
       create: uni,
     });
   }
-  console.log('✓ Seed danh sách trường đại học thành công');
+  await seedSchoolDomains();
+  console.log('✓ Seed danh sách trường đại học thành công (kèm tên miền email trường)');
 
   // 2. Seed Majors
   for (const uni of ['hcmute', 'uit', 'hcmut', 'hcmus']) {
@@ -146,6 +148,9 @@ export async function seed() {
 
   const demoUsers = await seedScenarioUsers(defaultPasswordHash, subjectIds);
   console.log(`✓ Seed tài khoản kịch bản demo (${DEMO_USERS.map((u) => u.email).join(', ')} / demo1234)`);
+
+  const verified = await verifySeedUsers();
+  console.log(`✓ Đánh dấu ${verified} tài khoản mẫu đã xác minh trường`);
 
   await seedCommunities(admin.id, [demoUser.id, ...demoUsers]);
   console.log('✓ Seed cộng đồng mẫu');
@@ -326,6 +331,13 @@ const COMMUNITIES = [
     universityId: 'hcmute',
     subjectCode: 'SE302',
     description: 'React, Node.js và đồ án môn Lập trình Web nâng cao.',
+  },
+  {
+    name: 'Sinh viên UEH',
+    type: CommunityType.UNIVERSITY,
+    visibility: CommunityVisibility.SCHOOL_ONLY,
+    universityId: 'ueh',
+    description: 'Cộng đồng chung của sinh viên ĐH Kinh tế TP.HCM.',
   },
   {
     name: 'Sinh viên UIT',

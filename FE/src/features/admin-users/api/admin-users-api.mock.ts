@@ -4,6 +4,7 @@
  * src/test/mock-directory.ts (trường mở rộng), nên khóa tài khoản ở đây thì tài khoản đó không đăng nhập được nữa.
  */
 import { ApiError } from '../../../services/http-client';
+import { mockSchool } from '../../../test/mock-school';
 import { MOCK_DIRECTORY_STATS, MOCK_USER_EXTRAS } from '../../../test/mock-directory';
 import { mockDb, type StoredAccount } from '../../../test/mock-db';
 import {
@@ -86,8 +87,11 @@ export async function listUsers(query: UserListQuery, signal?: AbortSignal): Pro
 function buildDetail(user: AdminUser): AdminUserDetail {
   const isDesignUser = user.id === 'u-minh-tuan';
   const seed = [...user.id].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  const school = mockSchool.verificationOf(user.id);
   return {
     ...user,
+    schoolVerification:
+      school && school.universityId === user.university?.id ? { email: school.email, verifiedAt: school.verifiedAt } : null,
     stats: isDesignUser
       ? { spaces: 12, posts: 34, reports: 0 }
       : { spaces: seed % 9, posts: seed % 41, reports: user.status === 'BANNED' ? 3 + (seed % 5) : 0 },

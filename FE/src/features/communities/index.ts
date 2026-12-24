@@ -1,4 +1,6 @@
 // Public API của feature communities (danh sách, chi tiết, tham gia/rời cộng đồng).
+export { communitiesApi } from './api';
+export { CommunitySettingsDialog } from './components/CommunitySettingsDialog';
 export { CommunityAvatar, CommunityCard, communityMeta, VisibilityBadge } from './components/CommunityCard';
 export { CommunityGate, JoinBar } from './components/CommunityGate';
 export { CreateCommunityDialog } from './components/CreateCommunityDialog';
@@ -7,10 +9,16 @@ export { useCommunities, useCommunity, useMyCommunities } from './hooks/useCommu
 export { usePostCommunities } from './hooks/usePostCommunities';
 export {
   canPreview,
+  communityPermissions,
   normalizeSearch,
+  ROLE_LABELS,
   TYPE_LABELS,
+  VISIBILITY_LABELS,
   type Community,
   type CommunityMember,
+  type CommunityRole,
+  type CommunitySettingsInput,
+  type MemberRow,
   type CommunityType,
   type Membership,
   type Visibility,

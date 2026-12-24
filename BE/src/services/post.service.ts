@@ -6,6 +6,7 @@ import type { CreatePostDto, ListPostsQuery, ListSavedPostsQuery, UpdatePostDto 
 import type { Actor } from './community.service.js';
 import { createPostDetails, recruitmentInclude, toRecruitmentView, toSeekingView } from './recruitment.service.js';
 import { reindexPost } from './search-index.js';
+import { isSchoolVerified, verificationSelect } from './school-verification.service.js';
 
 const NOT_FOUND = 'Không tìm thấy bài viết.';
 export const MAX_IMAGES = 4;
@@ -14,6 +15,8 @@ export const MAX_FILES = 3;
 /** Những gì về người xem cần để lọc quyền xem (BR-F04-06) và bảng tin (BR-F04-09). */
 export interface Viewer extends Actor {
   universityId: string | null;
+  /** F14: đã xác minh đúng trường đang chọn. */
+  schoolVerified: boolean;
   communityIds: string[];
   /** Skill và interest, chữ thường, để so với tag của bài. */
   interestKeys: string[];
@@ -26,6 +29,7 @@ export async function loadViewer(actor: Actor): Promise<Viewer> {
     where: { id: actor.userId },
     select: {
       universityId: true,
+      ...verificationSelect,
       profile: { select: { skills: true, interests: true } },
       communityMemberships: { where: { status: 'ACTIVE' }, select: { communityId: true } },
       subjects: { select: { subjectId: true } },
@@ -43,6 +47,7 @@ export async function loadViewer(actor: Actor): Promise<Viewer> {
   return {
     ...actor,
     universityId: user?.universityId ?? null,
+    schoolVerified: user ? isSchoolVerified(user) : false,
     communityIds: user?.communityMemberships.map((m) => m.communityId) ?? [],
     interestKeys: [...keys],
     subjectIds: user?.subjects.map((s) => s.subjectId) ?? [],

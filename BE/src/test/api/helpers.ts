@@ -60,6 +60,26 @@ export async function newCommunity(name: string, extra: object = {}) {
   return res.json.id as string;
 }
 
+/** F14: đánh dấu đã xác minh trường đang chọn (bỏ qua bước gửi mã), cho test không kiểm tra luồng xác minh. */
+export async function verifySchool(user: { id: string }) {
+  const { universityId } = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { universityId: true } });
+  const data = { universityId: universityId!, email: `${user.id}@verified.test`, verifiedAt: new Date() };
+  await prisma.schoolVerification.upsert({ where: { userId: user.id }, create: { userId: user.id, ...data }, update: data });
+}
+
+/**
+ * Cộng đồng gắn trường do Lan tạo: Lan cần xác minh trường, cộng đồng chờ admin duyệt (BR-F14-06).
+ * Test không kiểm tra bước duyệt thì mở luôn bằng Prisma.
+ */
+export async function newSchoolCommunity(name: string, extra: object = {}) {
+  await verifySchool(lan);
+  const res = await lan.call('POST', '/communities', { name: `${name} ${RUN}`, type: 'INTEREST', universityId: 'hcmute', ...extra });
+  assert.equal(res.status, 201, res.text);
+  assert.equal(res.json.status, 'PENDING_APPROVAL');
+  await prisma.community.update({ where: { id: res.json.id }, data: { status: 'ACTIVE' } });
+  return res.json.id as string;
+}
+
 after(async () => {
   const uploads = await prisma.upload.findMany({ where: { ownerId: { in: userIds } }, select: { storedName: true } });
   await Promise.all(uploads.map((u) => unlink(path.join(UPLOAD_DIR, u.storedName)).catch(() => undefined)));

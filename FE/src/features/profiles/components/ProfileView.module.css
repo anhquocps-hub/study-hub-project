@@ -134,14 +134,30 @@
 
 .academic {
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
   color: var(--text-secondary);
 }
 
-.academic svg {
+/* F14: chủ hồ sơ chưa xác minh trường */
+.verifyLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--text-accent);
+}
+
+@media (min-width: 768px) {
+  .verifyLink {
+    min-height: 0;
+  }
+}
+
+.academic > svg {
   flex: none;
-  margin-top: 2px;
   color: var(--color-primary);
 }
 

@@ -9,7 +9,7 @@ import type { Notification } from '../model/notification-schemas';
 
 const base: Notification = {
   id: 'n-1', type: 'JOIN_REQUEST_CREATED', actor: { id: 'u-khai', fullName: 'Đỗ Quang Khải', avatarUrl: null },
-  postId: 'post-1', spaceId: null, groupName: 'Expense Tracker', read: false, createdAt: new Date().toISOString(),
+  postId: 'post-1', spaceId: null, communityId: null, groupName: 'Expense Tracker', read: false, createdAt: new Date().toISOString(),
 };
 
 function Where() {
@@ -33,7 +33,7 @@ beforeEach(() => {
   mockDb.session.start('u-demo');
   api.resetMockNotifications([
     base,
-    { ...base, id: 'n-2', type: 'JOIN_REQUEST_ACCEPTED', actor: { id: 'u-tuan', fullName: 'Trần Minh Tuấn', avatarUrl: null }, spaceId: 'space-1', groupName: 'Ôn thi CSDL', read: true },
+    { ...base, id: 'n-2', type: 'JOIN_REQUEST_ACCEPTED', actor: { id: 'u-tuan', fullName: 'Trần Minh Tuấn', avatarUrl: null }, spaceId: 'space-1', communityId: null, groupName: 'Ôn thi CSDL', read: true },
   ]);
 });
 

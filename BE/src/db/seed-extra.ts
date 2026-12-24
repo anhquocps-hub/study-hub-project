@@ -23,6 +23,7 @@ import { nameKey } from '../utils/slug.js';
 import { reindexMissing } from '../services/search-index.js';
 import { InvitationService, JoinRequestService } from '../services/membership.service.js';
 import { flushEvents } from '../services/events.js';
+import { verifySeedUsers } from './seed-school.js';
 
 // ---------- Ngẫu nhiên có hạt giống: chạy lại ra đúng dữ liệu cũ ----------
 
@@ -893,6 +894,7 @@ async function seedExtra() {
 
   const users = await seedUsers(subjectIds);
   console.log(`✓ ${users.length} tài khoản (mật khẩu demo1234)`);
+  await verifySeedUsers();
 
   await seedCommunities(admin.id, users);
   console.log(`✓ ${COMMUNITIES.length} cộng đồng mới, thêm thành viên cho cộng đồng có sẵn`);

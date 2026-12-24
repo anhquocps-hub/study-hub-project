@@ -8,6 +8,7 @@ import type { Actor } from './community.service.js';
 import { toCommunityView, viewInclude } from './community.service.js';
 import { loadViewer, postInclude, toPostView, visibleWhere, type PostRow, type Viewer } from './post.service.js';
 import { searchTextOf, searchWords, skillFacet } from './search-index.js';
+import { isSchoolVerified, verificationSelect } from './school-verification.service.js';
 
 /**
  * F06: tìm Bài viết / Người / Cộng đồng / Nhóm (PRD mục 27).
@@ -108,6 +109,7 @@ function toGroupView(row: PostRow, viewerId: string) {
 
 const personInclude = {
   university: { select: { id: true } },
+  ...verificationSelect,
   profile: { select: { avatarUrl: true, cohort: true, bio: true, skills: true, major: { select: { name: true } } } },
 } satisfies Prisma.UserInclude;
 
@@ -137,6 +139,7 @@ function toPersonView(row: PersonRow) {
     fullName: row.fullName,
     avatarUrl: row.profile?.avatarUrl ?? null,
     university: row.university ? row.university.id.toUpperCase() : null,
+    schoolVerified: isSchoolVerified(row),
     major: row.profile?.major?.name ?? null,
     cohort: row.profile?.cohort ?? null,
     /** Hồ sơ chưa có vai trò (F02); để null cho tới khi có. */
@@ -193,7 +196,7 @@ export class SearchService {
       case 'communities': {
         const rows = await prisma.community.findMany({ where: { AND: [where.communities, cursor] }, include: viewInclude(actor.userId), ...page });
         const result = toPage(rows, limit);
-        return { items: result.items.map((r) => toCommunityView(r, viewer.universityId)), nextCursor: result.nextCursor, counts };
+        return { items: result.items.map((r) => toCommunityView(r, { universityId: viewer.universityId, schoolVerified: viewer.schoolVerified, isAdmin: viewer.role === 'ADMIN' })), nextCursor: result.nextCursor, counts };
       }
       case 'groups':
       case 'posts': {

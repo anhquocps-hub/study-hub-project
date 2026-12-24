@@ -8,11 +8,11 @@ const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString(
 let items: Notification[] = [
   {
     id: 'n-1', type: 'JOIN_REQUEST_CREATED', actor: { id: 'u-khai', fullName: 'Đỗ Quang Khải', avatarUrl: null },
-    postId: 'post-expense-tracker', spaceId: null, groupName: 'Expense Tracker', read: false, createdAt: minutesAgo(5),
+    postId: 'post-expense-tracker', spaceId: null, communityId: null, groupName: 'Expense Tracker', read: false, createdAt: minutesAgo(5),
   },
   {
     id: 'n-2', type: 'JOIN_REQUEST_ACCEPTED', actor: { id: 'u-tuan', fullName: 'Trần Minh Tuấn', avatarUrl: null },
-    postId: 'post-on-thi-csdl', spaceId: 'on-thi-csdl', groupName: 'Cơ sở dữ liệu · DB01', read: true, createdAt: minutesAgo(180),
+    postId: 'post-on-thi-csdl', spaceId: 'on-thi-csdl', communityId: null, groupName: 'Cơ sở dữ liệu · DB01', read: true, createdAt: minutesAgo(180),
   },
 ];
 
