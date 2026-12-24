@@ -1,5 +1,11 @@
 import { Request, Response, NextFunction } from 'express';
 import { Role } from '@prisma/client';
+import {
+  ProfileMediaService,
+  toProfileImageError,
+  uploadProfileImage,
+  type ProfileImageKind,
+} from '../services/profile-media.service.js';
 import { ProfileService } from '../services/profile.service.js';
 import { UnauthorizedError } from '../utils/errors.js';
 
@@ -40,5 +46,32 @@ export class ProfileController {
     } catch (error) {
       next(error);
     }
+  }
+
+  /** PUT /profiles/me/avatar|cover (multipart, trường `file`): đặt ảnh mới, trả hồ sơ đã cập nhật. */
+  static setImage(kind: ProfileImageKind) {
+    return (req: Request, res: Response, next: NextFunction): void => {
+      uploadProfileImage(req, res, (error: unknown) => {
+        if (error) return next(toProfileImageError(error));
+        const userId = req.user!.userId;
+        ProfileMediaService.set(userId, kind, req.file)
+          .then(() => ProfileService.getProfile(userId, userId))
+          .then((profile) => res.status(200).json(profile))
+          .catch(next);
+      });
+    };
+  }
+
+  /** DELETE /profiles/me/avatar|cover: gỡ ảnh, trả hồ sơ đã cập nhật. */
+  static removeImage(kind: ProfileImageKind) {
+    return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+      try {
+        const userId = req.user!.userId;
+        await ProfileMediaService.remove(userId, kind);
+        res.status(200).json(await ProfileService.getProfile(userId, userId));
+      } catch (error) {
+        next(error);
+      }
+    };
   }
 }

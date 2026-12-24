@@ -7,8 +7,14 @@ import type { RecruitmentAction } from '../components/PostCard';
 import type { Post, PostInput } from '../model/post-schemas';
 import type { Recruitment } from '../model/recruitment-schemas';
 
-/** feed = bảng tin (lọc theo môn); saved = trang "Đã lưu". */
+/** feed = bảng tin (lọc theo môn / cộng đồng / tác giả); saved = bài đã lưu của mình. */
 export type PostSource = 'feed' | 'saved';
+
+/** Lọc bảng tin: bài của một cộng đồng (tab Bài viết) hoặc của một người (tab Bài viết trên hồ sơ). */
+export interface PostFilter {
+  communityId?: string;
+  authorId?: string;
+}
 
 /** Số bài mỗi lần tải trên bảng tin. */
 export const FEED_PAGE_SIZE = 5;
@@ -18,15 +24,16 @@ export const FEED_PAGE_SIZE = 5;
  * Sau mỗi thao tác chỉ cập nhật đúng bài bị đổi trong danh sách, không tải lại cả feed.
  * Lỗi của thao tác được ném ra để nơi gọi (form, nút) hiển thị; lỗi "xem thêm" nằm ở loadMoreError.
  */
-export function usePosts(subject: string, source: PostSource = 'feed', communityId?: string) {
+export function usePosts(subject: string, source: PostSource = 'feed', filter: PostFilter = {}) {
+  const { communityId, authorId } = filter;
   const fetchPage = useCallback(
     (cursor: string | undefined, signal: AbortSignal) =>
       source === 'saved'
         ? postsApi.listSavedPosts({ cursor, limit: FEED_PAGE_SIZE }, signal)
-        : postsApi.listPosts({ subject, communityId, cursor, limit: FEED_PAGE_SIZE }, signal),
-    [subject, source, communityId],
+        : postsApi.listPosts({ subject, communityId, authorId, cursor, limit: FEED_PAGE_SIZE }, signal),
+    [subject, source, communityId, authorId],
   );
-  const { state, retry } = useAsyncData(`posts:${source}:${communityId ?? ''}:${subject}`, (signal) => fetchPage(undefined, signal));
+  const { state, retry } = useAsyncData(`posts:${source}:${communityId ?? ''}:${authorId ?? ''}:${subject}`, (signal) => fetchPage(undefined, signal));
   const [posts, setPosts] = useState<Post[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [isLoadingMore, setIsLoadingMore] = useState(false);

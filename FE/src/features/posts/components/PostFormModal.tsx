@@ -1,16 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRef, useState, type KeyboardEvent } from 'react';
-import { Lock } from 'lucide-react';
+import { BookOpen, FileText, Globe, HelpCircle, Lock, Search, Users } from 'lucide-react';
 import { Controller, FormProvider, useForm } from 'react-hook-form';
 import iconAttach from '../../../assets/figma/modal-attach.svg';
-import iconCaretPurple from '../../../assets/figma/modal-caret-purple.svg';
-import iconCaret from '../../../assets/figma/modal-caret.svg';
 import iconClose from '../../../assets/figma/modal-close.svg';
 import iconEmoji from '../../../assets/figma/modal-emoji.svg';
-import iconGlobe from '../../../assets/figma/modal-globe.svg';
 import iconImage from '../../../assets/figma/modal-image.svg';
 import iconTagPlus from '../../../assets/figma/modal-tag-plus.svg';
-import iconType from '../../../assets/figma/modal-type.svg';
 import { ApiError, fileUrl, GENERIC_ERROR } from '../../../services/http-client';
 import { Avatar, DialogFrame, DialogFrameTitle, EmojiPicker } from '../../../shared/ui';
 import { SUPPORTED_POST_TYPES } from '../api';
@@ -24,12 +20,45 @@ import {
   type Post,
   type PostFormInput,
   type PostInput,
+  type PostType,
 } from '../model/post-schemas';
 import { currentAcademicYear, type Seeking } from '../model/recruitment-schemas';
 import { useMentionAutocomplete } from '../hooks/useMentionAutocomplete';
 import { fileExtension, formatFileSize } from './PostAttachments';
 import { ProjectFields, SeekingFields, StudyGroupFields } from './RecruitmentFields';
+import { PillSelect, type PillOption } from './PillSelect';
 import styles from './PostFormModal.module.css';
+
+const POST_TYPE_ICONS: Record<PostType, PillOption<PostType>['icon']> = {
+  GENERAL: FileText,
+  FIND_TEAMMATE: Users,
+  FIND_PROJECT: Search,
+  FIND_STUDY_GROUP: BookOpen,
+  QUESTION: HelpCircle,
+};
+
+const POST_TYPE_HINTS: Record<PostType, string> = {
+  GENERAL: 'Chia sẻ tài liệu, kinh nghiệm hay thông báo.',
+  FIND_TEAMMATE: 'Tuyển thành viên cho đồ án: ghi tech stack, vai trò và số người cần.',
+  FIND_PROJECT: 'Giới thiệu bản thân để tìm một project đang tuyển người.',
+  FIND_STUDY_GROUP: 'Rủ ôn thi, học nhóm theo môn, lớp hoặc giảng viên.',
+  QUESTION: 'Hỏi bài, hỏi lỗi code; mọi người trả lời trong bình luận.',
+};
+
+const POST_TYPE_OPTIONS: PillOption<PostType>[] = SUPPORTED_POST_TYPES.map((value) => ({
+  value,
+  label: POST_TYPE_LABELS[value],
+  icon: POST_TYPE_ICONS[value],
+  description: POST_TYPE_HINTS[value],
+}));
+
+function ReadOnlyTypeIcon({ type }: { type: PostType }) {
+  const Icon = POST_TYPE_ICONS[type];
+  return <Icon size={12} aria-hidden="true" />;
+}
+
+/** Giá trị của mục "Bảng tin" trong ô "Đăng ở" (id cộng đồng không bao giờ rỗng). */
+const FEED = '';
 
 interface PostFormModalProps {
   /** Có bài = chế độ sửa; null = tạo mới. */
@@ -231,47 +260,42 @@ export function PostFormModal({
               </p>
               <div className={styles.pills}>
                 {!post && communities.length > 0 ? (
-                  <label className={`${styles.pill} ${styles.pillSelect}`}>
-                    {communityId ? <Lock size={12} aria-hidden="true" /> : <img src={iconGlobe} alt="" />}
-                    <select
-                      value={communityId ?? ''}
-                      onChange={(event) => setCommunityId(event.target.value || null)}
-                      aria-label="Đăng ở"
-                      disabled={isSubmitting}
-                    >
-                      <option value="">Bảng tin (công khai)</option>
-                      {communities.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
-                    <img src={iconCaret} alt="" />
-                  </label>
+                  <PillSelect
+                    label="Đăng ở"
+                    value={communityId ?? FEED}
+                    onChange={(next) => setCommunityId(next || null)}
+                    disabled={isSubmitting}
+                    options={[
+                      { value: FEED, label: 'Bảng tin (công khai)', icon: Globe, description: 'Mọi người đều xem được.' },
+                      ...communities.map((c) => ({
+                        value: c.id,
+                        label: c.name,
+                        icon: Lock,
+                        description: `Chỉ thành viên ${c.name} xem được.`,
+                      })),
+                    ]}
+                  />
                 ) : (
                   <span className={styles.pill}>
-                    {communityName ? <Lock size={12} aria-hidden="true" /> : <img src={iconGlobe} alt="" />}
+                    {communityName ? <Lock size={12} aria-hidden="true" /> : <Globe size={12} aria-hidden="true" />}
                     {communityName ?? 'Công khai'}
                   </span>
                 )}
                 {post ? (
                   // Loại bài không đổi được sau khi đăng (BR-F04-07).
-                  <span className={`${styles.pill} ${styles.pillType}`} aria-label="Loại bài viết">
-                    <img src={iconType} alt="" />
+                  <span className={`${styles.pill} ${styles.pillType}`} aria-label={`Loại bài viết: ${POST_TYPE_LABELS[post.type]}`}>
+                    <ReadOnlyTypeIcon type={post.type} />
                     {POST_TYPE_LABELS[post.type]}
                   </span>
                 ) : (
-                  <label className={`${styles.pill} ${styles.pillType}`}>
-                    <img src={iconType} alt="" />
-                    <select {...register('type')} aria-label="Loại bài viết">
-                      {SUPPORTED_POST_TYPES.map((option) => (
-                        <option key={option} value={option}>
-                          {POST_TYPE_LABELS[option]}
-                        </option>
-                      ))}
-                    </select>
-                    <img src={iconCaretPurple} alt="" />
-                  </label>
+                  <PillSelect
+                    label="Loại bài viết"
+                    tone="accent"
+                    value={type}
+                    onChange={(next) => setValue('type', next, { shouldDirty: true })}
+                    disabled={isSubmitting}
+                    options={POST_TYPE_OPTIONS}
+                  />
                 )}
               </div>
               {communityName && (

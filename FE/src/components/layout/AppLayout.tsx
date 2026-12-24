@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { BellOff, Bookmark, MessageCircle, SlidersHorizontal } from 'lucide-react';
+import { BellOff, MessageCircle, SlidersHorizontal } from 'lucide-react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import iconSearch from '../../assets/figma/header-search.svg';
 import iconChevron from '../../assets/figma/nav-chevron.svg';
@@ -144,10 +144,6 @@ function Sidebar() {
               {unreadDirect}
             </span>
           )}
-        </NavLink>
-        <NavLink to="/saved" className={navLinkClass} title={titleWhenCollapsed('Đã lưu')}>
-          <Bookmark size={16} aria-hidden="true" />
-          <span className={styles.label}>Đã lưu</span>
         </NavLink>
         {user?.role === 'ADMIN' && (
           <NavLink to="/admin" className={styles.link} title={titleWhenCollapsed('Quản trị hệ thống')}>
@@ -354,6 +350,9 @@ export function AppHeader() {
             <div className={styles.menu} role="menu" onClick={() => setMenuOpen(false)}>
               <Link role="menuitem" to="/profile/me">
                 Hồ sơ của tôi
+              </Link>
+              <Link role="menuitem" to="/profile/me?tab=saved">
+                Bài đã lưu
               </Link>
               <button role="menuitem" type="button" onClick={() => void logout()}>
                 Đăng xuất

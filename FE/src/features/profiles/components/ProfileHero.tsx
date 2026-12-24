@@ -1,6 +1,8 @@
 import { Link } from 'react-router';
+import { fileUrl } from '../../../services/http-client';
 import { Avatar, ButtonLink, IconPencil, IconSchool } from '../../../shared/ui';
 import type { Profile } from '../model/profile-schemas';
+import { ProfileImageButton } from './ProfileImageButton';
 import styles from './ProfileView.module.css';
 
 interface ProfileHeroProps {
@@ -8,18 +10,22 @@ interface ProfileHeroProps {
   isOwner: boolean;
 }
 
-/** Phần đầu trang hồ sơ : dải bìa, ảnh đại diện, tên, thông tin học tập, giới thiệu. */
+/** Phần đầu trang hồ sơ: ảnh bìa, ảnh đại diện (chủ hồ sơ đổi được, BR-F02-10), tên, thông tin học tập, giới thiệu. */
 export function ProfileHero({ profile, isOwner }: ProfileHeroProps) {
   const academic = [profile.major?.name, profile.university?.name].filter(Boolean).join(' · ');
   const missing = [!profile.university && 'trường', !profile.major && 'ngành học'].filter(Boolean).join(' và ');
 
   return (
     <section className={styles.hero} aria-labelledby="profile-name">
-      <div className={styles.cover} aria-hidden="true" />
+      <div className={styles.cover}>
+        {profile.coverUrl && <img src={fileUrl(profile.coverUrl)} alt="" className={styles.coverImage} />}
+        {isOwner && <ProfileImageButton kind="cover" hasImage={!!profile.coverUrl} />}
+      </div>
 
       <div className={styles.identity}>
         <div className={styles.avatarWrap}>
           <Avatar name={profile.fullName} src={profile.avatarUrl} size="lg" />
+          {isOwner && <ProfileImageButton kind="avatar" hasImage={!!profile.avatarUrl} />}
         </div>
 
         <div className={styles.identityText}>

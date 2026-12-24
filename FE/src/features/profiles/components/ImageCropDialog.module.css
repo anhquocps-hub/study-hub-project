@@ -1,0 +1,72 @@
+/* Hộp thoại cắt ảnh hồ sơ (BR-F02-10). */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.frame {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-low);
+  cursor: grab;
+  touch-action: none; /* kéo ảnh trên điện thoại không cuộn trang */
+  user-select: none;
+}
+
+.frame:active {
+  cursor: grabbing;
+}
+
+.frame:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+.image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* Avatar hiện dạng vuông bo góc ở mọi nơi: làm tối phần góc bị bo để thấy trước kết quả. */
+.mask {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.round .mask {
+  border-radius: 12%;
+  box-shadow: 0 0 0 9999px rgb(0 0 0 / 45%);
+}
+
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  font-size: var(--font-size-sm);
+  color: var(--ui-text-2);
+}
+
+.zoom input {
+  flex: 1;
+  accent-color: var(--ui-accent);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-danger-text);
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}

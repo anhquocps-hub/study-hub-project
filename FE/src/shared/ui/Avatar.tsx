@@ -1,4 +1,6 @@
 import { cva } from 'class-variance-authority';
+import { useState } from 'react';
+import { fileUrl } from '@/services/http-client';
 import { cn } from '@/shared/lib/utils';
 
 interface AvatarProps {
@@ -39,7 +41,12 @@ function getInitials(name: string): string {
 export function Avatar({ name, src, size = 'md', className, decorative = false }: AvatarProps) {
   const classes = cn(avatarVariants({ size }), className);
   const label = `Ảnh đại diện của ${name}`;
-  if (src) return <img className={classes} src={src} alt={decorative ? '' : label} />;
+  // Ảnh lỗi (file đã bị gỡ, mất mạng): quay về chữ cái đầu thay vì hiện ảnh vỡ.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  if (src && src !== failedSrc)
+    return (
+      <img className={classes} src={fileUrl(src)} alt={decorative ? '' : label} onError={() => setFailedSrc(src)} />
+    );
   if (decorative)
     return (
       <span className={classes} aria-hidden="true">

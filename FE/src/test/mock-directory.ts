@@ -33,6 +33,7 @@ function account(input: {
       userId: input.id,
       fullName: input.fullName,
       avatarUrl: null,
+      coverUrl: null,
       studentId: input.studentId,
       university: input.university,
       major: null,

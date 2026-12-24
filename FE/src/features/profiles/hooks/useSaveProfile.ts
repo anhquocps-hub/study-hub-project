@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router';
 import { useAuth } from '../../auth';
 import { profileApi } from '../api';
+import { publishMyProfile } from './useProfile';
 import { toProfileUpdate, type ProfileFormValues } from '../model/profile-form';
 
 /**
@@ -13,7 +14,7 @@ export function useSaveProfile() {
   const { refreshUser } = useAuth();
 
   return async (values: ProfileFormValues) => {
-    await profileApi.updateMyProfile(toProfileUpdate(values));
+    publishMyProfile(await profileApi.updateMyProfile(toProfileUpdate(values)));
     await refreshUser();
     await navigate('/profile/me', { replace: true, state: { profileSaved: true } });
   };

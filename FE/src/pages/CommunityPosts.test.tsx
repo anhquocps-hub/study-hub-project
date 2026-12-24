@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { choosePostType } from '../test/post-form';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../features/auth';
@@ -45,9 +46,9 @@ describe('Bài viết trong cộng đồng (chỉ thành viên xem)', () => {
     expect(await screen.findByRole('heading', { name: 'Chưa có bài viết nào' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Đăng bài trong Lập trình Web Nâng cao/ }));
-    expect(screen.getByLabelText('Đăng ở')).toHaveValue('web-nang-cao');
+    expect(screen.getByRole('button', { name: 'Đăng ở: Lập trình Web Nâng cao' })).toBeInTheDocument();
     expect(screen.getByText('Chỉ thành viên Lập trình Web Nâng cao xem được bài này.')).toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText('Loại bài viết'), 'GENERAL');
+    await choosePostType(user, 'GENERAL');
     await user.type(screen.getByLabelText('Nội dung bài viết'), 'Ai có slide buổi 5 không?');
     await user.click(screen.getByRole('button', { name: 'Đăng' }));
 
