@@ -40,6 +40,34 @@ test('AC-F01-02: đăng ký sai — email trùng 409, chưa đồng ý điều k
   assert.equal(await prisma.user.count({ where: { email: fresh } }), 0, 'không tạo tài khoản nào');
 });
 
+test('AC-F01-14: BE kiểm luật mật khẩu và MSSV như FE — thiếu chữ số / chữ cái, MSSV có dấu hoặc quá dài → 400; MSSV rỗng lưu null', async () => {
+  const base = { fullName: `Test luật ${RUN}`, universityId: 'hcmute', acceptTerms: true };
+  const fresh = (tag: string) => `luat-${tag}-${RUN}@example.com`;
+
+  for (const [tag, password] of [['so', 'chicochucai'], ['chu', '1234567890']] as const) {
+    const res = await send('POST', '/auth/register', { ...base, email: fresh(tag), password });
+    assert.equal(res.status, 400, tag);
+    assert.ok(res.json.fieldErrors.password, tag);
+  }
+  for (const [tag, studentId] of [['dau', 'SV-đ01'], ['dai', 'A'.repeat(21)]] as const) {
+    const res = await send('POST', '/auth/register', { ...base, email: fresh(tag), password: PASSWORD, studentId });
+    assert.equal(res.status, 400, tag);
+    assert.ok(res.json.fieldErrors.studentId, tag);
+  }
+  assert.equal(await prisma.user.count({ where: { email: { startsWith: 'luat-', endsWith: `${RUN}@example.com` } } }), 0);
+
+  const ok = await send('POST', '/auth/register', { ...base, email: fresh('ok'), password: PASSWORD, studentId: '  ' });
+  assert.equal(ok.status, 201, ok.text);
+  const saved = await prisma.user.findUnique({ where: { email: fresh('ok') }, select: { studentId: true } });
+  assert.equal(saved?.studentId, null);
+});
+
+test('AC-F01-14: đặt lại mật khẩu cũng theo luật chữ cái + chữ số', async () => {
+  const res = await send('POST', '/auth/reset-password', { token: 'a'.repeat(64), newPassword: 'khongcoso' });
+  assert.equal(res.status, 400);
+  assert.ok(res.json.fieldErrors.newPassword);
+});
+
 test('AC-F01-03: đăng nhập — đúng thì 200 + cookie; sai mật khẩu và email không tồn tại cùng một câu 401', async () => {
   const user = await signUp('dn', 'hcmute');
   const ok = await login(` ${user.email.toUpperCase()} `);
