@@ -11,6 +11,7 @@ import { afterCursor, decodeCursor, NEWEST_FIRST, parseLimit, toPage } from '../
 import { BadRequestError, ConflictError, NotFoundError } from '../utils/errors.js';
 import type { CreateReportDto, ListAdminReportsQuery, ResolveReportDto } from '../validations/report.validation.js';
 import { revokeSessions } from './ban.service.js';
+import { removeStored } from './profile-media.service.js';
 import type { Actor } from './community.service.js';
 import { findVisiblePost, loadViewer, userSummary } from './post.service.js';
 
@@ -207,14 +208,28 @@ function requireTransition(from: Parameters<typeof canTransition>[0], to: Parame
 
 // ---------- Hành động xử lý (BR-F12-06) ----------
 
-async function applyAction(tx: Tx, action: ModerationAction, type: ReportTargetType, targetId: string, adminId: string) {
-  if (action === 'NONE') return;
+/** Trả các URL ảnh hồ sơ cần xóa khỏi đĩa sau khi giao dịch xong (xóa trong giao dịch thì rollback không lấy lại được). */
+async function applyAction(
+  tx: Tx,
+  action: ModerationAction,
+  type: ReportTargetType,
+  targetId: string,
+  adminId: string,
+): Promise<string[]> {
+  if (action === 'NONE') return [];
   const target = (await loadTargets(tx, [{ targetType: type, targetId }]))(type, targetId);
-  if (!target.exists) return; // đối tượng đã bị xóa hẳn: chỉ đóng báo cáo
+  if (!target.exists) return []; // đối tượng đã bị xóa hẳn: chỉ đóng báo cáo
   const now = new Date();
   if (action === 'REMOVE_CONTENT') {
     if (type === 'POST') await tx.post.updateMany({ where: { id: targetId, deletedAt: null }, data: { deletedAt: now } });
     if (type === 'COMMENT') await tx.comment.updateMany({ where: { id: targetId, deletedAt: null }, data: { deletedAt: now } });
+    if (type === 'USER') {
+      // BR-F12-20: hồ sơ bị báo cáo → gỡ ảnh đại diện và ảnh bìa.
+      const profile = await tx.profile.findUnique({ where: { userId: targetId }, select: { avatarUrl: true, coverUrl: true } });
+      if (!profile) return [];
+      await tx.profile.update({ where: { userId: targetId }, data: { avatarUrl: null, coverUrl: null } });
+      return [profile.avatarUrl, profile.coverUrl].filter((url): url is string => Boolean(url));
+    }
   } else if (action === 'BAN_USER') {
     if (target.ownerId === adminId) throw new BadRequestError('Không thể tự khóa tài khoản của chính mình.');
     if (target.ownerId) {
@@ -225,6 +240,7 @@ async function applyAction(tx: Tx, action: ModerationAction, type: ReportTargetT
     await tx.space.updateMany({ where: { id: targetId, status: 'ACTIVE' }, data: { status: 'CLOSED', closedAt: now } });
     await tx.recruitment.updateMany({ where: { space: { id: targetId } }, data: { status: 'CLOSED' } });
   }
+  return [];
 }
 
 // ---------- Service ----------
@@ -287,17 +303,19 @@ export class ReportService {
         action: 'Chọn hành động phù hợp với loại nội dung.',
       });
     }
-    await prisma.$transaction(async (tx) => {
+    const files = await prisma.$transaction(async (tx) => {
       // Khóa các báo cáo mở của đối tượng: hai admin xử lý cùng lúc thì chạy lần lượt.
       await tx.$queryRaw`SELECT id FROM reports WHERE target_type = ${report.targetType}::"ReportTargetType" AND target_id = ${report.targetId} FOR UPDATE`;
       const fresh = await tx.report.findUniqueOrThrow({ where: { id } });
       requireTransition(fresh.status, 'RESOLVED');
-      await applyAction(tx, dto.action, report.targetType, report.targetId, actor.userId);
+      const removed = await applyAction(tx, dto.action, report.targetType, report.targetId, actor.userId);
       await tx.report.updateMany({
         where: { targetType: report.targetType, targetId: report.targetId, status: { in: [...OPEN_REPORT_STATUSES] } },
         data: { status: 'RESOLVED', action: dto.action, resolutionNote: dto.note || null, handledById: actor.userId, handledAt: new Date() },
       });
+      return removed;
     });
+    await Promise.all(files.map(removeStored));
     return viewOne(id);
   }
 

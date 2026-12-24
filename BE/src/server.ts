@@ -3,6 +3,7 @@ import { app } from './app.js';
 import { prisma } from './db/client.js';
 import { initRealtime } from './services/realtime.js';
 import { reindexMissing } from './services/search-index.js';
+import { scheduleCleanup } from './services/cleanup.service.js';
 
 const port = Number(process.env.PORT ?? 3000);
 const server = app.listen(port, () => {
@@ -17,7 +18,11 @@ reindexMissing()
   })
   .catch((error: unknown) => console.error('Search index rebuild failed', error));
 
+// BR-F04-17: dọn file upload mồ côi và mã hết hạn, chạy ngay rồi mỗi giờ.
+const stopCleanup = scheduleCleanup();
+
 async function shutdown() {
+  stopCleanup();
   await io.close();
   server.close();
   await prisma.$disconnect();

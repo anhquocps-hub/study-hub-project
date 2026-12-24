@@ -81,6 +81,7 @@ FE đã có giao diện và mock cho phần này (`FE/src/features/posts`). Spec
   - Gõ `@` trong ô nội dung → gợi ý người theo tên (`GET /users/search`): chỉ thông tin công khai, không có chính mình và tài khoản bị khóa, người cùng trường xếp trước.
   - Bài lưu danh sách người được gắn thẻ (`mentionIds`, tối đa 20). Khi gửi, FE chỉ giữ người mà "@Tên" còn trong nội dung.
   - Thẻ bài hiện "@Tên" thành liên kết tới trang cá nhân. Thông báo cho người được gắn thẻ thuộc F11.
+- **BR-F04-17:** Dọn dữ liệu tạm. File đã upload mà không gắn vào bài hay tin nhắn nào sau `UPLOAD_ORPHAN_HOURS` giờ (mặc định 24) thì bị xóa cả bản ghi lẫn file; file đã gắn rồi bị gỡ khỏi bài khi sửa bài cũng tính là mồ côi. File nằm trong thư mục upload mà không có bản ghi, cũ hơn cùng mốc, cũng bị xóa. Không đụng tới ảnh hồ sơ (`uploads/profile`, F02 tự xóa ảnh cũ khi đổi). Cùng lúc xóa mã xác minh trường (F14) và mã đặt lại mật khẩu (F01) đã hết hạn quá một ngày. Việc dọn chạy khi BE khởi động, rồi mỗi giờ một lần; chạy tay bằng `npm run uploads:cleanup`.
 
 ## 5. Dữ liệu
 
@@ -187,7 +188,6 @@ Còn lại, có chủ đích:
 | Mục | Lý do / khi nào làm |
 |---|---|
 | AC-F04-09 (xóa bài tuyển vẫn giữ Space) | Cần F05 + F07 |
-| Xóa file upload chưa gắn sau 24 giờ | Chưa có job dọn dẹp; file mồ côi chỉ tốn đĩa, không lộ ra ngoài |
 | Thông báo khi được gắn thẻ (BR-F04-16) | F11 bản tối thiểu (tuần 7) chỉ gồm sự kiện của F07; dữ liệu đã có ở bảng `post_mentions` |
 | BR-F04-15 (sự kiện cho F11) | Ngoài phạm vi F11 bản tối thiểu; đã đánh dấu chỗ phát sự kiện trong `comment.service.ts` |
 | Thanh tiến độ upload | FE hiện "Đang tải…" cho từng file, chưa có phần trăm |
@@ -201,3 +201,4 @@ Còn lại, có chủ đích:
 | 21/12/2026 | Thêm BR-F04-16 gắn thẻ bạn bè (@tên) và nút chèn emoji trong form bài viết | Trưởng nhóm |
 | 22/12/2026 | Đổi trạng thái thành Đã triển khai; cập nhật mục 11 sau khi có F11 bản tối thiểu | Trưởng nhóm |
 | 24/12/2026 | BR-F04-06 / AC-F04-06: bài trong community chỉ thành viên xem, người ngoài nhận 403 `COMMUNITY_MEMBERS_ONLY` (BR-F03-12) | Trưởng nhóm |
+| 24/12/2026 | BR-F04-17: dọn file upload mồ côi và mã hết hạn (`BE/src/services/cleanup.service.ts`, test `cleanup.api.test.ts`) | Trưởng nhóm |

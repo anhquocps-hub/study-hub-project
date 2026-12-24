@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react';
-import { getErrorMessage } from '../../../services/http-client';
+import { fileUrl, getErrorMessage } from '../../../services/http-client';
 import { Avatar, ConfirmDialog, DialogFrame, DialogFrameTitle, IconX, Skeleton, toast } from '../../../shared/ui';
 import { schoolVerificationApi, VerifiedBadge } from '../../school-verification';
+import { adminUsersApi } from '../api';
 import { useAdminUserDetail } from '../hooks/useAdminUserDetail';
-import type { AdminUserDetail } from '../model/admin-user-schemas';
+import type { AdminUserDetail, ProfileImageKind } from '../model/admin-user-schemas';
 import { EMPTY_CELL } from '../model/format';
 import { UserStatusBadge } from './UserStatusBadge';
 import styles from './UserDrawer.module.css';
@@ -83,6 +84,76 @@ function SchoolVerificationRow({ user, onChanged }: { user: AdminUserDetail; onC
   );
 }
 
+const IMAGE_LABEL: Record<ProfileImageKind, string> = { avatar: 'Ảnh đại diện', cover: 'Ảnh bìa' };
+
+/** BR-F12-20: admin gỡ ảnh hồ sơ vi phạm; người dùng quay về ảnh mặc định. */
+function ProfileImagesRow({ user, onChanged }: { user: AdminUserDetail; onChanged: () => void }) {
+  const [confirming, setConfirming] = useState<ProfileImageKind | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const urls: Record<ProfileImageKind, string | null> = { avatar: user.avatarUrl, cover: user.coverUrl };
+
+  const remove = async (kind: ProfileImageKind) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await adminUsersApi.removeProfileImage(user.id, kind);
+      toast.success(`Đã gỡ ${IMAGE_LABEL[kind].toLowerCase()} của ${user.fullName}.`);
+      setConfirming(null);
+      onChanged();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <ul className={styles.mediaList}>
+      {(['avatar', 'cover'] as const).map((kind) => {
+        const url = urls[kind];
+        return (
+          <li key={kind} className={styles.mediaRow}>
+            {url ? (
+              <img src={fileUrl(url)} alt="" className={kind === 'avatar' ? styles.mediaAvatar : styles.mediaCover} />
+            ) : (
+              <span className={kind === 'avatar' ? styles.mediaAvatar : styles.mediaCover} aria-hidden="true" />
+            )}
+            <div className={styles.mediaText}>
+              <p className={styles.verifyLabel}>{IMAGE_LABEL[kind]}</p>
+              <p className={styles.verifyValue}>{url ? 'Đang dùng ảnh tải lên' : 'Ảnh mặc định'}</p>
+            </div>
+            {url && (
+              <button
+                type="button"
+                className={styles.action}
+                onClick={() => setConfirming(kind)}
+                aria-label={`Gỡ ${IMAGE_LABEL[kind].toLowerCase()} của ${user.fullName}`}
+              >
+                Gỡ ảnh
+              </button>
+            )}
+          </li>
+        );
+      })}
+      {confirming && (
+        <ConfirmDialog
+          title={`Gỡ ${IMAGE_LABEL[confirming].toLowerCase()}?`}
+          message={`Ảnh bị xóa hẳn và ${user.fullName} quay về ${confirming === 'avatar' ? 'ảnh chữ cái đầu tên' : 'ảnh bìa mặc định'}. Họ vẫn tải ảnh khác lên được.`}
+          confirmLabel="Gỡ ảnh"
+          isBusy={busy}
+          error={error}
+          onConfirm={() => void remove(confirming)}
+          onCancel={() => {
+            setConfirming(null);
+            setError(null);
+          }}
+        />
+      )}
+    </ul>
+  );
+}
+
 function DetailBody({ user, onChanged }: { user: AdminUserDetail; onChanged: () => void }) {
   const subline = [user.studentId ? `MSSV: ${user.studentId}` : user.title, user.cohort].filter(Boolean).join(' • ');
   return (
@@ -118,6 +189,10 @@ function DetailBody({ user, onChanged }: { user: AdminUserDetail; onChanged: () 
           <Empty />
         )}
       </section>
+
+      <Section title="Ảnh hồ sơ">
+        <ProfileImagesRow user={user} onChanged={onChanged} />
+      </Section>
 
       <Section title="Thông tin trường & thẻ sinh viên">
         <dl className={styles.grid}>

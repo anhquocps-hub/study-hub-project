@@ -51,6 +51,11 @@ export const ACTION_LABELS: Record<ModerationAction, string> = {
   CLOSE_SPACE: 'Đóng nhóm',
 };
 
+/** Với báo cáo hồ sơ (USER), "gỡ nội dung" là gỡ ảnh đại diện và ảnh bìa (BR-F12-20). */
+export function actionLabel(action: ModerationAction, targetType: ReportTargetType): string {
+  return targetType === 'USER' && action === 'REMOVE_CONTENT' ? 'Gỡ ảnh hồ sơ' : ACTION_LABELS[action];
+}
+
 export const adminReportSchema = z.object({
   id: z.string(),
   targetType: z.enum(REPORT_TARGET_TYPES),

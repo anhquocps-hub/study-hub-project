@@ -1,7 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { prisma } from '../../db/client.js';
-import { an, binh, cuong, lan, newCommunity, RUN, send, signUp, verifySchool } from './helpers.js';
+import { PROFILE_DIR } from '../../services/profile-media.service.js';
+import { an, API, binh, cuong, lan, newCommunity, RUN, send, signUp, verifySchool } from './helpers.js';
 
 // Tài khoản admin có sẵn sau `npm run db:seed`.
 const login = await send('POST', '/auth/login', { email: 'admin@studyhub.vn', password: 'demo1234' });
@@ -60,6 +64,18 @@ test('AC-F12-03: người thường gọi /admin → 403, chưa đăng nhập �
     assert.equal((await send('GET', path)).status, 401, path);
   }
   assert.equal((await lan.call('POST', `/admin/posts/${lan.id}/remove`)).status, 403);
+});
+
+test('AC-F02-12: chi tiết tài khoản GET /users/:id chỉ Admin xem được', async () => {
+  const self = await lan.call('GET', `/users/${lan.id}`);
+  assert.equal(self.status, 403, 'kể cả xem chính mình: hồ sơ thường đọc qua /profiles');
+  const other = await lan.call('GET', `/users/${an.id}`);
+  assert.equal(other.status, 403);
+  assert.equal(other.json?.email, undefined);
+  assert.equal((await send('GET', `/users/${an.id}`)).status, 401);
+  const detail = await admin.call('GET', `/users/${an.id}`);
+  assert.equal(detail.status, 200, detail.text);
+  assert.equal(typeof detail.json.email, 'string');
 });
 
 test('AC-F12-04: thống kê có đủ số liệu, báo cáo mới làm tăng số đang chờ', async () => {
@@ -250,4 +266,52 @@ test('AC-F12-15: lọc người dùng theo trường', async () => {
   assert.ok(items.some((u) => u.id === binh.id), 'binh (UIT) phải có trong danh sách');
   assert.ok(!items.some((u) => u.id === lan.id), 'lan (HCMUTE) không được có');
   assert.ok(items.every((u) => u.university?.id === 'uit'));
+});
+
+/** Người dùng mới có cả ảnh đại diện và ảnh bìa (multipart, như FE gửi). */
+async function userWithImages(name: string) {
+  const user = await signUp(name, 'hcmute');
+  for (const kind of ['avatar', 'cover']) {
+    const form = new FormData();
+    form.append('file', new Blob([new Uint8Array(256)], { type: 'image/png' }), `${kind}.png`);
+    const res = await fetch(`${API}/profiles/me/${kind}`, { method: 'PUT', headers: { cookie: user.cookie }, body: form });
+    assert.equal(res.status, 200, await res.text());
+  }
+  const profile = (await user.call('GET', '/profiles/me')).json as { avatarUrl: string; coverUrl: string };
+  return { user, avatarUrl: profile.avatarUrl, coverUrl: profile.coverUrl };
+}
+
+const onDisk = (url: string) => existsSync(path.join(PROFILE_DIR, path.basename(url)));
+
+test('AC-F12-17: Admin gỡ ảnh đại diện / ảnh bìa của người dùng; người thường → 403; không có người dùng → 404', async () => {
+  const { user, avatarUrl, coverUrl } = await userWithImages('anh-vi-pham');
+  assert.equal((await an.call('DELETE', `/admin/users/${user.id}/avatar`)).status, 403);
+
+  assert.equal((await admin.call('DELETE', `/admin/users/${user.id}/avatar`)).status, 204);
+  let seen = (await an.call('GET', `/profiles/${user.id}`)).json;
+  assert.equal(seen.avatarUrl, null);
+  assert.equal(seen.coverUrl, coverUrl, 'ảnh bìa giữ nguyên');
+  assert.equal(onDisk(avatarUrl), false, 'file ảnh bị xóa');
+
+  assert.equal((await admin.call('DELETE', `/admin/users/${user.id}/cover`)).status, 204);
+  seen = (await an.call('GET', `/profiles/${user.id}`)).json;
+  assert.equal(seen.coverUrl, null);
+  assert.equal(onDisk(coverUrl), false);
+  assert.equal((await admin.call('DELETE', `/admin/users/${user.id}/cover`)).status, 204, 'không còn ảnh vẫn 204');
+  assert.equal((await admin.call('DELETE', `/admin/users/${crypto.randomUUID()}/avatar`)).status, 404);
+});
+
+test('AC-F12-18: xử lý báo cáo hồ sơ bằng REMOVE_CONTENT gỡ cả hai ảnh, tài khoản vẫn hoạt động', async () => {
+  const { user, avatarUrl, coverUrl } = await userWithImages('ho-so-bao-cao');
+  assert.equal((await report(an, 'USER', user.id)).status, 201);
+  const [r] = await reportsOf(user.id, 'USER');
+  const resolved = await admin.call('POST', `/admin/reports/${r!.id}/resolve`, { action: 'REMOVE_CONTENT' });
+  assert.equal(resolved.status, 200, resolved.text);
+  assert.equal(resolved.json.status, 'RESOLVED');
+
+  const seen = (await an.call('GET', `/profiles/${user.id}`)).json;
+  assert.equal(seen.avatarUrl, null);
+  assert.equal(seen.coverUrl, null);
+  assert.equal(onDisk(avatarUrl) || onDisk(coverUrl), false);
+  assert.equal((await user.call('GET', '/auth/me')).status, 200, 'không khóa tài khoản');
 });

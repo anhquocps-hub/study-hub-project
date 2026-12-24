@@ -1,6 +1,6 @@
 // Mock Community API, dùng khi VITE_USE_MOCK_API=true. Cùng chữ ký hàm với communities-api.ts.
 import { ApiError } from '../../../services/http-client';
-import { MOCK_COMMUNITIES, mockMemberships, mockRoles, type CommunitySeed } from '../../../test/mock-communities';
+import { MOCK_COMMUNITIES, mockBans, mockMemberships, mockRoles, type CommunitySeed } from '../../../test/mock-communities';
 import { mockDb } from '../../../test/mock-db';
 import { mockSchool } from '../../../test/mock-school';
 import { mockStore as mockPosts } from '../../posts/api/posts-mock-store';
@@ -27,8 +27,9 @@ function view(seed: CommunitySeed, userId: string): Community {
   const membership = mockMemberships.of(userId)[seed.id] ?? 'NONE';
   const myUniversityId = mockDb.getProfile(userId)?.university?.id ?? null;
   // Giống BE (BR-F14-05): cộng đồng nội bộ trường cần cùng trường và đã xác minh trường đó.
-  const joinBlocker =
-    seed.visibility !== 'SCHOOL_ONLY'
+  const joinBlocker = mockBans.has(seed.id, userId)
+    ? ('BANNED' as const)
+    : seed.visibility !== 'SCHOOL_ONLY'
       ? null
       : seed.university?.id !== myUniversityId
         ? ('OTHER_SCHOOL' as const)
@@ -120,6 +121,7 @@ export async function joinCommunity(communityId: string): Promise<Community> {
   const userId = requireSession();
   const community = find(communityId, userId);
   if (community.membership !== 'NONE') return community; // bấm 2 lần: không tạo thêm yêu cầu
+  if (community.joinBlocker === 'BANNED') throw new ApiError(403, 'Bạn đã bị chặn khỏi cộng đồng này.');
   if (community.joinBlocker === 'NOT_VERIFIED') {
     throw new ApiError(403, 'Hãy xác minh bạn là sinh viên của trường để tham gia cộng đồng này.', {}, { code: 'SCHOOL_NOT_VERIFIED' });
   }
@@ -162,9 +164,15 @@ export async function listMembers(communityId: string, query: MemberQuery, signa
   signal?.throwIfAborted();
   const userId = requireSession();
   const me = find(communityId, userId);
-  if (query.status === 'PENDING' ? !perms.canApprove(me.myRole) : me.membership !== 'MEMBER') throw new ApiError(403, 'Bạn không có quyền xem danh sách này.');
+  const allowed =
+    query.status === 'PENDING' ? perms.canApprove(me.myRole) : query.status === 'BANNED' ? perms.canBan(me.myRole) : me.membership === 'MEMBER';
+  if (!allowed) throw new ApiError(403, 'Bạn không có quyền xem danh sách này.');
   const needle = normalizeSearch(query.q?.trim() ?? '');
-  const items = peopleWith(communityId, query.status === 'PENDING' ? 'PENDING' : 'MEMBER')
+  const people =
+    query.status === 'BANNED'
+      ? mockDb.listAccounts().filter((a) => mockBans.has(communityId, a.profile.userId))
+      : peopleWith(communityId, query.status === 'PENDING' ? 'PENDING' : 'MEMBER');
+  const items = people
     .filter((a) => !needle || normalizeSearch(a.profile.fullName).includes(needle))
     .map((a) => ({
       id: a.profile.userId,
@@ -198,6 +206,26 @@ export async function removeMember(communityId: string, userId: string): Promise
   guard(communityId, userId, perms.canApprove, status);
   mockMemberships.set(userId, communityId, 'NONE');
   mockRoles.set(communityId, userId, 'MEMBER');
+}
+
+export async function banMember(communityId: string, userId: string): Promise<void> {
+  await mockDb.delay(300);
+  const me = find(communityId, requireSession());
+  if (!perms.canBan(me.myRole)) throw new ApiError(403, 'Chỉ chủ cộng đồng được chặn thành viên.');
+  if (mockBans.has(communityId, userId)) throw new ApiError(409, 'Người này đã bị chặn.');
+  const status = mockMemberships.of(userId)[communityId];
+  if (!status) throw new ApiError(404, 'Không tìm thấy thành viên phù hợp.');
+  if (status === 'MEMBER' && !perms.canManage(me.myRole, mockRoles.of(communityId, userId))) throw new ApiError(403, 'Bạn không có quyền làm việc này.');
+  mockMemberships.set(userId, communityId, 'NONE');
+  mockRoles.set(communityId, userId, 'MEMBER');
+  mockBans.set(communityId, userId, true);
+}
+
+export async function unbanMember(communityId: string, userId: string): Promise<void> {
+  await mockDb.delay(300);
+  if (!perms.canBan(find(communityId, requireSession()).myRole)) throw new ApiError(403, 'Chỉ chủ cộng đồng được bỏ chặn.');
+  if (!mockBans.has(communityId, userId)) throw new ApiError(404, 'Người này không bị chặn.');
+  mockBans.set(communityId, userId, false);
 }
 
 export async function changeMemberRole(communityId: string, userId: string, role: Exclude<CommunityRole, 'OWNER'>): Promise<void> {

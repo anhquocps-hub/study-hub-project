@@ -13,7 +13,9 @@ interface Props {
 /** Private hoặc School-only khác trường: chỉ thấy thông tin chung, không thấy nội dung (giống nhóm kín Facebook). */
 export function CommunityGate({ community, onChange }: Props) {
   const reason =
-    community.visibility === 'PRIVATE'
+    community.joinBlocker === 'BANNED'
+      ? 'Chủ cộng đồng đã chặn bạn khỏi cộng đồng này nên bạn không xem được nội dung và không thể xin tham gia lại.'
+      : community.visibility === 'PRIVATE'
       ? community.membership === 'PENDING'
         ? 'Yêu cầu tham gia của bạn đang chờ chủ cộng đồng hoặc điều hành viên duyệt. Khi được duyệt, bạn sẽ nhận thông báo và xem được tin nhắn, tài liệu.'
         : 'Đây là cộng đồng riêng tư. Chỉ thành viên mới xem được tin nhắn và tài liệu. Gửi yêu cầu để chủ cộng đồng hoặc điều hành viên duyệt.'

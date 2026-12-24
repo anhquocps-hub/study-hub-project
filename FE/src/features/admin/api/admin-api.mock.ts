@@ -99,14 +99,19 @@ export async function resolveReport(id: string, action: ModerationAction, note: 
   const r = findReport(id);
   requireOpen(r);
   if (!r.allowedActions.includes(action)) throw new ApiError(400, 'Hành động này không áp dụng cho loại nội dung bị báo cáo.');
-  if (action === 'REMOVE_CONTENT') {
+  if (action === 'REMOVE_CONTENT' && r.targetType === 'USER') {
+    const profile = mockDb.getProfile(r.targetId);
+    if (profile) mockDb.saveProfile({ ...profile, avatarUrl: null, coverUrl: null });
+  } else if (action === 'REMOVE_CONTENT') {
     const post = mockModeration.posts.find((p) => p.id === r.targetId);
     if (post && !post.removedAt) post.removedAt = new Date().toISOString();
   }
   for (const other of mockModeration.reports) {
     if (other.targetType !== r.targetType || other.targetId !== r.targetId || !mockModeration.isOpen(other)) continue;
     Object.assign(other, { status: 'RESOLVED', action, resolutionNote: note || null }, handled());
-    if (action !== 'NONE') other.target = { ...other.target, removed: true };
+    // Gỡ ảnh hồ sơ không làm mất hồ sơ: đối tượng vẫn còn.
+    const removesTarget = action !== 'NONE' && !(r.targetType === 'USER' && action === 'REMOVE_CONTENT');
+    if (removesTarget) other.target = { ...other.target, removed: true };
   }
   return withCount(r);
 }

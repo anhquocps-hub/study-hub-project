@@ -22,13 +22,12 @@ Sinh viên tham gia cộng đồng theo trường, theo môn học hoặc theo s
 - Tham gia, gửi yêu cầu, hủy yêu cầu, rời cộng đồng.
 - Phòng chat của cộng đồng với kênh `#general`, dùng chung màn chat của F09.
 - Tạo cộng đồng (hộp thoại "Tạo cộng đồng" ở thanh trái và trang `/communities`).
-- Tab **Thành viên** trên trang cộng đồng: chủ / điều hành viên duyệt hoặc từ chối yêu cầu, chủ đổi vai trò, chủ / điều hành viên mời thành viên ra.
+- Tab **Thành viên** trên trang cộng đồng: chủ / điều hành viên duyệt hoặc từ chối yêu cầu, chủ đổi vai trò, chủ / điều hành viên mời thành viên ra, chủ chặn / bỏ chặn.
 - **Cài đặt cộng đồng** (chỉ chủ): sửa tên, mô tả, mức hiển thị; lưu trữ cộng đồng.
 - Thông báo khi có người xin vào cộng đồng riêng tư và khi được duyệt (F11).
 - Admin duyệt / từ chối cộng đồng gắn trường đang chờ (trang quản trị, F12). Cộng đồng chung của mỗi trường do Admin tạo (F14).
 
 **Ngoài phạm vi**
-- Chặn thành viên (ban): có quyền `member.ban` trong ma trận nhưng chưa có API.
 - Chuyển quyền chủ cộng đồng.
 
 ## 3. User story
@@ -75,6 +74,7 @@ Sinh viên tham gia cộng đồng theo trường, theo môn học hoặc theo s
 - **BR-F03-13:** Có người xin vào cộng đồng `PRIVATE` thì chủ và mọi điều hành viên nhận thông báo `COMMUNITY_JOIN_REQUESTED`; được duyệt thì người xin nhận `COMMUNITY_JOIN_APPROVED`. Bị từ chối thì không báo. Gửi thông báo chạy nền, lỗi không làm hỏng thao tác chính.
 - **BR-F03-14:** Chi tiết cộng đồng trả kèm `myRole` (vai trò của người xem, `null` nếu chưa tham gia) và `pendingCount` (số yêu cầu đang chờ; chỉ người duyệt được mới nhận số thật, còn lại 0). FE dựa vào đây để hiện tab Thành viên, số trên tab và nút cài đặt.
 - **BR-F03-15:** Đổi mức hiển thị từ `PRIVATE` sang mức khác không tự duyệt các yêu cầu đang chờ; người quản lý vẫn duyệt hoặc từ chối như thường.
+- **BR-F03-16:** Chỉ chủ cộng đồng chặn được (`member.ban`), áp dụng cho thành viên hoặc người đang chờ duyệt, không tự chặn mình. Người bị chặn có trạng thái `BANNED`, về vai trò `MEMBER`, không tính vào số thành viên, nhận `joinBlocker = BANNED`, không xem trước được bài và chat kể cả ở cộng đồng công khai, và bị đẩy khỏi kênh chat ngay (`CHANNEL_ACCESS_REVOKED`, lý do `BANNED`). Xin vào lại → 403. Danh sách `BANNED` chỉ chủ xem. Bỏ chặn xóa bản ghi, người đó xin vào lại như người mới. Mời ra khỏi cộng đồng `PRIVATE` cũng đẩy khỏi kênh chat (lý do `KICKED`).
 
 ## 5. Dữ liệu
 
@@ -121,6 +121,10 @@ Sinh viên tham gia cộng đồng theo trường, theo môn học hoặc theo s
 - **AC-F03-16:** *Given* hai điều hành viên *When* người này mời người kia ra *Then* 403; mời thành viên thường thì 204. Chủ tự hạ vai trò của mình thì 403.
 - **AC-F03-17:** *Given* thành viên thường *When* sửa cộng đồng *Then* 403. Chủ đổi `PRIVATE` → `PUBLIC` thì yêu cầu đang chờ vẫn còn (`pendingCount` giữ nguyên).
 - **AC-F03-18 (FE):** Tab Thành viên chỉ thành viên thấy; người thường không có mục yêu cầu, menu thao tác hay nút cài đặt. Duyệt / từ chối / đổi vai trò / mời ra cập nhật danh sách và số trên tab ngay, không tải lại trang. Kịch bản E2E G chạy hết luồng.
+- **AC-F03-19:** *Given* B là thành viên cộng đồng công khai X *When* chủ chặn B *Then* 204; B thấy `membership = NONE`, `joinBlocker = BANNED`, mở chat X nhận 403, xin vào lại nhận 403; B có trong `?status=BANNED`, không còn trong danh sách thành viên. Chặn lần hai → 409.
+- **AC-F03-20:** *Given* điều hành viên hay thành viên thường *When* chặn ai đó hoặc xem `?status=BANNED` *Then* 403. Chủ tự chặn mình → 400. Chủ chặn người đang chờ thì `pendingCount` giảm và người đó không xin lại được. Điều hành viên bị chặn về vai trò `MEMBER`.
+- **AC-F03-21:** *Given* B bị chặn *When* chủ bỏ chặn *Then* 204, `joinBlocker = null`, B tham gia lại được. Bỏ chặn người không bị chặn → 404; người bị chặn tự bỏ chặn → 403.
+- **AC-F03-22 (FE):** Chỉ chủ thấy mục "Đã chặn", mục "Chặn khỏi cộng đồng" trong menu thành viên và menu của yêu cầu đang chờ (đều hỏi lại). Người bị chặn mở cộng đồng thấy màn khóa nêu lý do và nút "Bạn đã bị chặn" bị khóa.
 
 ## 8. API
 
@@ -137,9 +141,11 @@ Sinh viên tham gia cộng đồng theo trường, theo môn học hoặc theo s
 | POST | `/communities/:id/join` | Tham gia hoặc gửi yêu cầu |
 | DELETE | `/communities/:id/join-request` | Hủy yêu cầu đang chờ |
 | DELETE | `/communities/:id/membership` | Rời cộng đồng |
-| GET | `/communities/:id/members?status=ACTIVE\|PENDING&q=` | Thành viên / người chờ, phân trang cursor; `q` lọc theo tên (gợi ý `@` khi đăng bài trong cộng đồng, có phân biệt dấu) |
+| GET | `/communities/:id/members?status=ACTIVE\|PENDING\|BANNED&q=` | Thành viên / người chờ, phân trang cursor; `q` lọc theo tên (gợi ý `@` khi đăng bài trong cộng đồng, có phân biệt dấu) |
 | PATCH | `/communities/:id/members/:userId` | `{status:'ACTIVE'}` để duyệt, `{role}` để đổi vai trò |
 | DELETE | `/communities/:id/members/:userId` | Kick thành viên hoặc từ chối người chờ |
+| POST | `/communities/:id/members/:userId/ban` | Chặn (chỉ chủ, BR-F03-16) |
+| DELETE | `/communities/:id/members/:userId/ban` | Bỏ chặn (chỉ chủ) |
 
 ## 9. Giao diện
 
@@ -162,8 +168,8 @@ Sinh viên tham gia cộng đồng theo trường, theo môn học hoặc theo s
 - ~~**Q-F03-01:**~~ Đã xong 24/12: hộp thoại tạo cộng đồng, tab Thành viên, cài đặt cộng đồng.
 - ~~**Q-F03-02:**~~ Đã xong: Admin duyệt / từ chối ở trang quản trị cộng đồng (F12, BR-F12-11).
 - ~~**Q-F03-03:**~~ Đã xong 24/12: nhóm `/communities/*` có trong `openapi.yaml`.
-- **Q-F03-04:** Test API bao phủ AC-F03-01 → 05, 13 → 17. — *Đề xuất:* viết thêm test cho AC-F03-06, 07, 08, 09. — *Chặn:* không.
-- **Q-F03-05:** Chưa có chặn thành viên (ban) và chuyển quyền chủ cộng đồng. — *Chặn:* không.
+- **Q-F03-04:** Test API bao phủ AC-F03-01 → 05, 13 → 17, 19 → 21. — *Đề xuất:* viết thêm test cho AC-F03-06, 07, 08, 09. — *Chặn:* không.
+- **Q-F03-05:** Chưa có chuyển quyền chủ cộng đồng. Chặn thành viên đã xong 24/12 (BR-F03-16). — *Chặn:* không.
 
 ## Lịch sử
 
@@ -173,3 +179,4 @@ Sinh viên tham gia cộng đồng theo trường, theo môn học hoặc theo s
 | 24/12 | Bài viết theo cộng đồng chỉ thành viên xem (BR-F03-12, AC-F03-10 → 12), tab Bài viết / Chat | Trưởng nhóm |
 | 24/12 | Quản lý thành viên và cài đặt cộng đồng (BR-F03-13 → 15, AC-F03-13 → 18), cập nhật phạm vi theo code, đóng Q-F03-01 → 03 | Trưởng nhóm |
 | 24/12 | Xác minh trường (F14): `SCHOOL_ONLY` cần đã xác minh, `UNIVERSITY` chỉ Admin tạo, cộng đồng gắn trường chờ duyệt (sửa BR-F03-01, 02, 06, AC-F03-07) | Trưởng nhóm |
+| 24/12 | Chặn / bỏ chặn thành viên (BR-F03-16, AC-F03-19 → 22) | Trưởng nhóm |

@@ -36,3 +36,5 @@ communityRouter.patch(
   CommunityController.updateMember,
 );
 communityRouter.delete('/communities/:id/members/:userId', authenticate, CommunityController.kickMember);
+communityRouter.post('/communities/:id/members/:userId/ban', authenticate, CommunityController.banMember);
+communityRouter.delete('/communities/:id/members/:userId/ban', authenticate, CommunityController.unbanMember);

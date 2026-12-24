@@ -336,6 +336,7 @@ export function AppHeader() {
           <button
             type="button"
             className={styles.user}
+            title={name}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}

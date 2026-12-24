@@ -15,9 +15,13 @@ import {
   type UserListQuery,
   type UserListResult,
   type UserPatchResult,
+  type ProfileImageKind,
   type UserRole,
   type UserStatus,
 } from '../model/admin-user-schemas';
+
+/** Ảnh admin đã gỡ: ảnh mẫu trong MOCK_USER_EXTRAS không hiện lại. */
+const clearedAvatars = new Set<string>();
 
 /** Hạn khóa tạm thời theo id người dùng (BR-F12-15), chỉ sống trong bộ nhớ của tab. */
 const bannedUntil = new Map<string, string>();
@@ -88,8 +92,11 @@ function buildDetail(user: AdminUser): AdminUserDetail {
   const isDesignUser = user.id === 'u-minh-tuan';
   const seed = [...user.id].reduce((sum, char) => sum + char.charCodeAt(0), 0);
   const school = mockSchool.verificationOf(user.id);
+  const profile = mockDb.getProfile(user.id);
   return {
     ...user,
+    avatarUrl: clearedAvatars.has(user.id) ? null : (profile?.avatarUrl ?? user.avatarUrl),
+    coverUrl: profile?.coverUrl ?? null,
     schoolVerification:
       school && school.universityId === user.university?.id ? { email: school.email, verifiedAt: school.verifiedAt } : null,
     stats: isDesignUser
@@ -160,6 +167,14 @@ export async function updateUserStatus(id: string, status: UserStatus, durationD
   if (durationDays === undefined) bannedUntil.delete(id);
   else bannedUntil.set(id, new Date(Date.now() + durationDays * 86_400_000).toISOString());
   return patchAccount(id, { status });
+}
+
+export async function removeProfileImage(id: string, kind: ProfileImageKind): Promise<void> {
+  await mockDb.delay(300);
+  const profile = mockDb.getProfile(id);
+  if (!profile) throw new ApiError(404, 'Không tìm thấy người dùng.');
+  mockDb.saveProfile(kind === 'avatar' ? { ...profile, avatarUrl: null } : { ...profile, coverUrl: null });
+  if (kind === 'avatar') clearedAvatars.add(id);
 }
 
 export async function updateUserRole(id: string, role: UserRole): Promise<UserPatchResult> {
