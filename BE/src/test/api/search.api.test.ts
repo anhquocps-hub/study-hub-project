@@ -96,6 +96,22 @@ test('AC-F06-05: phân trang không lặp và không sót; counts đếm cả 4 
   assert.deepEqual(seen, created.reverse(), 'mới nhất trước, đủ 5 bài, không lặp');
 });
 
+test('AC-F06-05b: counts không phụ thuộc tab đang mở — mỗi tab tự áp bộ lọc của mình', async () => {
+  const q = `${KEY}ct`;
+  await post(lan, { content: `Bài thường ${q}` });
+  await post(lan, {
+    type: 'FIND_TEAMMATE',
+    content: `Tìm Frontend ${q}`,
+    project: { projectName: `Counts ${q}`, techStack: ['React'], roles: [{ role: 'Frontend', count: 1 }], levels: ['BEGINNER'] },
+  });
+  // "role" chỉ áp dụng cho Bài viết / Nhóm; tab Người, Cộng đồng bỏ qua nhưng counts vẫn phải tính theo nó
+  const byTab = [];
+  for (const tab of ['posts', 'people', 'communities', 'groups']) byTab.push((await search(an, { q, tab, role: 'FRONTEND' })).counts);
+  for (const counts of byTab) assert.deepEqual(counts, byTab[0]);
+  assert.equal(byTab[0].posts, 1, 'chỉ bài có vai trò Frontend');
+  assert.equal((await search(an, { q, tab: 'people' })).counts.posts, 2, 'bỏ bộ lọc thì đếm cả 2 bài');
+});
+
 test('AC-F06-06: không trả bài đã xóa, bài trong cộng đồng riêng tư người xem không ở trong', async () => {
   const removed = await post(lan, { content: `Bài sẽ xóa ${KEY}hidden` });
   assert.equal((await lan.call('DELETE', `/posts/${removed.id}`)).status, 204);

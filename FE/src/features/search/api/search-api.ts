@@ -1,7 +1,6 @@
 // Gọi Search API thật của BE.
 import { request } from '../../../services/http-client';
 import {
-  filtersForTab,
   searchResponseSchema,
   type SearchFilters,
   type SearchPage,
@@ -23,7 +22,8 @@ export async function search<T extends SearchTab>(query: SearchQuery<T>, signal?
   const params = new URLSearchParams({ tab: query.tab, limit: String(PAGE_SIZE) });
   if (query.q) params.set('q', query.q);
   if (query.cursor) params.set('cursor', query.cursor);
-  for (const [key, value] of Object.entries(filtersForTab(query.filters, query.tab))) params.set(key, value);
+  // Gửi đủ bộ lọc: BE bỏ qua bộ lọc không hợp với từng tab, nhưng cần chúng để đếm đúng các tab khác
+  for (const [key, value] of Object.entries(query.filters)) if (value) params.set(key, value);
   const data = await request(`/search?${params}`, { signal });
   return searchResponseSchema(query.tab).parse(data) as SearchPage<T>;
 }

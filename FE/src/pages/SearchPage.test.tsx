@@ -1,4 +1,5 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../features/auth';
@@ -50,5 +51,31 @@ describe('SearchPage', () => {
     expect(tabs).toHaveLength(4);
     await screen.findByRole('tab', { name: /Người\s*\d+/ });
     for (const tab of screen.getAllByRole('tab')) expect(tab.textContent).toMatch(/\d+$/);
+  });
+
+  it('số trên 4 tab không đổi khi chuyển tab với bộ lọc chỉ áp dụng cho một số tab', async () => {
+    const user = userEvent.setup();
+    renderAt('/search?role=BACKEND');
+    const countsText = () => screen.getAllByRole('tab').map((tab) => tab.querySelector('span')?.firstChild?.textContent);
+    await screen.findByRole('tab', { name: /Người\s*\d+/ });
+    await waitFor(() => expect(screen.queryByRole('status', { name: 'Đang tìm kiếm' })).not.toBeInTheDocument());
+    const before = countsText();
+
+    for (const name of ['Người', 'Cộng đồng', 'Nhóm', 'Bài viết']) {
+      await user.click(screen.getByRole('tab', { name: new RegExp(`^${name}`) }));
+      await waitFor(() => expect(screen.queryByRole('status', { name: 'Đang tìm kiếm' })).not.toBeInTheDocument());
+      expect(countsText()).toEqual(before);
+    }
+  });
+
+  it('tab không dùng bộ lọc đang chọn: số đánh dấu "không lọc theo"', async () => {
+    renderAt('/search?role=BACKEND');
+    expect(await screen.findByRole('tab', { name: /Người\s*\d+ \(không lọc theo Vai trò\)/ })).toHaveAttribute(
+      'title',
+      'Số người không lọc theo Vai trò',
+    );
+    // Tab Bài viết / Nhóm có lọc theo vai trò: không có ghi chú
+    expect(screen.getByRole('tab', { name: /^Bài viết\s*\d+$/ })).not.toHaveAttribute('title');
+    expect(screen.getByRole('tab', { name: /^Nhóm\s*\d+$/ })).not.toHaveAttribute('title');
   });
 });
