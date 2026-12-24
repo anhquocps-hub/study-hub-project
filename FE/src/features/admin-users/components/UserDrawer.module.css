@@ -385,3 +385,49 @@
   color: var(--ui-text);
   overflow-wrap: anywhere;
 }
+
+/* BR-F12-20: ảnh hồ sơ, admin gỡ được */
+.mediaList {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mediaRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mediaText {
+  flex: 1;
+  min-width: 0;
+}
+
+.mediaAvatar,
+.mediaCover {
+  flex-shrink: 0;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-chip);
+  object-fit: cover;
+}
+
+.mediaAvatar {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+}
+
+.mediaCover {
+  width: 72px;
+  height: 40px;
+  border-radius: var(--ui-radius-xs);
+}
+
+@media (max-width: 640px) {
+  .action {
+    min-height: 44px;
+  }
+}

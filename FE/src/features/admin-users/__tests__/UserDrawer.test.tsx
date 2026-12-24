@@ -92,6 +92,7 @@ describe('UserDrawer', () => {
       createdAt: '2025-01-01T00:00:00.000Z',
       university: null,
       ...EMPTY_EXTRAS,
+      coverUrl: null,
       stats: null,
       verification: null,
       spaces: null,
@@ -101,6 +102,26 @@ describe('UserDrawer', () => {
     const drawer = await screen.findByRole('dialog', { name: 'Chi tiết người dùng' });
     await within(drawer).findByRole('heading', { name: 'Người Không Dữ Liệu' });
     expect(within(drawer).getAllByText('Chưa có dữ liệu').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('gỡ ảnh đại diện có hỏi lại; gỡ xong tải lại hồ sơ, ảnh bìa vẫn giữ (BR-F12-20)', async () => {
+    const detail = await mockApi.getUserById('u-minh-tuan');
+    const get = vi
+      .spyOn(mockApi, 'getUserById')
+      .mockResolvedValueOnce({ ...detail, avatarUrl: '/files/profile/a.png', coverUrl: '/files/profile/c.png' })
+      .mockResolvedValue({ ...detail, avatarUrl: null, coverUrl: '/files/profile/c.png' });
+    const remove = vi.spyOn(mockApi, 'removeProfileImage').mockResolvedValue(undefined);
+    const user = renderAt('/admin/users?user=u-minh-tuan');
+    const drawer = await screen.findByRole('dialog', { name: 'Chi tiết người dùng' });
+
+    await user.click(await within(drawer).findByRole('button', { name: 'Gỡ ảnh đại diện của Minh Tuấn' }));
+    const confirm = await screen.findByRole('alertdialog', { name: 'Gỡ ảnh đại diện?' });
+    await user.click(within(confirm).getByRole('button', { name: 'Gỡ ảnh' }));
+
+    expect(remove).toHaveBeenCalledWith('u-minh-tuan', 'avatar');
+    await waitFor(() => expect(within(drawer).queryByRole('button', { name: 'Gỡ ảnh đại diện của Minh Tuấn' })).not.toBeInTheDocument());
+    expect(within(drawer).getByRole('button', { name: 'Gỡ ảnh bìa của Minh Tuấn' })).toBeInTheDocument();
+    expect(get).toHaveBeenCalledTimes(2);
   });
 
   it('không còn khối tác vụ can thiệp chưa hỗ trợ', async () => {

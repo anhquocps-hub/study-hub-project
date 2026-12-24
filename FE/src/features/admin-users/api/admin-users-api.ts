@@ -7,6 +7,7 @@ import {
   withEmptyExtras,
   type AdminUserDetail,
   type DirectoryStats,
+  type ProfileImageKind,
   type UserListQuery,
   type UserListResult,
   type UserPatchResult,
@@ -65,6 +66,7 @@ export async function getUserById(id: string, signal?: AbortSignal): Promise<Adm
   return {
     ...withEmptyExtras(user),
     avatarUrl: profile?.avatarUrl ?? null,
+    coverUrl: profile?.coverUrl ?? null,
     cohort: profile?.cohort ?? null,
     skills: profile?.skills?.length ? profile.skills.map((skill) => skill.name) : null,
     verification: null,
@@ -79,6 +81,11 @@ export async function updateUserStatus(id: string, status: UserStatus, durationD
     body: JSON.stringify(durationDays === undefined ? { status } : { status, durationDays }),
   });
   return userPatchResultSchema.parse(data);
+}
+
+/** DELETE /admin/users/:id/avatar|cover: gỡ ảnh hồ sơ vi phạm (BR-F12-20). */
+export async function removeProfileImage(id: string, kind: ProfileImageKind): Promise<void> {
+  await request(`/admin/users/${encodeURIComponent(id)}/${kind}`, { method: 'DELETE' });
 }
 
 /** PATCH /users/:id/role (chỉ ADMIN). */

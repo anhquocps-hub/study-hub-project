@@ -13,11 +13,11 @@ export function canTransition(from: ReportStatus, to: ReportStatus): boolean {
 
 export type ModerationAction = 'NONE' | 'REMOVE_CONTENT' | 'BAN_USER' | 'CLOSE_SPACE';
 
-/** BAN_USER với POST/COMMENT = khóa tác giả của nội dung. */
+/** BAN_USER với POST/COMMENT = khóa tác giả của nội dung. REMOVE_CONTENT với USER = gỡ ảnh đại diện và ảnh bìa. */
 export function allowedActions(type: ReportTargetType): ModerationAction[] {
   switch (type) {
     case 'USER':
-      return ['NONE', 'BAN_USER'];
+      return ['NONE', 'REMOVE_CONTENT', 'BAN_USER'];
     case 'POST':
     case 'COMMENT':
       return ['NONE', 'REMOVE_CONTENT', 'BAN_USER'];

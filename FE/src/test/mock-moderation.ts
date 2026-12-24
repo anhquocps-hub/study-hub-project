@@ -64,7 +64,7 @@ function report(
 }
 
 export function actionsFor(type: ReportTargetType): ModerationAction[] {
-  if (type === 'USER') return ['NONE', 'BAN_USER'];
+  if (type === 'USER') return ['NONE', 'REMOVE_CONTENT', 'BAN_USER'];
   if (type === 'SPACE') return ['NONE', 'CLOSE_SPACE'];
   return ['NONE', 'REMOVE_CONTENT', 'BAN_USER'];
 }
