@@ -461,11 +461,6 @@
   font-weight: 600;
 }
 
-.tabGreen {
-  font-weight: 500;
-  color: var(--ui-green);
-}
-
 .topRight {
   display: flex;
   flex: none;
@@ -477,18 +472,37 @@
   gap: 10px;
 }
 
-.pinCount {
-  display: flex;
+/* Nút "N ghim" trên thanh tiêu đề: mở / đóng thanh tin ghim */
+.pinToggle {
+  display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 4px;
-  padding: 4px 10px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-sm);
   background: var(--ui-card);
+  font: inherit;
   font-size: var(--font-size-xs);
   font-weight: 500;
-  line-height: 16px;
-  letter-spacing: 0.5px;
   color: var(--ui-text-2);
+  cursor: pointer;
+}
+
+.pinToggle svg {
+  color: var(--ui-accent);
+}
+
+.pinToggle:hover,
+.pinToggle[aria-expanded='true'] {
+  color: var(--ui-text);
+  background: var(--ui-chip);
+}
+
+.pinToggle:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
 }
 
 .search {
@@ -625,32 +639,79 @@
   color: var(--ui-on-accent);
 }
 
-.pinned {
+.pinnedBar {
   flex: none;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 16px;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 16px 10px;
+  border-bottom: 1px solid var(--ui-border-soft);
   background: var(--ui-card-low);
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
+}
+
+.pinnedTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--ui-text-2);
+}
+
+.pinnedHint {
+  font-weight: 400;
+  color: var(--ui-text-3);
+}
+
+.pinnedList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pinnedItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .pinnedIcon {
   flex: none;
+  color: var(--ui-accent);
 }
 
-.pinnedText {
+/* Cả dòng bấm được để tới tin: tên người gửi + trích đoạn một dòng */
+.pinnedJump {
   display: flex;
   flex: 1;
   gap: 8px;
   min-width: 0;
+  min-height: 28px;
+  align-items: center;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--ui-radius-xs);
+  background: none;
+  font: inherit;
   font-size: var(--font-size-xs);
   line-height: 16px;
   color: var(--ui-text-2);
+  text-align: left;
   white-space: nowrap;
+  cursor: pointer;
 }
 
-.pinnedText strong {
+.pinnedJump:hover {
+  background: var(--ui-chip);
+}
+
+.pinnedJump strong {
   flex: none;
   max-width: 40%;
   overflow: hidden;
@@ -659,9 +720,88 @@
   text-overflow: ellipsis;
 }
 
-.pinnedText span {
+.pinnedJump span {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.pinnedUnpin {
+  flex: none;
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--ui-radius-xs);
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  color: var(--ui-text-2);
+  cursor: pointer;
+}
+
+.pinnedUnpin:hover {
+  color: var(--ui-text);
+  background: var(--ui-chip);
+}
+
+.pinnedJump:focus-visible,
+.pinnedUnpin:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
+/* Tin đã ghim: viền trái gom dòng "Đã ghim" với đúng nội dung của nó (kể cả tin nối tiếp) */
+.msgPinned .msgMain {
+  padding-left: 8px;
+  border-left: 2px solid var(--ui-accent);
+}
+
+/* Dòng "Đã ghim" trên tin đã ghim */
+.pinMark {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 2px;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--ui-accent);
+}
+
+/* Vừa bấm "Xem" ở thanh tin ghim: nền nhấn nhẹ rồi tắt */
+.msgFlash {
+  background: var(--ui-accent-dim);
+  transition: background-color 0.6s ease;
+}
+
+.message:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .msgFlash {
+    transition: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .pinToggleText {
+    display: none;
+  }
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .pinToggle {
+    min-width: 44px;
+    height: 44px;
+    justify-content: center;
+  }
+
+  .pinnedJump,
+  .pinnedUnpin {
+    min-height: 44px;
+  }
 }
 
 
@@ -1414,7 +1554,6 @@
 
 @media (max-width: 1279px) {
   .tabs,
-  .pinCount,
   .stack {
     display: none;
   }

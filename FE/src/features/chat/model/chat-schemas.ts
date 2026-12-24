@@ -52,8 +52,6 @@ export const chatRoomSchema = z.object({
   ),
   memberCount: z.number(),
   memberPreview: z.array(memberPreviewSchema),
-  pinnedCount: z.number(),
-  pinned: z.object({ authorName: z.string(), text: z.string() }).nullable(),
   /** Nhãn dưới lời chào kênh (chỉ cộng đồng môn học). */
   highlights: z.array(z.object({ icon: z.enum(['abet', 'syllabus', 'rules']), text: z.string() })),
   /** F09: vai trò người xem trong phòng (null = chưa tham gia) và có gửi tin được không. */
@@ -102,10 +100,16 @@ export const messageSchema = z.object({
     .nullable(),
   isEdited: z.boolean(),
   isDeleted: z.boolean(),
+  /** Owner / Moderator ghim lên đầu kênh; null = không ghim. */
+  pinnedAt: z.string().nullable().default(null),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
 export type Message = z.infer<typeof messageSchema>;
+
+/** Mỗi kênh ghim tối đa 3 tin (giống BE). */
+export const MAX_PINNED_MESSAGES = 3;
+export const pinListSchema = z.object({ items: z.array(messageSchema) });
 
 export const messagePageSchema = z.object({ items: z.array(messageSchema), hasMore: z.boolean() });
 export type MessagePage = z.infer<typeof messagePageSchema>;

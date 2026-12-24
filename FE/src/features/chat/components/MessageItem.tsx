@@ -1,3 +1,4 @@
+import { Pin } from 'lucide-react';
 import { useState } from 'react';
 import iconDownload from '../../../assets/figma/com-download.svg';
 import { fileUrl, getErrorMessage } from '../../../services/http-client';
@@ -60,7 +61,16 @@ interface MessageItemProps {
   onDiscard: (clientId: string) => void;
   /** Tin nối tiếp tin trước của cùng người gửi: ẩn avatar và dòng tên, giờ gửi hiện ở lề khi rê chuột. */
   continued?: boolean;
+  /** Owner / Moderator: ghim / bỏ ghim tin. Không truyền = không có nút ghim (vd. tin nhắn riêng). */
+  onTogglePin?: (message: ChatMessage) => Promise<void>;
+  /** Kênh đã đủ 3 tin ghim: ẩn nút "Ghim" (vẫn bỏ ghim được). */
+  pinFull?: boolean;
+  /** Vừa bấm "Xem" ở thanh tin ghim: nháy nền để mắt tìm thấy tin. */
+  flash?: boolean;
 }
+
+/** Id phần tử của một tin trong luồng tin: thanh tin ghim dùng để cuộn tới. */
+export const messageDomId = (messageId: string) => `message-${messageId}`;
 
 /** Hai tin liên tiếp được gộp khi cùng người gửi, cách nhau ≤ 5 phút và tin sau không phải là trả lời. */
 export const GROUP_WINDOW_MS = 5 * 60_000;
@@ -70,12 +80,40 @@ export function continuesGroup(previous: ChatMessage | undefined, message: ChatM
   return gap >= 0 && gap <= GROUP_WINDOW_MS;
 }
 
-export function MessageItem({ message, kind, canEdit, canDelete, canReply, onReply, onEdit, onDelete, onRetry, onDiscard, continued = false }: MessageItemProps) {
+export function MessageItem({
+  message,
+  kind,
+  canEdit,
+  canDelete,
+  canReply,
+  onReply,
+  onEdit,
+  onDelete,
+  onRetry,
+  onDiscard,
+  continued = false,
+  onTogglePin,
+  pinFull = false,
+  flash = false,
+}: MessageItemProps) {
   const [editing, setEditing] = useState<{ value: string; busy: boolean; error: string | null } | null>(null);
   const [confirm, setConfirm] = useState<{ busy: boolean; error: string | null } | null>(null);
+  const [pinning, setPinning] = useState(false);
   const { author } = message;
   const isSent = message.status === 'sent';
-  const showActions = isSent && !message.isDeleted && !editing && (canReply || canEdit || canDelete);
+  const isPinned = message.pinnedAt !== null && !message.isDeleted;
+  const canTogglePin = onTogglePin !== undefined && (isPinned || !pinFull);
+  const showActions = isSent && !message.isDeleted && !editing && (canReply || canEdit || canDelete || canTogglePin);
+
+  const togglePin = async () => {
+    if (!onTogglePin || pinning) return;
+    setPinning(true);
+    try {
+      await onTogglePin(message);
+    } finally {
+      setPinning(false);
+    }
+  };
 
   const saveEdit = async () => {
     if (!editing) return;
@@ -105,8 +143,10 @@ export function MessageItem({ message, kind, canEdit, canDelete, canReply, onRep
 
   return (
     <article
-      className={`${styles.message} ${continued ? styles.msgContinued : ''} ${message.status !== 'sent' ? styles.msgPending : ''}`}
-      aria-label={`Tin nhắn của ${author.fullName}`}
+      id={isSent ? messageDomId(message.id) : undefined}
+      tabIndex={-1}
+      className={`${styles.message} ${continued ? styles.msgContinued : ''} ${message.status !== 'sent' ? styles.msgPending : ''} ${flash ? styles.msgFlash : ''} ${isPinned ? styles.msgPinned : ''}`}
+      aria-label={`Tin nhắn của ${author.fullName}${isPinned ? ' (đã ghim)' : ''}`}
     >
       {continued ? (
         <time className={styles.gutterTime} dateTime={message.createdAt}>
@@ -129,6 +169,13 @@ export function MessageItem({ message, kind, canEdit, canDelete, canReply, onRep
           </time>
           {message.isEdited && !message.isDeleted && <span className={styles.edited}>(đã chỉnh sửa)</span>}
         </p>
+
+        {isPinned && (
+          <p className={styles.pinMark}>
+            <Pin size={12} aria-hidden="true" />
+            Đã ghim
+          </p>
+        )}
 
         {message.replyTo && (
           <p className={styles.replyQuote}>
@@ -206,6 +253,11 @@ export function MessageItem({ message, kind, canEdit, canDelete, canReply, onRep
           {canReply && (
             <button type="button" onClick={() => onReply(message)}>
               Trả lời
+            </button>
+          )}
+          {canTogglePin && (
+            <button type="button" onClick={() => void togglePin()} disabled={pinning}>
+              {isPinned ? 'Bỏ ghim' : 'Ghim'}
             </button>
           )}
           {canEdit && (

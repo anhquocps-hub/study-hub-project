@@ -615,11 +615,14 @@ model Comment {
   content   String
   editedAt  DateTime? @map("edited_at")
   deletedAt DateTime? @map("deleted_at")
+  /// Tác giả bài ghim lên đầu (tối đa 3 bình luận gốc mỗi bài). null = không ghim.
+  pinnedAt  DateTime? @map("pinned_at")
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
 
   @@index([postId, parentId, createdAt])
   @@index([parentId])
+  @@index([postId, pinnedAt])
   @@map("comments")
 }
 
@@ -679,6 +682,8 @@ model Message {
   editedAt  DateTime? @map("edited_at")
   /// Xóa mềm (BR-F09-04).
   deletedAt DateTime? @map("deleted_at")
+  /// Owner / Moderator ghim lên đầu kênh (tối đa 3 tin mỗi kênh). null = không ghim.
+  pinnedAt  DateTime? @map("pinned_at")
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
 
@@ -686,6 +691,7 @@ model Message {
 
   @@unique([authorId, clientId])
   @@index([channelId, seq])
+  @@index([channelId, pinnedAt])
   @@map("messages")
 }
 

@@ -1,9 +1,8 @@
 // Mock Comment API, dùng khi VITE_USE_MOCK_API=true. Cùng chữ ký hàm với comments-api.ts.
 import { ApiError } from '../../../services/http-client';
-import type { Page } from '../../../shared/lib/pagination';
 import { mockDb } from '../../../test/mock-db';
-import type { Comment, CommentInput } from '../model/comment-schemas';
-import type { CommentQuery } from './comments-api';
+import { MAX_PINNED_COMMENTS, type Comment, type CommentInput } from '../model/comment-schemas';
+import type { CommentPage, CommentQuery } from './comments-api';
 import { findPost, mockStore, nowIso, paginate, requireSession } from './posts-mock-store';
 
 const DEFAULT_LIMIT = 10;
@@ -15,7 +14,7 @@ function findOwnComment(comments: Comment[], commentId: string, userId: string) 
   return comment;
 }
 
-export async function listComments(postId: string, query: CommentQuery = {}, signal?: AbortSignal): Promise<Page<Comment>> {
+export async function listComments(postId: string, query: CommentQuery = {}, signal?: AbortSignal): Promise<CommentPage> {
   await mockDb.delay(300);
   signal?.throwIfAborted();
   requireSession();
@@ -24,7 +23,32 @@ export async function listComments(postId: string, query: CommentQuery = {}, sig
   const parentId = query.parentId ?? null;
   const thread = comments.filter((comment) => comment.postId === postId && comment.parentId === parentId);
   // Bình luận gốc: mới nhất trước. Phản hồi: đọc theo thứ tự hội thoại, cũ nhất trước.
-  return paginate(thread, parentId ? 'asc' : 'desc', query.cursor, query.limit ?? DEFAULT_LIMIT);
+  if (parentId) return paginate(thread, 'asc', query.cursor, query.limit ?? DEFAULT_LIMIT);
+  // Giống BE: bình luận đã ghim trả riêng ở trang đầu, không nằm trong danh sách phân trang
+  const page: CommentPage = paginate(thread.filter((comment) => !comment.pinnedAt), 'desc', query.cursor, query.limit ?? DEFAULT_LIMIT);
+  if (query.cursor) return page;
+  const pinned = thread.filter((comment) => comment.pinnedAt).sort((a, b) => a.pinnedAt!.localeCompare(b.pinnedAt!));
+  return { ...page, pinned };
+}
+
+export async function setCommentPinned(commentId: string, pinned: boolean): Promise<Comment> {
+  await mockDb.delay(300);
+  const userId = requireSession();
+  const data = mockStore.load();
+  const comment = data.comments.find((item) => item.id === commentId && !item.isDeleted);
+  if (!comment) throw new ApiError(404, 'Bình luận không tồn tại hoặc đã bị xóa.');
+  const post = findPost(data.posts, comment.postId);
+  if (post.author.id !== userId) throw new ApiError(403, 'Chỉ tác giả bài viết mới ghim được bình luận.');
+  if (comment.parentId) throw new ApiError(400, 'Chỉ ghim được bình luận gốc, không ghim phản hồi.');
+  if (pinned && !comment.pinnedAt) {
+    const count = data.comments.filter((item) => item.postId === comment.postId && item.pinnedAt).length;
+    if (count >= MAX_PINNED_COMMENTS)
+      throw new ApiError(409, `Mỗi bài chỉ ghim tối đa ${MAX_PINNED_COMMENTS} bình luận. Bỏ ghim một bình luận trước.`);
+    comment.pinnedAt = nowIso();
+  }
+  if (!pinned) comment.pinnedAt = null;
+  mockStore.save(data);
+  return comment;
 }
 
 export async function createComment(postId: string, input: CommentInput): Promise<Comment> {
@@ -50,6 +74,7 @@ export async function createComment(postId: string, input: CommentInput): Promis
     content: input.content,
     isDeleted: false,
     isEdited: false,
+    pinnedAt: null,
     replyCount: 0,
     createdAt: now,
     updatedAt: now,
@@ -85,7 +110,7 @@ export async function deleteComment(commentId: string): Promise<void> {
   const removed = new Set<string>();
 
   if (comment.replyCount > 0) {
-    Object.assign(comment, { isDeleted: true, content: '' });
+    Object.assign(comment, { isDeleted: true, content: '', pinnedAt: null });
   } else {
     removed.add(comment.id);
     const parent = comment.parentId ? data.comments.find((item) => item.id === comment.parentId) : undefined;

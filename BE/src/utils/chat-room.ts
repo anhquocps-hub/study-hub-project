@@ -29,8 +29,6 @@ export function toChatRoom({ channels, members, ...room }: ChatRoomInput) {
     memberPreview: members.map(({ user }) => ({
       id: user.id, fullName: user.fullName, avatarUrl: user.profile?.avatarUrl ?? null,
     })),
-    pinnedCount: 0,
-    pinned: null,
     highlights: [],
   };
 }

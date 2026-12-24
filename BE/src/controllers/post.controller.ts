@@ -63,6 +63,12 @@ export const PostController = {
     const id = getParamId(req.params.commentId);
     res.status(200).json(await CommentService.update(id, requireUser(req), req.body.content));
   }),
+  pinComment: handle(async (req, res) => {
+    res.status(200).json(await CommentService.setPinned(getParamId(req.params.commentId), requireUser(req), true));
+  }),
+  unpinComment: handle(async (req, res) => {
+    res.status(200).json(await CommentService.setPinned(getParamId(req.params.commentId), requireUser(req), false));
+  }),
   removeComment: handle(async (req, res) => {
     await CommentService.remove(getParamId(req.params.commentId), requireUser(req));
     res.status(204).send();
