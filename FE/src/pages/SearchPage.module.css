@@ -184,6 +184,22 @@
   color: var(--ui-accent);
 }
 
+/* Số chưa lọc theo bộ lọc đang chọn (tab không dùng bộ lọc đó): viền đứt, không nền */
+.count.countUnfiltered {
+  border: 1px dashed var(--ui-text-3);
+  background: transparent;
+  line-height: 16px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .pills {
   display: flex;
   flex-wrap: wrap;
