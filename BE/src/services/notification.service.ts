@@ -19,7 +19,15 @@ interface NotificationData {
   groupName?: string;
   /** Thông báo của cộng đồng (xin vào / được duyệt): mở thẳng tab Thành viên hoặc trang cộng đồng. */
   communityId?: string;
+  /** Thông báo bình luận (F11b): mở bài và cuộn tới bình luận. */
+  commentId?: string;
+  excerpt?: string;
 }
+
+const EXCERPT_LENGTH = 60;
+
+/** Trích đoạn chụp lại lúc tạo thông báo. Cắt theo ký tự (không theo mã UTF-16) để không làm hỏng emoji ở cuối. */
+export const excerptOf = (content: string) => Array.from(content).slice(0, EXCERPT_LENGTH).join('');
 
 /** Đúng schema `Notification` trong openapi.yaml. */
 function toView(row: Row) {
@@ -29,6 +37,8 @@ function toView(row: Row) {
     type: row.type,
     actor: row.actor && { id: row.actor.id, fullName: row.actor.fullName, avatarUrl: row.actor.profile?.avatarUrl ?? null },
     postId: data.postId ?? null,
+    commentId: data.commentId ?? null,
+    excerpt: data.excerpt ?? null,
     spaceId: data.spaceId ?? null,
     groupName: data.groupName ?? '',
     communityId: data.communityId ?? null,
@@ -70,11 +80,12 @@ export type UserNotificationType =
   | 'SPACE_INVITE_CREATED'
   | 'SPACE_INVITE_ACCEPTED'
   | 'COMMUNITY_JOIN_REQUESTED'
-  | 'COMMUNITY_JOIN_APPROVED';
+  | 'COMMUNITY_JOIN_APPROVED'
+  | 'COMMENT_CREATED';
 
 /**
- * Thông báo không gắn với bài tuyển (kết bạn, lời mời vào Space, xin vào cộng đồng). Lời mời Space gửi kèm
- * `{ spaceId, groupName }`, cộng đồng gửi kèm `{ communityId, groupName }`.
+ * Thông báo không gắn với bài tuyển (kết bạn, lời mời vào Space, xin vào cộng đồng, bình luận). Lời mời Space
+ * gửi kèm `{ spaceId, groupName }`, cộng đồng `{ communityId, groupName }`, bình luận `{ postId, commentId, excerpt }`.
  * Chạy nền: lỗi chỉ ghi log, không làm hỏng thao tác chính.
  */
 export function notifyUser(to: string, type: UserNotificationType, actorId: string, data: NotificationData = {}) {

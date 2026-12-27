@@ -13,6 +13,7 @@ export const notificationTypeSchema = z.enum([
   'SPACE_INVITE_ACCEPTED',
   'COMMUNITY_JOIN_REQUESTED',
   'COMMUNITY_JOIN_APPROVED',
+  'COMMENT_CREATED',
 ]);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
 
@@ -21,6 +22,9 @@ export const notificationSchema = z.object({
   type: notificationTypeSchema,
   actor: z.object({ id: z.string(), fullName: z.string(), avatarUrl: z.string().nullable() }).nullable(),
   postId: z.string().nullable(),
+  /** Thông báo bình luận (F11b): bình luận vừa viết và 60 ký tự đầu của nó. */
+  commentId: z.string().nullable().default(null),
+  excerpt: z.string().nullable().default(null),
   spaceId: z.string().nullable(),
   /** Thông báo của cộng đồng (xin vào / được duyệt). */
   communityId: z.string().nullable().default(null),
@@ -65,6 +69,8 @@ export function describe(n: Notification): { actor: string; before: string; grou
       return { actor, before: ' xin tham gia cộng đồng ', group: n.groupName, after: '' };
     case 'COMMUNITY_JOIN_APPROVED':
       return { actor, before: ' đã duyệt bạn vào cộng đồng ', group: n.groupName, after: '' };
+    case 'COMMENT_CREATED':
+      return { actor, before: ` đã bình luận bài của bạn: “${n.excerpt ?? ''}”`, group: '', after: '' };
   }
 }
 
@@ -75,6 +81,7 @@ export function targetOf(n: Notification): string {
   if ((n.type === 'JOIN_REQUEST_ACCEPTED' || n.type === 'INVITATION_ACCEPTED' || n.type === 'SPACE_INVITE_ACCEPTED') && n.spaceId) {
     return `/spaces/${n.spaceId}`;
   }
+  if (n.type === 'COMMENT_CREATED' && n.postId) return `/posts/${n.postId}${n.commentId ? `#comment-${n.commentId}` : ''}`;
   if (n.type === 'JOIN_REQUEST_CREATED' && n.postId) return `/posts/${n.postId}`;
   if (n.type === 'FRIEND_REQUEST_CREATED') return '/me/requests?tab=friends';
   if (n.type === 'FRIEND_REQUEST_ACCEPTED' && n.actor) return `/users/${n.actor.id}`;

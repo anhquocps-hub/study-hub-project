@@ -12,6 +12,7 @@ import {
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import type { CreateCommentDto, ListCommentsQuery } from '../validations/post.validation.js';
 import type { Actor } from './community.service.js';
+import { excerptOf, notifyUser } from './notification.service.js';
 import { findVisiblePost, loadViewer, userSummary } from './post.service.js';
 
 const NOT_FOUND = 'Không tìm thấy bình luận.';
@@ -124,7 +125,7 @@ export class CommentService {
 
   /** Trả lời một phản hồi thì phản hồi mới gắn vào bình luận gốc (BR-F04-12). */
   static async create(postId: string, actor: Actor, dto: CreateCommentDto) {
-    await findVisiblePost(postId, await loadViewer(actor));
+    const post = await findVisiblePost(postId, await loadViewer(actor));
     let parentId: string | null = null;
     if (dto.parentId) {
       const parent = await prisma.comment.findUnique({ where: { id: dto.parentId } });
@@ -137,7 +138,8 @@ export class CommentService {
       data: { postId, authorId: actor.userId, parentId, content: dto.content },
       include: commentInclude,
     });
-    // BR-F04-15: phát sự kiện COMMENT_CREATED / REPLY_CREATED cho F11 khi có tính năng thông báo.
+    // BR-F04-15, BR-F11b-07: báo sau khi đã lưu, để không báo về bình luận lưu hỏng. REPLY_CREATED chưa làm (AC-F11b-02).
+    notifyUser(post.authorId, 'COMMENT_CREATED', actor.userId, { postId, commentId: row.id, excerpt: excerptOf(row.content) });
     return toView(row);
   }
 

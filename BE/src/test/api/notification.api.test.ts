@@ -9,6 +9,8 @@ type Notification = {
   type: string;
   actor: { id: string; fullName: string } | null;
   postId: string | null;
+  commentId: string | null;
+  excerpt: string | null;
   spaceId: string | null;
   groupName: string;
   read: boolean;
@@ -130,4 +132,26 @@ test('AC-F11-04: đánh dấu đã đọc từng cái hoặc tất cả; id củ
   assert.equal((await binh.call('POST', '/me/notifications/read', { ids: ['khong-phai-uuid'] })).status, 400);
   const res = await fetch(`${API}/me/notifications`);
   assert.equal(res.status, 401);
+});
+
+test('AC-F11b-01: B bình luận bài của A → A nhận COMMENT_CREATED realtime; A tự bình luận thì không', async () => {
+  const postId = await newPost(`Noti bình luận ${RUN}`);
+  const live = await listen(lan);
+
+  const own = await lan.call('POST', `/posts/${postId}/comments`, { content: 'Chủ bài tự bình luận' });
+  assert.equal(own.status, 201, own.text);
+  const content = `Mình làm được phần Frontend. ${'a'.repeat(80)}`;
+  const comment = await binh.call('POST', `/posts/${postId}/comments`, { content });
+  assert.equal(comment.status, 201, comment.text);
+
+  const pushed = await waitFor(() => live.find((e) => e.notification.postId === postId));
+  assert.equal(pushed.notification.type, 'COMMENT_CREATED');
+  assert.equal(pushed.notification.actor?.id, binh.id);
+  assert.equal(pushed.notification.commentId, comment.json.id);
+  assert.equal(pushed.notification.excerpt, content.slice(0, 60));
+  assert.equal(pushed.notification.read, false);
+
+  const saved = (await list(lan)).items.filter((n) => n.postId === postId);
+  assert.deepEqual(saved.map((n) => n.commentId), [comment.json.id], 'chỉ có thông báo từ bình luận của binh');
+  assert.ok(!(await list(binh)).items.some((n) => n.postId === postId), 'người bình luận không nhận thông báo');
 });
