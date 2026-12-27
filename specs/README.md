@@ -89,7 +89,7 @@ Sửa spec **trước**, qua một PR riêng, rồi mới sửa code. Không s�
 | [F11](F11-notifications/spec.md) | Notification (bản tối thiểu) | P2 | Đã triển khai (tuần 7) |
 | [F12](F12-report-admin/spec.md) | Report và Admin | P2 | Đã triển khai (tuần 8) |
 | [F14](F14-school-verification/spec.md) | Xác minh trường học (email trường) | P1 | Đã triển khai (24/12) |
-| [F13](F13-typing-read-receipt/spec.md) | Online, Typing, Read receipt | P2–P3 | Online / offline đã có (`presence.service`). Đang gõ và đã xem: đang làm (27/12) |
+| [F13](F13-typing-read-receipt/spec.md) | Online, Typing, Read receipt | P2–P3 | Đã triển khai: online / offline (`presence.service`), đang gõ và đã xem (27/12) |
 
 Spec F01, F02, F03 được viết bù sau khi đã có code nên mô tả **đúng hành vi hiện tại**. Chỗ code lệch PRD hoặc còn thiếu được ghi ở mục "Câu hỏi còn mở" của từng spec.
 
