@@ -181,6 +181,8 @@ Không còn câu hỏi mở. Các quyết định đã chốt:
 
 Đã làm: mọi endpoint ở mục 8, bảng tin theo BR-F04-09/10, xóa mềm, giữ chỗ bình luận đã xóa, upload ảnh / file và hiển thị trên FE. Test API: `BE/src/test/api/post.api.test.ts` phủ AC-F04-01 → 08, 10, 12, 13, 15 → 20.
 
+Thông báo khi có bình luận, trả lời (BR-F04-15) và khi được gắn thẻ (BR-F04-16): làm ở [F11b](../F11b-thong-bao-mo-rong/spec.md).
+
 Tuần 3 (F05) đã xong tạo bài `FIND_*` và BR-F04-09 điều kiện 3 (so theo `subjectId` của bài nhóm học).
 
 Còn lại, có chủ đích:
@@ -188,8 +190,6 @@ Còn lại, có chủ đích:
 | Mục | Lý do / khi nào làm |
 |---|---|
 | AC-F04-09 (xóa bài tuyển vẫn giữ Space) | Cần F05 + F07 |
-| Thông báo khi được gắn thẻ (BR-F04-16) | F11 bản tối thiểu (tuần 7) chỉ gồm sự kiện của F07; dữ liệu đã có ở bảng `post_mentions` |
-| BR-F04-15 (sự kiện cho F11) | Ngoài phạm vi F11 bản tối thiểu; đã đánh dấu chỗ phát sự kiện trong `comment.service.ts` |
 | Thanh tiến độ upload | FE hiện "Đang tải…" cho từng file, chưa có phần trăm |
 
 ## Lịch sử
@@ -202,3 +202,4 @@ Còn lại, có chủ đích:
 | 22/12/2026 | Đổi trạng thái thành Đã triển khai; cập nhật mục 11 sau khi có F11 bản tối thiểu | Trưởng nhóm |
 | 24/12/2026 | BR-F04-06 / AC-F04-06: bài trong community chỉ thành viên xem, người ngoài nhận 403 `COMMUNITY_MEMBERS_ONLY` (BR-F03-12) | Trưởng nhóm |
 | 24/12/2026 | BR-F04-17: dọn file upload mồ côi và mã hết hạn (`BE/src/services/cleanup.service.ts`, test `cleanup.api.test.ts`) | Trưởng nhóm |
+| 27/12/2026 | Mục 11: thông báo bình luận, trả lời và gắn thẻ đã làm ở F11b | Huy Tuấn |
