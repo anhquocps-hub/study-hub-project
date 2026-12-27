@@ -3,12 +3,13 @@ import { useNavigate } from 'react-router';
 import { getErrorMessage } from '../../../services/http-client';
 import { useAsyncData } from '../../../shared/hooks/use-async-data';
 import { notifyRoomsChanged } from '../../../shared/lib/rooms-events';
-import { Avatar, Button, ConfirmDialog, ErrorState, Modal, Skeleton } from '../../../shared/ui';
+import { Avatar, Button, ConfirmDialog, ErrorState, Modal, Skeleton, toast } from '../../../shared/ui';
 import { ReportDialog } from '../../reports';
 import { spaceApi } from '../api';
 import { ROLE_LABELS, type ChatRoom } from '../model/chat-schemas';
 import { canManage, channelNameSchema, type SpaceChannel, type SpaceMember } from '../model/space-schemas';
 import { InviteMembersDialog } from './InviteMembersDialog';
+import { useGroupRoleChanged } from '../hooks/useGroupRoleChanged';
 import styles from './SpaceSettings.module.css';
 
 type Panel = 'members' | 'invite' | 'channels' | 'leave' | 'close' | 'report' | null;
@@ -17,10 +18,12 @@ interface SpaceSettingsProps {
   room: ChatRoom;
   /** Tải lại phòng sau khi đổi kênh hoặc đóng nhóm. */
   onChanged: () => void;
+  /** Quyền chủ vừa đổi người (F15): tải lại phòng ngầm để hộp Thành viên không bị đóng. */
+  onRolesChanged?: () => void;
 }
 
 /** Menu bánh răng của Space (F08): thành viên, mời thành viên, quản lý kênh, rời / đóng nhóm. */
-export function SpaceSettings({ room, onChanged }: SpaceSettingsProps) {
+export function SpaceSettings({ room, onChanged, onRolesChanged }: SpaceSettingsProps) {
   const navigate = useNavigate();
   const [panel, setPanel] = useState<Panel>(null);
   const [confirm, setConfirm] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
@@ -72,7 +75,7 @@ export function SpaceSettings({ room, onChanged }: SpaceSettingsProps) {
         )}
       </div>
 
-      {panel === 'members' && <MembersModal room={room} onClose={() => setPanel(null)} />}
+      {panel === 'members' && <MembersModal room={room} onRolesChanged={onRolesChanged} onClose={() => setPanel(null)} />}
       {panel === 'invite' && <InviteMembersDialog room={room} onClose={() => setPanel(null)} />}
       {panel === 'report' && <ReportDialog target={{ type: 'SPACE', id: room.id, name: room.name }} onClose={() => setPanel(null)} />}
       {panel === 'channels' && (
@@ -118,16 +121,39 @@ export function SpaceSettings({ room, onChanged }: SpaceSettingsProps) {
   );
 }
 
-type MemberAction = { kind: 'kick' | 'ban'; member: SpaceMember; busy: boolean; error: string | null };
+type MemberAction = { kind: 'kick' | 'ban' | 'transfer'; member: SpaceMember; busy: boolean; error: string | null };
 
-function MembersModal({ room, onClose }: { room: ChatRoom; onClose: () => void }) {
+const RECRUITMENT_REASON = 'Nhóm tạo từ bài tuyển chưa chuyển quyền chủ được, vì số chỗ tuyển tính theo chủ bài.';
+
+/** Chữ trong hộp xác nhận của từng thao tác. */
+function confirmText(kind: MemberAction['kind'], name: string, spaceName: string) {
+  if (kind === 'kick')
+    return { title: `Mời ${name} ra khỏi nhóm?`, message: 'Người này mất quyền xem tin nhắn ngay. Họ vẫn có thể xin vào lại.', label: 'Mời ra' };
+  if (kind === 'ban')
+    return { title: `Chặn ${name}?`, message: 'Người này mất quyền xem tin nhắn ngay và không xin vào lại được.', label: 'Chặn' };
+  return {
+    title: `Chuyển quyền chủ ${spaceName} cho ${name}?`,
+    message: 'Có hiệu lực ngay. Bạn sẽ thành Điều hành viên và có thể rời nhóm sau đó.',
+    label: 'Chuyển quyền',
+  };
+}
+
+interface MembersModalProps {
+  room: ChatRoom;
+  onRolesChanged?: () => void;
+  onClose: () => void;
+}
+
+function MembersModal({ room, onRolesChanged, onClose }: MembersModalProps) {
   const [reload, setReload] = useState(0);
-  const { state, retry } = useAsyncData(`space-members:${room.id}:${reload}`, (signal) => spaceApi.listMembers(room.id, signal));
+  const { state, retry, refresh } = useAsyncData(`space-members:${room.id}:${reload}`, (signal) => spaceApi.listMembers(room.id, signal));
   const [action, setAction] = useState<MemberAction | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const actor = room.viewerRole;
   const isOpen = room.canPost;
+  const fromRecruitment = room.origin === 'RECRUITMENT';
+  useGroupRoleChanged('SPACE', room.id, refresh);
 
   const setRole = async (member: SpaceMember, role: 'MODERATOR' | 'MEMBER') => {
     setBusyId(member.id);
@@ -146,13 +172,21 @@ function MembersModal({ room, onClose }: { room: ChatRoom; onClose: () => void }
     if (!action) return;
     setAction({ ...action, busy: true, error: null });
     try {
-      await (action.kind === 'kick' ? spaceApi.kickMember : spaceApi.banMember)(room.id, action.member.id);
+      if (action.kind === 'kick') await spaceApi.kickMember(room.id, action.member.id);
+      else if (action.kind === 'ban') await spaceApi.banMember(room.id, action.member.id);
+      else {
+        await spaceApi.transferOwnership(room.id, action.member.id);
+        toast.success(`Đã chuyển quyền chủ cho ${action.member.fullName}.`);
+        onRolesChanged?.();
+      }
       setAction(null);
       setReload((n) => n + 1);
     } catch (err) {
       setAction({ ...action, busy: false, error: getErrorMessage(err) });
     }
   };
+
+  const text = action && confirmText(action.kind, action.member.fullName, room.name);
 
   return (
     <Modal title="Thành viên nhóm" onClose={onClose} isBusy={busyId !== null}>
@@ -186,6 +220,19 @@ function MembersModal({ room, onClose }: { room: ChatRoom; onClose: () => void }
                         {member.role === 'MODERATOR' ? 'Bỏ điều hành' : 'Cho làm điều hành'}
                       </Button>
                     )}
+                    {actor === 'OWNER' && (
+                      // title đặt ở <span>: nút bị khóa không nhận sự kiện rê chuột ở mọi trình duyệt.
+                      <span title={fromRecruitment ? RECRUITMENT_REASON : undefined}>
+                        <Button
+                          variant="ghost"
+                          disabled={fromRecruitment || busyId !== null}
+                          aria-describedby={fromRecruitment ? 'transfer-reason' : undefined}
+                          onClick={() => setAction({ kind: 'transfer', member, busy: false, error: null })}
+                        >
+                          Chuyển quyền chủ
+                        </Button>
+                      </span>
+                    )}
                     <Button variant="ghost" onClick={() => setAction({ kind: 'kick', member, busy: false, error: null })}>
                       Mời ra
                     </Button>
@@ -201,15 +248,17 @@ function MembersModal({ room, onClose }: { room: ChatRoom; onClose: () => void }
           })}
         </ul>
       )}
-      {action && (
+      {/* Màn cảm ứng không rê chuột được: ghi luôn lý do dưới danh sách. */}
+      {actor === 'OWNER' && isOpen && fromRecruitment && room.memberCount > 1 && (
+        <p id="transfer-reason" className={`${styles.hint} ${styles.reason}`}>
+          {RECRUITMENT_REASON}
+        </p>
+      )}
+      {action && text && (
         <ConfirmDialog
-          title={action.kind === 'kick' ? `Mời ${action.member.fullName} ra khỏi nhóm?` : `Chặn ${action.member.fullName}?`}
-          message={
-            action.kind === 'kick'
-              ? 'Người này mất quyền xem tin nhắn ngay. Họ vẫn có thể xin vào lại.'
-              : 'Người này mất quyền xem tin nhắn ngay và không xin vào lại được.'
-          }
-          confirmLabel={action.kind === 'kick' ? 'Mời ra' : 'Chặn'}
+          title={text.title}
+          message={text.message}
+          confirmLabel={text.label}
           isBusy={action.busy}
           error={action.error}
           onCancel={() => setAction(null)}

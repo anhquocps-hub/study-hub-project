@@ -1,12 +1,13 @@
 import { useParams } from 'react-router';
-import { ChatWorkspace, SpaceSettings, useChatRoom, type ChatRoom } from '../features/chat';
+import { ChatWorkspace, SpaceSettings, useChatRoom, useGroupRoleChanged, type ChatRoom } from '../features/chat';
 import { ErrorState, Skeleton } from '../shared/ui';
 import styles from './ChatRoomPage.module.css';
 
 /** Trang chat: /spaces/:roomId (chat nhóm) và /communities/:roomId (chat cộng đồng). */
 export function ChatRoomPage({ kind }: { kind: ChatRoom['kind'] }) {
   const { roomId = '' } = useParams();
-  const { state, retry } = useChatRoom(kind, roomId);
+  const { state, retry, refresh } = useChatRoom(kind, roomId);
+  useGroupRoleChanged(kind, roomId, refresh);
 
   if (state.status === 'loading')
     return (
@@ -30,7 +31,7 @@ export function ChatRoomPage({ kind }: { kind: ChatRoom['kind'] }) {
     <ChatWorkspace
       key={room.id}
       room={room}
-      settingsMenu={kind === 'SPACE' ? <SpaceSettings room={room} onChanged={retry} /> : undefined}
+      settingsMenu={kind === 'SPACE' ? <SpaceSettings room={room} onChanged={retry} onRolesChanged={refresh} /> : undefined}
     />
   );
 }

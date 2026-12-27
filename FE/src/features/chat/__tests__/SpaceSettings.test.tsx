@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,12 +11,13 @@ import { canManage } from '../model/space-schemas';
 async function renderMenu(patch: Partial<ChatRoom>) {
   const room = { ...(await chatApi.getRoom('SPACE', 'expense-tracker')), id: crypto.randomUUID(), ...patch };
   const onChanged = vi.fn();
+  const onRolesChanged = vi.fn();
   render(
     <MemoryRouter>
-      <SpaceSettings room={room} onChanged={onChanged} />
+      <SpaceSettings room={room} onChanged={onChanged} onRolesChanged={onRolesChanged} />
     </MemoryRouter>,
   );
-  return { user: userEvent.setup(), onChanged };
+  return { user: userEvent.setup(), onChanged, onRolesChanged };
 }
 
 beforeEach(() => {
@@ -58,6 +59,36 @@ describe('F08 — quản lý Space', () => {
     await user.click(screen.getByRole('menuitem', { name: /Thành viên/ }));
     const list = await screen.findByRole('list', { name: 'Danh sách thành viên' });
     expect(within(list).queryByRole('button')).toBeNull();
+  });
+
+  it('AC-F15-05: chủ nhóm tự tạo chuyển quyền chủ, có hỏi lại, phòng được tải lại ngầm', async () => {
+    const { user, onRolesChanged } = await renderMenu({ viewerRole: 'OWNER', origin: 'STANDALONE' });
+    await user.click(screen.getByRole('menuitem', { name: /Thành viên/ }));
+    const mai = within(await screen.findByRole('list', { name: 'Danh sách thành viên' })).getByText('Nguyễn Thị Mai').closest('li')!;
+    await user.click(within(mai).getByRole('button', { name: 'Chuyển quyền chủ' }));
+    const dialog = screen.getByRole('alertdialog', { name: 'Chuyển quyền chủ Expense Tracker cho Nguyễn Thị Mai?' });
+    expect(dialog).toHaveTextContent('Bạn sẽ thành Điều hành viên và có thể rời nhóm sau đó.');
+    await user.click(within(dialog).getByRole('button', { name: 'Chuyển quyền' }));
+
+    await waitFor(() => {
+      const row = within(screen.getByRole('list', { name: 'Danh sách thành viên' })).getByText('Nguyễn Thị Mai').closest('li')!;
+      expect(within(row).getByText('Trưởng nhóm')).toBeInTheDocument();
+    });
+    expect(onRolesChanged).toHaveBeenCalledOnce();
+  });
+
+  it('Q-F15-01: nhóm từ bài tuyển thì nút chuyển quyền bị mờ và nêu lý do; điều hành viên không thấy nút', async () => {
+    const { user } = await renderMenu({ viewerRole: 'OWNER', origin: 'RECRUITMENT' });
+    await user.click(screen.getByRole('menuitem', { name: /Thành viên/ }));
+    const buttons = await screen.findAllByRole('button', { name: 'Chuyển quyền chủ' });
+    expect(buttons[0]).toBeDisabled();
+    expect(buttons[0]).toHaveAccessibleDescription(/Nhóm tạo từ bài tuyển chưa chuyển quyền chủ được/);
+    cleanup();
+
+    const moderator = await renderMenu({ viewerRole: 'MODERATOR', origin: 'STANDALONE' });
+    await moderator.user.click(screen.getByRole('menuitem', { name: /Thành viên/ }));
+    await screen.findByRole('button', { name: 'Mời ra' });
+    expect(screen.queryByRole('button', { name: 'Chuyển quyền chủ' })).toBeNull();
   });
 
   it('tạo kênh: kiểm tra tên; kênh mặc định không xóa được; đóng hộp thì tải lại phòng', async () => {

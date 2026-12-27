@@ -20,6 +20,7 @@ import {
   type CommunityType,
   type CommunityVisibility,
 } from '../model/admin-schemas';
+import { ChangeOwnerModal } from './ChangeOwnerModal';
 import styles from './Admin.module.css';
 import { AdminHeader, ListEmpty, ListError, ListSkeleton, LoadMoreRow, Pill, shortDateTime, StatusTabs } from './AdminParts';
 
@@ -69,6 +70,7 @@ export function CommunityManager() {
   );
   const [pending, setPending] = useState<{ community: AdminCommunity; action: CommunityAction } | null>(null);
   const [form, setForm] = useState<{ mode: 'create' } | { mode: 'edit'; community: AdminCommunity } | null>(null);
+  const [ownerOf, setOwnerOf] = useState<AdminCommunity | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -192,6 +194,9 @@ export function CommunityManager() {
                           <span className={`${styles.muted} ${styles.block}`}>
                             {shortDateTime(c.createdAt)}
                           </span>
+                          {c.owner?.id !== c.createdBy.id && (
+                            <span className={`${styles.muted} ${styles.block}`}>{c.owner ? `Chủ hiện tại: ${c.owner.fullName}` : 'Chưa có chủ'}</span>
+                          )}
                         </td>
                         <td className={styles.num}>{c.memberCount}</td>
                         <td className={styles.num}>{c.postCount}</td>
@@ -203,6 +208,11 @@ export function CommunityManager() {
                             {c.status === 'ACTIVE' && (
                               <button type="button" className={styles.textBtn} onClick={() => setForm({ mode: 'edit', community: c })} aria-label={`Sửa ${c.name}`}>
                                 Sửa
+                              </button>
+                            )}
+                            {c.status === 'ACTIVE' && (
+                              <button type="button" className={styles.textBtn} onClick={() => setOwnerOf(c)} aria-label={`Đổi chủ ${c.name}`}>
+                                Đổi chủ
                               </button>
                             )}
                             {ACTIONS[c.status].map((action) => (
@@ -240,6 +250,16 @@ export function CommunityManager() {
           error={error}
           onConfirm={() => void confirm()}
           onCancel={() => setPending(null)}
+        />
+      )}
+      {ownerOf && (
+        <ChangeOwnerModal
+          community={ownerOf}
+          onClose={() => setOwnerOf(null)}
+          onChanged={() => {
+            setOwnerOf(null);
+            setVersion((v) => v + 1);
+          }}
         />
       )}
       {form && (

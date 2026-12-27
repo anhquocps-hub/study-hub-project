@@ -18,6 +18,7 @@ export {
   type CommunityMember,
   type CommunityRole,
   type CommunitySettingsInput,
+  type MemberPage,
   type MemberRow,
   type CommunityType,
   type Membership,

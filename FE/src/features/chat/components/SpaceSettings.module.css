@@ -93,6 +93,10 @@
   font-size: var(--font-size-xs);
 }
 
+.reason {
+  margin-top: 10px;
+}
+
 .error {
   margin: 0;
   color: var(--ui-red-text);

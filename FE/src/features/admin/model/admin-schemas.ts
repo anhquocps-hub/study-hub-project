@@ -179,6 +179,8 @@ export const adminCommunitySchema = z.object({
   memberCount: z.number(),
   postCount: z.number(),
   createdBy: userSummarySchema,
+  /** Chủ hiện tại (F15); null nếu cộng đồng không còn chủ. */
+  owner: userSummarySchema.nullable().default(null),
   createdAt: z.string(),
 });
 export type AdminCommunity = z.infer<typeof adminCommunitySchema>;
@@ -189,6 +191,17 @@ export const adminCommunityPageSchema = z.object({
   counts: z.object({ ACTIVE: z.number(), PENDING_APPROVAL: z.number(), REJECTED: z.number(), ARCHIVED: z.number() }),
 });
 export type AdminCommunityPage = z.infer<typeof adminCommunityPageSchema>;
+
+/** Người chọn làm chủ mới: thành viên ACTIVE, GET /communities/:id/members. */
+export const ownerCandidateSchema = z.object({
+  id: z.string(),
+  fullName: z.string(),
+  avatarUrl: z.string().nullable(),
+  role: z.enum(['OWNER', 'MODERATOR', 'MEMBER']),
+});
+export type OwnerCandidate = z.infer<typeof ownerCandidateSchema>;
+export const ownerCandidatePageSchema = z.object({ items: z.array(ownerCandidateSchema), nextCursor: z.string().nullable() });
+export type OwnerCandidatePage = z.infer<typeof ownerCandidatePageSchema>;
 
 export interface CommunityQuery {
   q: string;

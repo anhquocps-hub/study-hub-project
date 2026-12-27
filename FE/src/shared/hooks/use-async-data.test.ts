@@ -23,4 +23,21 @@ describe('useAsyncData', () => {
     await act(async () => pending.a!.resolve('kết quả a (cũ)'));
     expect(result.current.state).toEqual({ status: 'success', data: 'kết quả b' });
   });
+
+  it('refresh tải lại ngầm: không về trạng thái loading, lỗi thì giữ dữ liệu cũ', async () => {
+    const loads = [() => Promise.resolve('cũ'), () => Promise.reject(new Error('mất mạng')), () => Promise.resolve('mới')];
+    const seen: string[] = [];
+    const { result } = renderHook(() => {
+      const value = useAsyncData('k', () => loads.shift()!());
+      seen.push(value.state.status);
+      return value;
+    });
+    await waitFor(() => expect(result.current.state).toEqual({ status: 'success', data: 'cũ' }));
+    seen.length = 0;
+    await act(async () => result.current.refresh());
+    expect(result.current.state).toEqual({ status: 'success', data: 'cũ' });
+    await act(async () => result.current.refresh());
+    expect(result.current.state).toEqual({ status: 'success', data: 'mới' });
+    expect(seen).not.toContain('loading');
+  });
 });

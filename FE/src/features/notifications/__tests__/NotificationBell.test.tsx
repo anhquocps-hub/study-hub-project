@@ -72,6 +72,22 @@ describe('F11 — chuông thông báo', () => {
     expect(screen.queryByLabelText('Chưa đọc')).toBeNull();
   });
 
+  it('AC-F15-01: thông báo được trao quyền chủ mở tab Thành viên của cộng đồng, hoặc mở Space', async () => {
+    const note = { ...base, type: 'OWNERSHIP_TRANSFERRED' as const, postId: null, groupName: 'CLB Web' };
+    api.resetMockNotifications([
+      { ...note, id: 'o-1', communityId: 'c-1', spaceId: null },
+      { ...note, id: 'o-2', communityId: null, spaceId: 's-1' },
+    ]);
+    const user = renderBell();
+    await user.click(await screen.findByRole('button', { name: /^Thông báo/ }));
+    const list = await screen.findAllByRole('button', { name: /đã chuyển quyền chủ CLB Web cho bạn/ });
+    await user.click(list[0]);
+    expect(screen.getByTestId('where')).toHaveTextContent('/communities/c-1');
+    await user.click(screen.getByRole('button', { name: /^Thông báo/ }));
+    await user.click((await screen.findAllByRole('button', { name: /đã chuyển quyền chủ CLB Web cho bạn/ }))[1]);
+    expect(screen.getByTestId('where')).toHaveTextContent('/spaces/s-1');
+  });
+
   it('đóng bằng Escape và khi bấm ra ngoài; danh sách trống thì báo rõ', async () => {
     api.resetMockNotifications([]);
     const user = renderBell();

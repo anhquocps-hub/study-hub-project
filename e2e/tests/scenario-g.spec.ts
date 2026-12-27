@@ -9,7 +9,7 @@ async function shot(page: Page, name: string) {
 }
 
 /**
- * Kịch bản G — quản lý thành viên cộng đồng riêng tư (thêm: chặn rồi bỏ chặn ở cuối):
+ * Kịch bản G — quản lý thành viên cộng đồng riêng tư (thêm: chặn rồi bỏ chặn, chuyển quyền chủ rồi rời ở cuối):
  * A tạo cộng đồng riêng tư → B gửi yêu cầu → A nhận thông báo, mở tab Thành viên và duyệt → B được báo và vào được
  * → A đặt B làm điều hành viên, rồi mời B ra → B quay về màn khóa.
  */
@@ -110,6 +110,49 @@ test('Kịch bản G — duyệt, phân quyền và mời ra khỏi cộng đồ
     await expect(banned.getByText(/Bạn chưa chặn ai/)).toBeVisible();
     await b.page.reload();
     await expect(b.page.getByRole('button', { name: 'Gửi yêu cầu tham gia' }).first()).toBeEnabled();
+  });
+
+  await test.step('F15: B vào lại, A chuyển quyền chủ; B đang mở trang thấy nút của chủ mà không tải lại', async () => {
+    await b.page.getByRole('button', { name: 'Gửi yêu cầu tham gia' }).first().click();
+    await expect(b.page.getByRole('status').filter({ hasText: 'Đang chờ duyệt' }).first()).toBeVisible();
+    await a.page.reload();
+    await a.page.getByRole('button', { name: `Duyệt ${b.name}` }).click();
+    const members = a.page.getByRole('region', { name: /^Thành viên/ });
+    await expect(members.getByRole('link', { name: b.name })).toBeVisible();
+    await b.page.goto(`${communityPath}?tab=members`);
+    const seenByB = b.page.getByRole('region', { name: /^Thành viên/ });
+    await expect(seenByB.getByRole('listitem').filter({ hasText: a.name }).getByText('Chủ cộng đồng')).toBeVisible();
+    await expect(b.page.getByRole('button', { name: 'Cài đặt cộng đồng' })).toHaveCount(0);
+    // Đánh dấu cửa sổ: tải lại trang thì dấu này mất.
+    await b.page.evaluate(() => Object.assign(window, { stillHere: true }));
+
+    await members.getByRole('button', { name: `Tùy chọn cho ${b.name}` }).click();
+    await a.page.getByRole('menuitem', { name: 'Chuyển quyền chủ' }).click();
+    const confirm = a.page.getByRole('alertdialog', { name: `Chuyển quyền chủ ${community} cho ${b.name}?` });
+    await expect(confirm).toContainText('Bạn sẽ thành Điều hành viên');
+    await shot(a.page, 'g5-transfer-confirm');
+    await confirm.getByRole('button', { name: 'Chuyển quyền' }).click();
+    await expect(members.getByRole('listitem').filter({ hasText: b.name }).getByText('Chủ cộng đồng')).toBeVisible();
+    await expect(members.getByRole('listitem').filter({ hasText: a.name }).getByText('Điều hành viên')).toBeVisible();
+    await expect(a.page.getByRole('button', { name: 'Cài đặt cộng đồng' })).toHaveCount(0);
+    await shot(a.page, 'g6-transferred');
+
+    await expect(b.page.getByRole('button', { name: 'Cài đặt cộng đồng' })).toBeVisible();
+    await expect(seenByB.getByRole('listitem').filter({ hasText: b.name }).getByText('Chủ cộng đồng')).toBeVisible();
+    expect(await b.page.evaluate(() => 'stillHere' in window)).toBe(true);
+    await b.page.getByRole('button', { name: /^Thông báo \(/ }).click();
+    await expect(b.page.getByRole('region', { name: 'Danh sách thông báo' })).toContainText(
+      `${a.name} đã chuyển quyền chủ ${community} cho bạn`,
+    );
+    await shot(b.page, 'g7-new-owner');
+  });
+
+  await test.step('F15: A không còn là chủ nên rời được cộng đồng', async () => {
+    await a.page.goto(`${communityPath}?tab=chat`);
+    a.page.once('dialog', (dialog) => void dialog.accept());
+    await a.page.getByRole('button', { name: 'Cài đặt', exact: true }).click();
+    await a.page.getByRole('button', { name: 'Rời cộng đồng' }).click();
+    await expect(a.page.getByRole('button', { name: 'Gửi yêu cầu tham gia' }).first()).toBeVisible();
   });
 
   expect(errors).toEqual([]);

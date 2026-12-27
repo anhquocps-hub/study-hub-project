@@ -102,6 +102,10 @@ export type MemberRow = z.infer<typeof memberRowSchema>;
 export const memberPageSchema = z.object({ items: z.array(memberRowSchema), nextCursor: z.string().nullable() });
 export type MemberPage = z.infer<typeof memberPageSchema>;
 
+/** POST /communities/:id/transfer-ownership (F15): vai trò mới của những người vừa đổi. */
+export const roleChangesSchema = z.object({ members: z.array(z.object({ id: z.string(), role: communityRoleSchema })) });
+export type RoleChanges = z.infer<typeof roleChangesSchema>;
+
 /** Dữ liệu form cài đặt cộng đồng (PATCH /communities/:id). */
 export interface CommunitySettingsInput {
   name: string;
@@ -122,6 +126,7 @@ export const communityPermissions = {
   canApprove: (role: CommunityRole | null) => role === 'OWNER' || role === 'MODERATOR',
   canChangeRole: (role: CommunityRole | null) => role === 'OWNER',
   canEditSettings: (role: CommunityRole | null) => role === 'OWNER',
+  canTransfer: (role: CommunityRole | null) => role === 'OWNER',
   canBan: (role: CommunityRole | null) => role === 'OWNER',
   canManage: (role: CommunityRole | null, target: CommunityRole) => role !== null && RANK[role] > RANK[target],
 };

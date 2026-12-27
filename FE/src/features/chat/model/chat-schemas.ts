@@ -57,6 +57,8 @@ export const chatRoomSchema = z.object({
   /** F09: vai trò người xem trong phòng (null = chưa tham gia) và có gửi tin được không. */
   viewerRole: groupRoleSchema.nullable().default(null),
   canPost: z.boolean().default(true),
+  /** Chỉ có với Space: nhóm từ bài tuyển chưa chuyển quyền chủ được (F15). */
+  origin: z.enum(['RECRUITMENT', 'STANDALONE']).nullable().default(null),
 });
 export type ChatRoom = z.infer<typeof chatRoomSchema>;
 

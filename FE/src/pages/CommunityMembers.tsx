@@ -2,12 +2,14 @@ import { MoreHorizontal, Search, ShieldCheck, Crown } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../features/auth';
+import { useGroupRoleChanged } from '../features/chat';
 import { VerifiedBadge } from '../features/school-verification';
 import {
   communitiesApi,
   communityPermissions as perms,
   ROLE_LABELS,
   type Community,
+  type MemberPage,
   type MemberRow,
 } from '../features/communities';
 import { ApiError, GENERIC_ERROR } from '../services/http-client';
@@ -71,7 +73,24 @@ function useMemberList(communityId: string, status: MemberRow['status'], q: stri
     }
   };
 
-  return { items, setItems, hasMore: cursor !== null, phase, error, retry: () => setReload((n) => n + 1), loadMore, loadingMore };
+  /** Tải lại ngầm (vai trò vừa đổi ở nơi khác), giữ đủ số dòng đang hiện. */
+  const refresh = async () => {
+    const rows: MemberRow[] = [];
+    let next: string | null = null;
+    try {
+      do {
+        const page: MemberPage = await communitiesApi.listMembers(communityId, { status, q, cursor: next });
+        rows.push(...page.items);
+        next = page.nextCursor;
+      } while (next && rows.length < items.length);
+    } catch {
+      return; // giữ danh sách đang có
+    }
+    setItems(rows);
+    setCursor(next);
+  };
+
+  return { items, setItems, hasMore: cursor !== null, phase, error, retry: () => setReload((n) => n + 1), refresh, loadMore, loadingMore };
 }
 
 function RoleBadge({ role }: { role: MemberRow['role'] }) {
@@ -113,6 +132,8 @@ export function CommunityMembers({ community, onChange }: Props) {
   const [kickError, setKickError] = useState<string | null>(null);
   const [banTarget, setBanTarget] = useState<MemberRow | null>(null);
   const [banError, setBanError] = useState<string | null>(null);
+  const [transferTarget, setTransferTarget] = useState<MemberRow | null>(null);
+  const [transferError, setTransferError] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setQ(query.trim()), 300);
@@ -122,6 +143,8 @@ export function CommunityMembers({ community, onChange }: Props) {
   const pending = useMemberList(community.id, 'PENDING', '', canApprove);
   const members = useMemberList(community.id, 'ACTIVE', q, true);
   const banned = useMemberList(community.id, 'BANNED', '', canBan);
+
+  useGroupRoleChanged('COMMUNITY', community.id, () => void members.refresh());
 
   /** Người khác đã xử lý trước (404): bỏ dòng đó, báo nhẹ. */
   const handleGone = (err: unknown, row: MemberRow, list: typeof pending) => {
@@ -216,6 +239,25 @@ export function CommunityMembers({ community, onChange }: Props) {
     } catch (err) {
       if (handleGone(err, row, list)) setBanTarget(null);
       else setBanError(messageOf(err));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  /** F15: người này thành chủ, mình thành điều hành viên. Cập nhật theo vai trò BE trả về. */
+  const transfer = async () => {
+    if (!transferTarget) return;
+    setBusyId(transferTarget.id);
+    setTransferError(null);
+    try {
+      const changes = (await communitiesApi.transferOwnership(community.id, transferTarget.id)).members;
+      const roleOf = (id: string | undefined) => changes.find((c) => c.id === id)?.role;
+      members.setItems((items) => items.map((m) => ({ ...m, role: roleOf(m.id) ?? m.role })));
+      onChange({ ...community, myRole: roleOf(user?.id) ?? community.myRole });
+      toast.success(`Đã chuyển quyền chủ cho ${transferTarget.fullName}.`);
+      setTransferTarget(null);
+    } catch (err) {
+      setTransferError(messageOf(err));
     } finally {
       setBusyId(null);
     }
@@ -389,6 +431,9 @@ export function CommunityMembers({ community, onChange }: Props) {
                           {canRole && row.role === 'MODERATOR' && (
                             <DropdownMenuItem onSelect={() => void changeRole(row, 'MEMBER')}>Gỡ quyền điều hành</DropdownMenuItem>
                           )}
+                          {perms.canTransfer(myRole) && (
+                            <DropdownMenuItem onSelect={() => setTransferTarget(row)}>Chuyển quyền chủ</DropdownMenuItem>
+                          )}
                           {canKick && (
                             <DropdownMenuItem variant="destructive" onSelect={() => setKickTarget(row)}>
                               Mời ra khỏi cộng đồng
@@ -470,6 +515,21 @@ export function CommunityMembers({ community, onChange }: Props) {
           onCancel={() => {
             setBanTarget(null);
             setBanError(null);
+          }}
+        />
+      )}
+
+      {transferTarget && (
+        <ConfirmDialog
+          title={`Chuyển quyền chủ ${community.name} cho ${transferTarget.fullName}?`}
+          message="Có hiệu lực ngay. Bạn sẽ thành Điều hành viên và có thể rời nhóm sau đó."
+          confirmLabel="Chuyển quyền"
+          isBusy={busyId === transferTarget.id}
+          error={transferError}
+          onConfirm={() => void transfer()}
+          onCancel={() => {
+            setTransferTarget(null);
+            setTransferError(null);
           }}
         />
       )}

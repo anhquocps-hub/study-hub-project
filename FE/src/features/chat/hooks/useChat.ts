@@ -3,6 +3,7 @@ import { getErrorMessage } from '../../../services/http-client';
 import { useAsyncData } from '../../../shared/hooks/use-async-data';
 import { onRoomsChanged } from '../../../shared/lib/rooms-events';
 import { chatApi } from '../api';
+import { onUserEvent } from '../api/chat-api';
 import type { Attachment, ChatEvent, ChatRoom, GroupRole, Message, SendMessageInput } from '../model/chat-schemas';
 
 export function useMyRooms() {
@@ -156,9 +157,17 @@ export function useChannelMessages(channelId: string, viewer: Viewer | null) {
       setConnection(status === 'reconnecting' ? 'reconnecting' : 'connected');
       if (status === 'reconnected') void catchUp(controller.signal).catch(() => undefined);
     });
+    // F15: quyền chủ đổi người thì nhãn vai trò cạnh tên trong các tin gần nhất cũng đổi.
+    const offRole = onUserEvent('GROUP_ROLE_CHANGED', () => {
+      chatApi.getMessages(channelId, {}, controller.signal).then(
+        (page) => setItems((list) => page.items.reduce(upsertMessage, list)),
+        () => undefined,
+      );
+    });
     return () => {
       controller.abort();
       unsubscribe();
+      offRole();
     };
   }, [channelId, apply, catchUp, reloadCount]);
 

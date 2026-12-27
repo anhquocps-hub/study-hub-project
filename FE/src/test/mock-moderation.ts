@@ -79,9 +79,9 @@ function initialReports(): AdminReport[] {
 }
 
 function initialCommunities(): AdminCommunity[] {
-  const base = { visibility: 'PUBLIC' as const, university: null, subjectCode: null, description: '', createdBy: MOCK_PEOPLE.admin };
+  const base = { visibility: 'PUBLIC' as const, university: null, subjectCode: null, description: '', createdBy: MOCK_PEOPLE.admin, owner: MOCK_PEOPLE.admin };
   return [
-    { ...base, id: 'cm-ctf', name: 'Sinh viên HCMUS', type: 'UNIVERSITY', visibility: 'SCHOOL_ONLY', status: 'PENDING_APPROVAL', university: { id: 'hcmus', name: 'ĐH Khoa học Tự nhiên' }, memberCount: 1, postCount: 0, createdBy: MOCK_PEOPLE.khoa, createdAt: daysAgo(1) },
+    { ...base, id: 'cm-ctf', name: 'Sinh viên HCMUS', type: 'UNIVERSITY', visibility: 'SCHOOL_ONLY', status: 'PENDING_APPROVAL', university: { id: 'hcmus', name: 'ĐH Khoa học Tự nhiên' }, memberCount: 1, postCount: 0, createdBy: MOCK_PEOPLE.khoa, owner: MOCK_PEOPLE.khoa, createdAt: daysAgo(1) },
     { ...base, id: 'cm-web', name: 'Web Development Việt Nam', type: 'INTEREST', status: 'ACTIVE', memberCount: 42, postCount: 18, createdAt: daysAgo(20) },
     { ...base, id: 'cm-db', name: 'Cơ sở dữ liệu – HCMUTE', type: 'SUBJECT', status: 'ACTIVE', subjectCode: 'IT204', university: { id: 'hcmute', name: 'HCMUTE' }, memberCount: 25, postCount: 9, createdAt: daysAgo(25) },
     { ...base, id: 'cm-old', name: 'CLB Guitar 2023', type: 'INTEREST', status: 'ARCHIVED', memberCount: 6, postCount: 2, createdAt: daysAgo(300) },

@@ -7,6 +7,7 @@ import {
   inviteLinkPreviewSchema,
   inviteLinkSchema,
   inviteResultSchema,
+  roleChangesSchema,
   spaceCardSchema,
   spaceChannelSchema,
   spaceInviteSchema,
@@ -16,6 +17,7 @@ import {
   type InviteLinkExpiry,
   type InviteLinkPreview,
   type InviteResult,
+  type RoleChanges,
   type SpaceCard,
   type SpaceChannel,
   type SpaceInvite,
@@ -38,6 +40,12 @@ export async function kickMember(spaceId: string, userId: string): Promise<void>
 
 export async function banMember(spaceId: string, userId: string): Promise<void> {
   await request(`/spaces/${id(spaceId)}/members/${id(userId)}/ban`, { method: 'POST' });
+}
+
+/** F15: chủ trao quyền cho một thành viên, mình thành điều hành viên. Chỉ nhóm tự tạo. */
+export async function transferOwnership(spaceId: string, userId: string): Promise<RoleChanges> {
+  const data = await request(`/spaces/${id(spaceId)}/transfer-ownership`, { method: 'POST', body: JSON.stringify({ userId }) });
+  return roleChangesSchema.parse(data);
 }
 
 export async function leaveSpace(spaceId: string): Promise<void> {

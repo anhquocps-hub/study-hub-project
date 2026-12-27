@@ -13,6 +13,7 @@ import {
   type CommunitySettingsInput,
   type CreateCommunityInput,
   type MemberPage,
+  type RoleChanges,
 } from '../model/community-schemas';
 import type { CommunityQuery, MemberQuery } from './communities-api';
 
@@ -232,6 +233,19 @@ export async function changeMemberRole(communityId: string, userId: string, role
   await mockDb.delay(300);
   guard(communityId, userId, perms.canChangeRole, 'MEMBER');
   mockRoles.set(communityId, userId, role);
+}
+
+export async function transferOwnership(communityId: string, userId: string): Promise<RoleChanges> {
+  await mockDb.delay(300);
+  const myId = requireSession();
+  if (!perms.canTransfer(find(communityId, myId).myRole)) throw new ApiError(403, 'Chỉ chủ cộng đồng được chuyển quyền chủ.');
+  if (userId === myId) throw new ApiError(400, 'Người này đang là chủ nhóm.', {}, { code: 'ALREADY_OWNER' });
+  if (mockMemberships.of(userId)[communityId] !== 'MEMBER') {
+    throw new ApiError(400, 'Người này không phải thành viên của nhóm.', {}, { code: 'NOT_MEMBER' });
+  }
+  mockRoles.set(communityId, userId, 'OWNER');
+  mockRoles.set(communityId, myId, 'MODERATOR');
+  return { members: [{ id: userId, role: 'OWNER' }, { id: myId, role: 'MODERATOR' }] };
 }
 
 export async function updateCommunity(communityId: string, input: CommunitySettingsInput): Promise<Community> {

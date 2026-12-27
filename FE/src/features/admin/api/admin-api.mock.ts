@@ -16,6 +16,7 @@ import type {
   CommunityQuery,
   CommunityStatus,
   ModerationAction,
+  OwnerCandidatePage,
   PostQuery,
   ReportQuery,
 } from '../model/admin-schemas';
@@ -193,6 +194,7 @@ export async function createCommunity(input: CommunityInput): Promise<void> {
     memberCount: 1,
     postCount: 0,
     createdBy: MOCK_PEOPLE.admin,
+    owner: MOCK_PEOPLE.admin,
     createdAt: new Date().toISOString(),
   });
 }
@@ -202,6 +204,26 @@ export async function updateCommunity(id: string, input: Pick<CommunityInput, 'n
   const c = mockModeration.communities.find((x) => x.id === id);
   if (!c) throw new ApiError(404, 'Không tìm thấy cộng đồng.');
   Object.assign(c, input);
+}
+
+export async function listOwnerCandidates(id: string, q: string, cursor?: string, signal?: AbortSignal): Promise<OwnerCandidatePage> {
+  void signal;
+  await mockDb.delay(200);
+  const c = mockModeration.communities.find((x) => x.id === id);
+  if (!c) throw new ApiError(404, 'Không tìm thấy cộng đồng.');
+  const people = [MOCK_PEOPLE.admin, MOCK_PEOPLE.minh, MOCK_PEOPLE.lan, MOCK_PEOPLE.khoa]
+    .filter((p) => p.fullName.toLowerCase().includes(q.trim().toLowerCase()))
+    .map((p) => ({ id: p.id, fullName: p.fullName, avatarUrl: p.avatarUrl, role: p.id === c.owner?.id ? ('OWNER' as const) : ('MEMBER' as const) }));
+  return page(people, cursor);
+}
+
+export async function transferOwnership(id: string, userId: string): Promise<void> {
+  await mockDb.delay(200);
+  const c = mockModeration.communities.find((x) => x.id === id);
+  const person = Object.values(MOCK_PEOPLE).find((p) => p.id === userId);
+  if (!c || !person) throw new ApiError(404, 'Không tìm thấy cộng đồng.');
+  if (c.owner?.id === userId) throw new ApiError(400, 'Người này đang là chủ nhóm.', {}, { code: 'ALREADY_OWNER' });
+  c.owner = person;
 }
 
 export async function getUserActivity(userId: string, signal?: AbortSignal): Promise<AdminUserActivity> {

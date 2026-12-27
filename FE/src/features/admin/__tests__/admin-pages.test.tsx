@@ -110,4 +110,21 @@ describe('Khu quản trị F12', { timeout: 20_000 }, () => {
     await vi.waitFor(() => expect(mockModeration.communities.find((c) => c.id === 'cm-ctf')?.status).toBe('ACTIVE'));
     expect(await screen.findByText('Không có cộng đồng nào chờ duyệt')).toBeInTheDocument();
   });
+
+  it('US-F15-02 đổi chủ cộng đồng: tìm thành viên, chọn, danh sách hiện chủ mới', async () => {
+    const user = renderAt('/admin/communities');
+    await user.click(await screen.findByRole('button', { name: 'Đổi chủ Web Development Việt Nam' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Đổi chủ “Web Development Việt Nam”' });
+    expect(await within(dialog).findByRole('radio', { name: /Quản trị viên/ })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Chuyển quyền' })).toBeDisabled();
+
+    await user.type(within(dialog).getByRole('searchbox', { name: 'Tìm thành viên theo tên' }), 'lan');
+    await vi.waitFor(() => expect(within(dialog).queryByRole('radio', { name: /Minh Tuấn/ })).not.toBeInTheDocument());
+    await user.click(await within(dialog).findByRole('radio', { name: /Nguyễn Thị Lan/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Chuyển quyền cho Nguyễn Thị Lan' }));
+    expect(await screen.findByText('Chủ hiện tại: Nguyễn Thị Lan')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // Cộng đồng đã lưu trữ không có nút đổi chủ
+    expect(screen.queryByRole('button', { name: 'Đổi chủ CLB Guitar 2023' })).not.toBeInTheDocument();
+  });
 });

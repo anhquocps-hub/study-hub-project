@@ -11,6 +11,10 @@ export const spaceMemberSchema = z.object({
 });
 export type SpaceMember = z.infer<typeof spaceMemberSchema>;
 
+/** POST /spaces/:id/transfer-ownership (F15): vai trò mới của những người vừa đổi. */
+export const roleChangesSchema = z.object({ members: z.array(z.object({ id: z.string(), role: groupRoleSchema })) });
+export type RoleChanges = z.infer<typeof roleChangesSchema>;
+
 export const spaceChannelSchema = z.object({
   id: z.string(),
   name: z.string(),

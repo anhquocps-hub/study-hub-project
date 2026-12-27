@@ -54,7 +54,7 @@ export function applyPresence(data: ChannelMembers, userId: string, online: bool
  * (cộng đồng đông, danh sách đã cắt bớt) thì tải lại sau một nhịp; kết nối lại thì tải lại cả danh sách.
  */
 export function useChannelMembers(channelId: string) {
-  const { state, retry } = useAsyncData(`channel-members:${channelId}`, (signal) => chatApi.getChannelMembers(channelId, signal));
+  const { state, retry, refresh } = useAsyncData(`channel-members:${channelId}`, (signal) => chatApi.getChannelMembers(channelId, signal));
   const [data, setData] = useState<ChannelMembers | null>(null);
   const dataRef = useRef<ChannelMembers | null>(null);
 
@@ -80,12 +80,14 @@ export function useChannelMembers(channelId: string) {
       timer = setTimeout(retry, 1500);
     });
     const offConnect = onUserEvent('connect', () => retry());
+    const offRole = onUserEvent('GROUP_ROLE_CHANGED', refresh);
     return () => {
       offPresence();
       offConnect();
+      offRole();
       clearTimeout(timer);
     };
-  }, [retry]);
+  }, [retry, refresh]);
 
   return { state, data, retry };
 }

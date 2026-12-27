@@ -8,6 +8,7 @@ export { SpaceInvitesList } from './components/SpaceInvitesList';
 export { spaceApi } from './api';
 export type { InviteLinkPreview, SpaceCard } from './model/space-schemas';
 export { useChatRoom, useMyRooms } from './hooks/useChat';
+export { useGroupRoleChanged } from './hooks/useGroupRoleChanged';
 export { isMuted, useGroupUnread, useNotificationSettings } from './hooks/useGroupRealtime';
 export type { ChatRoom, RoomSummary } from './model/chat-schemas';
 // Kết nối realtime dùng chung (F09, F11).

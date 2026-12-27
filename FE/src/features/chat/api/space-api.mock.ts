@@ -10,6 +10,7 @@ import {
   type InviteLinkExpiry,
   type InviteLinkPreview,
   type InviteResult,
+  type RoleChanges,
   type SpaceCard,
   type SpaceChannel,
   type SpaceInvite,
@@ -61,11 +62,23 @@ export async function kickMember(spaceId: string, userId: string): Promise<void>
 
 export const banMember = kickMember;
 
+export async function transferOwnership(spaceId: string, userId: string): Promise<RoleChanges> {
+  await mockDb.delay(150);
+  const owner = membersOf(spaceId).find((m) => m.role === 'OWNER');
+  if (owner?.id !== me()) throw new ApiError(403, 'Chỉ chủ nhóm được chuyển quyền chủ.');
+  if (!membersOf(spaceId).some((m) => m.id === userId && m.role !== 'OWNER')) {
+    throw new ApiError(400, 'Người này không phải thành viên của nhóm.', {}, { code: 'NOT_MEMBER' });
+  }
+  const changes: RoleChanges['members'] = [{ id: userId, role: 'OWNER' }, { id: owner.id, role: 'MODERATOR' }];
+  members.set(spaceId, membersOf(spaceId).map((m) => ({ ...m, role: changes.find((c) => c.id === m.id)?.role ?? m.role })));
+  return { members: changes };
+}
+
 export async function leaveSpace(spaceId: string): Promise<void> {
   await mockDb.delay(150);
   const userId = me();
   if (membersOf(spaceId).find((m) => m.id === userId)?.role === 'OWNER') {
-    throw new ApiError(400, 'Chủ nhóm không thể rời nhóm. Bạn có thể đóng nhóm.');
+    throw new ApiError(400, 'Chủ nhóm không thể rời nhóm. Bạn có thể chuyển quyền chủ hoặc đóng nhóm.');
   }
   members.set(spaceId, membersOf(spaceId).filter((m) => m.id !== userId));
 }

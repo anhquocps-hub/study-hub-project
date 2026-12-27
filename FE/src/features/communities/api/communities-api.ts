@@ -13,6 +13,8 @@ import {
   type CommunitySettingsInput,
   memberPageSchema,
   type MemberPage,
+  roleChangesSchema,
+  type RoleChanges,
 } from '../model/community-schemas';
 
 export interface CommunityQuery {
@@ -118,6 +120,12 @@ export async function changeMemberRole(communityId: string, userId: string, role
     method: 'PATCH',
     body: JSON.stringify({ role }),
   });
+}
+
+/** F15: chủ trao quyền cho một thành viên, mình thành điều hành viên. */
+export async function transferOwnership(communityId: string, userId: string): Promise<RoleChanges> {
+  const data = await request(`${base(communityId)}/transfer-ownership`, { method: 'POST', body: JSON.stringify({ userId }) });
+  return roleChangesSchema.parse(data);
 }
 
 export async function updateCommunity(communityId: string, input: CommunitySettingsInput): Promise<Community> {

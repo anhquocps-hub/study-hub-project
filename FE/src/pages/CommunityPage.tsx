@@ -1,9 +1,10 @@
 import { Settings } from 'lucide-react';
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { useParams, useSearchParams } from 'react-router';
-import { ChatWorkspace, useChatRoom } from '../features/chat';
+import { ChatWorkspace, useChatRoom, useGroupRoleChanged } from '../features/chat';
 import {
   canPreview,
+  communitiesApi,
   CommunityAvatar,
   communityMeta,
   CommunityGate,
@@ -31,7 +32,8 @@ function Loading() {
 
 /** Phòng chat của cộng đồng; người chưa tham gia xem trước được (Public / cùng trường) nhưng chưa nhắn được. */
 function CommunityChat({ community, onChange }: { community: Community; onChange: (community: Community) => void }) {
-  const { state, retry } = useChatRoom('COMMUNITY', community.id);
+  const { state, retry, refresh } = useChatRoom('COMMUNITY', community.id);
+  useGroupRoleChanged('COMMUNITY', community.id, refresh);
   if (state.status === 'loading') return <Loading />;
   if (state.status === 'error')
     return (
@@ -187,6 +189,10 @@ export function CommunityPage() {
   const { roomId = '' } = useParams();
   const { state, retry } = useCommunity(roomId);
   const [updated, setUpdated] = useState<Community | null>(null);
+  // AC-F15-07: vừa được trao quyền chủ thì hiện ngay các nút của chủ. Lỗi mạng thì giữ nguyên trang đang xem.
+  useGroupRoleChanged('COMMUNITY', roomId, () => {
+    communitiesApi.getCommunity(roomId).then(setUpdated, () => undefined);
+  });
 
   if (state.status === 'loading') return <Loading />;
   if (state.status === 'error')

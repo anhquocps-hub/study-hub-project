@@ -41,7 +41,7 @@ const MAI = { id: 'u-mai', fullName: 'Nguyễn Thị Mai', avatarUrl: avatarMai 
 const THAY_A = { id: 'u-thay-a', fullName: 'ThS. Nguyễn Văn A', avatarUrl: avatarThayA };
 const KHOA = { id: 'u-khoa', fullName: 'Đặng Khoa', avatarUrl: avatarKhoa };
 
-type RoomBase = Omit<ChatRoom, 'viewerRole' | 'canPost'>;
+type RoomBase = Omit<ChatRoom, 'viewerRole' | 'canPost' | 'origin'>;
 
 const ROOMS: RoomBase[] = [
   {
@@ -201,7 +201,8 @@ export async function getRoom(kind: ChatRoom['kind'], roomId: string, signal?: A
   await mockDb.delay(300);
   signal?.throwIfAborted();
   requireSession();
-  const viewer = { viewerRole: 'MEMBER' as const, canPost: true };
+  const origin = kind === 'COMMUNITY' ? null : roomId === 'expense-tracker' ? ('RECRUITMENT' as const) : ('STANDALONE' as const);
+  const viewer = { viewerRole: 'MEMBER' as const, canPost: true, origin };
   const room = ROOMS.find((item) => item.id === roomId && item.kind === kind);
   if (room) return { ...room, ...viewer };
   const community = kind === 'COMMUNITY' ? MOCK_COMMUNITIES.find((item) => item.id === roomId) : undefined;

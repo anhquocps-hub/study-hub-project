@@ -12,11 +12,13 @@ export type AsyncState<T> =
  * Tải dữ liệu bất đồng bộ và trả về đủ ba trạng thái loading / error / success.
  * - Đổi `key` thì tải lại; gọi `retry()` để thử lại sau khi lỗi.
  * - Rời trang hoặc đổi key giữa chừng thì hủy request cũ.
+ * - `refresh()` tải lại ngầm: vẫn hiện dữ liệu cũ tới khi có dữ liệu mới, lỗi thì giữ nguyên (dùng khi có sự kiện realtime).
  */
 export function useAsyncData<T>(key: string, load: (signal: AbortSignal) => Promise<T>) {
   const [state, setState] = useState<AsyncState<T>>({ status: 'loading' });
   const [reloadCount, setReloadCount] = useState(0);
   const loadRef = useRef(load);
+  const refreshRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     loadRef.current = load; // luôn dùng hàm load mới nhất mà không phải tải lại mỗi lần render
@@ -40,9 +42,23 @@ export function useAsyncData<T>(key: string, load: (signal: AbortSignal) => Prom
             : { status: 'error', message: GENERIC_ERROR, httpStatus: null },
         );
       });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      refreshRef.current?.abort();
+    };
   }, [key, reloadCount]);
 
   const retry = useCallback(() => setReloadCount((count) => count + 1), []);
-  return { state, retry };
+  const refresh = useCallback(() => {
+    refreshRef.current?.abort();
+    const controller = new AbortController();
+    refreshRef.current = controller;
+    loadRef
+      .current(controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setState({ status: 'success', data });
+      })
+      .catch(() => undefined);
+  }, []);
+  return { state, retry, refresh };
 }

@@ -9,6 +9,7 @@ import {
   adminReportSchema,
   adminStatsSchema,
   adminUserActivitySchema,
+  ownerCandidatePageSchema,
   type AdminCommunity,
   type AdminCommunityPage,
   type AdminPost,
@@ -21,6 +22,7 @@ import {
   type CommunityInput,
   type CommunityQuery,
   type ModerationAction,
+  type OwnerCandidatePage,
   type PostQuery,
   type ReportQuery,
 } from '../model/admin-schemas';
@@ -94,6 +96,16 @@ export async function updateCommunity(id: string, input: Pick<CommunityInput, 'n
     method: 'PATCH',
     body: JSON.stringify({ name: input.name, description: input.description, visibility: input.visibility }),
   });
+}
+
+export async function listOwnerCandidates(id: string, q: string, cursor?: string, signal?: AbortSignal): Promise<OwnerCandidatePage> {
+  const params = qs({ status: 'ACTIVE', q: q.trim(), cursor });
+  return ownerCandidatePageSchema.parse(await request(`/communities/${encodeURIComponent(id)}/members?${params}`, { signal }));
+}
+
+/** F15: đổi chủ hộ cộng đồng khi chủ bị khóa hoặc bỏ đi. BE ghi log. */
+export async function transferOwnership(id: string, userId: string): Promise<void> {
+  await post(`/communities/${encodeURIComponent(id)}/transfer-ownership`, { userId });
 }
 
 export async function getUserActivity(userId: string, signal?: AbortSignal): Promise<AdminUserActivity> {
