@@ -228,7 +228,11 @@ export function revokeChannels(userId: string | null, channelIds: string[], reas
   const rooms = channelIds.map(channelRoom);
   if (userId) {
     io.in(userRoom(userId)).socketsLeave(rooms);
-    for (const channelId of channelIds) io.to(userRoom(userId)).emit('CHANNEL_ACCESS_REVOKED', { channelId, reason });
+    for (const channelId of channelIds) {
+      io.to(userRoom(userId)).emit('CHANNEL_ACCESS_REVOKED', { channelId, reason });
+      // BR-F13-07: người ở lại gỡ người này khỏi danh sách đã xem.
+      emitToChannel(channelId, 'CHANNEL_READ', { channelId, user: { id: userId }, messageId: null });
+    }
   } else {
     // Kênh bị xóa: báo cho mọi người đang mở rồi đóng phòng.
     for (const channelId of channelIds) io.to(channelRoom(channelId)).emit('CHANNEL_ACCESS_REVOKED', { channelId, reason });

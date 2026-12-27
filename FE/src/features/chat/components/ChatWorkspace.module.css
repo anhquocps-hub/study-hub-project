@@ -1387,11 +1387,22 @@ a.sharedPost:focus-visible {
 }
 
 .seen {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
   align-self: flex-end;
   margin: -12px 0 0;
   font-size: var(--font-size-xs);
   line-height: 16px;
   color: var(--text-muted);
+}
+
+.seenAvatar {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  font-size: 7px;
 }
 
 .typingText {

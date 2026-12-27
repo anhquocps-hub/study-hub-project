@@ -150,6 +150,7 @@ model User {
   receivedFriendRequests Friendship[]               @relation("FriendAddressee")
   directsAsA             DirectConversation[]       @relation("DirectUserA")
   directsAsB             DirectConversation[]       @relation("DirectUserB")
+  channelReads           ChannelRead[]
 
   @@index([universityId])
   @@map("users")
@@ -466,6 +467,7 @@ model Channel {
   messages Message[]
   /// Kênh riêng của một cuộc trò chuyện 1-1 (không thuộc Space hay community).
   direct   DirectConversation?
+  reads    ChannelRead[]
 
   @@unique([spaceId, name])
   @@unique([communityId, name])
@@ -779,11 +781,30 @@ model Message {
 
   attachments Upload[]
   mentions    MessageMention[]
+  reads       ChannelRead[]
 
   @@unique([authorId, clientId])
   @@index([channelId, seq])
   @@index([channelId, pinnedAt])
   @@map("messages")
+}
+
+/// F13: mỗi người đã đọc tới tin nào trong kênh Space. Tin nhắn riêng dùng DirectConversation.readAtA / readAtB.
+model ChannelRead {
+  channelId         String   @map("channel_id")
+  channel           Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  userId            String   @map("user_id")
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadMessageId String   @map("last_read_message_id")
+  lastReadMessage   Message  @relation(fields: [lastReadMessageId], references: [id], onDelete: Cascade)
+  /// Message.seq của tin mốc, để mốc chỉ tăng (BR-F13-05). Không lộ ra API.
+  lastReadSeq       Int      @map("last_read_seq")
+  readAt            DateTime @default(now()) @map("read_at")
+
+  @@id([channelId, userId])
+  @@index([userId])
+  @@index([lastReadMessageId])
+  @@map("channel_reads")
 }
 
 /// Người được nhắc (@Tên) trong một tin của Space / cộng đồng.

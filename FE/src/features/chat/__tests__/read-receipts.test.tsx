@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockDb } from '../../../test/mock-db';
 import { AuthProvider } from '../../auth';
 import { chatApi } from '../api';
+import * as mockApi from '../api/chat-api.mock';
+import { ChatWorkspace } from '../components/ChatWorkspace';
 import { DirectChat } from '../components/DirectChat';
+import { ReadReceipts } from '../components/ReadReceipts';
 import type { ChatEvent, Message } from '../model/chat-schemas';
 
 const ME = 'u-demo';
@@ -12,7 +15,7 @@ const AN = { id: 'an', fullName: 'An Nguyễn', avatarUrl: null };
 
 const listeners = new Set<(event: ChatEvent) => void>();
 const emit = (event: ChatEvent) => act(() => listeners.forEach((fn) => fn(event)));
-const readTo = (user: typeof AN, messageId: string | null) => emit({ type: 'CHANNEL_READ', channelId: 'c1', user, messageId });
+const readTo = (user: typeof AN, messageId: string) => emit({ type: 'CHANNEL_READ', channelId: 'c1', user, messageId });
 
 function msg(id: string, authorId: string, minute: number): Message {
   const createdAt = new Date(Date.UTC(2026, 11, 27, 8, minute)).toISOString();
@@ -76,7 +79,7 @@ describe('F13 — đã xem ở tin nhắn riêng', () => {
     ]);
     await renderDirect();
     expect(await screen.findByText('Đã xem')).toBeInTheDocument();
-    readTo(AN, null);
+    emit({ type: 'CHANNEL_READ', channelId: 'c1', user: { id: 'an' }, messageId: null });
     expect(screen.queryByText('Đã xem')).not.toBeInTheDocument();
   });
 
@@ -96,5 +99,61 @@ describe('F13 — đã xem ở tin nhắn riêng', () => {
     expect(chatApi.markRead).toHaveBeenCalledTimes(1);
     setVisibility('visible');
     await waitFor(() => expect(chatApi.markRead).toHaveBeenLastCalledWith('c1', 'm4'));
+  });
+});
+
+describe('F13 — đã xem ở kênh Space', () => {
+  const BINH = { id: 'binh', fullName: 'Bình Trần', avatarUrl: null };
+  const people = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `u${i}`, fullName: `Người ${i}`, avatarUrl: null }));
+
+  async function renderRoom(kind: 'SPACE' | 'COMMUNITY') {
+    const room = await mockApi.getRoom('SPACE', 'expense-tracker');
+    render(
+      <AuthProvider>
+        <MemoryRouter>
+          <ChatWorkspace room={{ ...room, kind }} />
+        </MemoryRouter>
+      </AuthProvider>,
+    );
+    await screen.findByText('nội dung m3');
+  }
+
+  it('AC-F13-05: dưới tin cuối chỉ có người đã đọc tới đó; người đọc sau hiện thêm; người rời nhóm biến mất', async () => {
+    vi.mocked(chatApi.getReads).mockResolvedValue([
+      { user: AN, messageId: 'm3' },
+      { user: BINH, messageId: 'm2' },
+      { user: { ...AN, id: ME, fullName: 'Tôi' }, messageId: 'm3' },
+    ]);
+    await renderRoom('SPACE');
+    expect(await screen.findByRole('group', { name: 'Đã xem: An Nguyễn' })).toBeInTheDocument();
+    readTo(BINH, 'm3');
+    expect(screen.getByRole('group', { name: 'Đã xem: An Nguyễn, Bình Trần' })).toBeInTheDocument();
+    emit({ type: 'CHANNEL_READ', channelId: 'c1', user: { id: 'an' }, messageId: null });
+    expect(screen.getByRole('group', { name: 'Đã xem: Bình Trần' })).toBeInTheDocument();
+  });
+
+  it('BR-F13-08: không tính người gửi tin cuối', async () => {
+    vi.mocked(chatApi.getMessages).mockResolvedValue({ items: [msg('m3', 'an', 2)], hasMore: false });
+    vi.mocked(chatApi.getReads).mockResolvedValue([AN, BINH].map((user) => ({ user, messageId: 'm3' })));
+    await renderRoom('SPACE');
+    expect(await screen.findByRole('group', { name: 'Đã xem: Bình Trần' })).toBeInTheDocument();
+  });
+
+  it('Q-F13-02: kênh cộng đồng không tải và không báo đã xem', async () => {
+    await renderRoom('COMMUNITY');
+    await act(() => new Promise((r) => setTimeout(r, 700)));
+    expect(chatApi.getReads).not.toHaveBeenCalled();
+    expect(chatApi.markRead).not.toHaveBeenCalled();
+  });
+
+  it('tối đa 5 ảnh kèm "+N"; BR-F13-08: trên 20 người chỉ hiện số', () => {
+    const { rerender, container } = render(<ReadReceipts readers={people(8)} />);
+    expect(screen.getByTitle('Người 4')).toBeInTheDocument();
+    expect(screen.queryByTitle('Người 5')).not.toBeInTheDocument();
+    expect(screen.getByText('+3')).toBeInTheDocument();
+    rerender(<ReadReceipts readers={people(20)} />);
+    expect(screen.getByText('+15')).toBeInTheDocument();
+    rerender(<ReadReceipts readers={people(21)} />);
+    expect(container).toHaveTextContent(/^Đã xem 21$/);
   });
 });

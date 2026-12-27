@@ -181,3 +181,44 @@ test('BR-F13-05: người ngoài nhận 404; tin của kênh khác hoặc mã sa
   assert.equal((await read(binh, channelId, foreign)).status, 400);
   assert.equal((await read(binh, channelId, 'sai')).status, 400);
 });
+
+test('AC-F13-05: kênh Space — reads chỉ có người đã đọc; người đọc sau xuất hiện qua CHANNEL_READ', async () => {
+  const { channelId } = await newSpace(lan, [an, binh]);
+  const first = await send(lan, channelId, 'một');
+  const last = await send(lan, channelId, 'hai');
+  const a = await openIn(lan, channelId);
+
+  assert.equal((await read(an, channelId, last)).status, 204);
+  assert.deepEqual([...(await readsOf(lan, channelId))], [[an.id, last]]);
+  assert.equal((await read(binh, channelId, last)).status, 204);
+  assert.ok(await waitFor(() => a.of('CHANNEL_READ').some((e) => (e.user as { id: string }).id === binh.id && e.messageId === last)));
+
+  // Mốc chỉ tăng, kể cả khi nhiều tab báo cùng lúc
+  await Promise.all([first, last, first].map((id) => read(an, channelId, id)));
+  assert.equal((await readsOf(lan, channelId)).get(an.id), last);
+  await settle();
+  assert.equal(a.of('CHANNEL_READ').length, 2);
+});
+
+test('BR-F13-07: người bị mời ra khỏi Space biến mất khỏi danh sách đã xem', async () => {
+  const { spaceId, channelId } = await newSpace(lan, [an]);
+  const last = await send(lan, channelId);
+  assert.equal((await read(an, channelId, last)).status, 204);
+  const a = await openIn(lan, channelId);
+  const kicked = await openIn(an, channelId);
+  const res = await lan.call('DELETE', `/spaces/${spaceId}/members/${an.id}`);
+  assert.ok(res.status < 300, res.text);
+  assert.ok(await waitFor(() => a.of('CHANNEL_READ').length === 1));
+  assert.deepEqual(a.of('CHANNEL_READ')[0], { channelId, user: { id: an.id }, messageId: null });
+  assert.equal((await readsOf(lan, channelId)).size, 0);
+  assert.equal(kicked.of('CHANNEL_READ').length, 0);
+  assert.equal((await read(an, channelId, last)).status, 404);
+});
+
+test('Q-F13-02: kênh cộng đồng không có đã xem', async () => {
+  const communityId = await newCommunity('F13 read');
+  const channel = await prisma.channel.findFirstOrThrow({ where: { communityId } });
+  const messageId = await send(lan, channel.id);
+  assert.equal((await read(lan, channel.id, messageId)).status, 400);
+  assert.equal((await readsOf(lan, channel.id)).size, 0);
+});

@@ -32,6 +32,8 @@ interface ChannelAccess {
   rolesOf: (userIds: string[]) => Promise<Map<string, GroupRole>>;
   /** Kênh của cuộc trò chuyện 1-1 (nhắn tin riêng). */
   isDirect?: boolean;
+  /** Có khi kênh thuộc một Space. */
+  spaceId?: string;
 }
 
 /** BR-F09-01, BR-F09-02: ai đọc, ai gửi được kênh này. */
@@ -69,6 +71,7 @@ export async function channelAccess(channelId: string, actor: Actor): Promise<Ch
     const active = member?.status === 'ACTIVE';
     return {
       channelId,
+      spaceId,
       canRead: active,
       canWrite: active && channel.space.status === 'ACTIVE',
       role: active ? member.role : null,

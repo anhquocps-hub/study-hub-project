@@ -60,13 +60,13 @@ export function useReadReceipts({ channelId, items, enabled, onRead }: Options) 
       channelId,
       (event) => {
         if (event.type !== 'CHANNEL_READ') return;
-        const { user, messageId } = event;
-        const read = messageId ? { user, messageId } : null;
-        live.set(user.id, read);
+        const userId = event.user.id;
+        const read = event.messageId === null ? null : { user: event.user, messageId: event.messageId };
+        live.set(userId, read);
         setReads((current) => {
           const next = new Map(current);
-          if (read) next.set(user.id, read);
-          else next.delete(user.id);
+          if (read) next.set(userId, read);
+          else next.delete(userId);
           return next;
         });
       },

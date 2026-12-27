@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type UIEvent } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type UIEvent } from 'react';
 import {
   Bell,
   BellOff,
@@ -44,6 +44,7 @@ import {
   toast,
 } from '../../../shared/ui';
 import { useChannelMessages, type ChatMessage } from '../hooks/useChat';
+import { useReadReceipts } from '../hooks/useReadReceipts';
 import { useTyping } from '../hooks/useTyping';
 import { isMuted, useNotificationSettings } from '../hooks/useGroupRealtime';
 import { chatApi } from '../api';
@@ -54,6 +55,7 @@ import { MAX_PINNED_MESSAGES, type Channel, type ChannelIcon, type ChatRoom, typ
 import { ChatComposer } from './ChatComposer';
 import { CreateChannelDialog } from './CreateChannelDialog';
 import { continuesGroup, MessageItem, messageDomId, plainExcerpt } from './MessageItem';
+import { ReadReceipts } from './ReadReceipts';
 import { TypingIndicator } from './TypingIndicator';
 import styles from './ChatWorkspace.module.css';
 
@@ -298,6 +300,15 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
   const chat = useChannelMessages(channel.id, viewer);
   const typing = useTyping(channel.id);
   const isMember = room.viewerRole !== null;
+  // F13: đã xem chỉ có ở Space; cộng đồng quá đông
+  const receipts = useReadReceipts({
+    channelId: channel.id,
+    items: chat.items,
+    enabled: !isCommunity && isMember && chat.load.status === 'ready' && !chat.revoked,
+  });
+  const lastSent = chat.items.filter((m) => m.status === 'sent').at(-1);
+  const readers = lastSent ? receipts.readersOf(lastSent.id).filter((r) => r.id !== user?.id && r.id !== lastSent.author.id) : [];
+  const hasReaders = readers.length > 0;
   const [membersOpen, setMembersOpen] = useState(() => localStorage.getItem(MEMBERS_OPEN_KEY) !== 'false');
   const [membersSheetOpen, setMembersSheetOpen] = useState(false);
   const [notifyOpen, setNotifyOpen] = useState(false);
@@ -392,6 +403,12 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
     if (!isNewTail || atBottom.current || last?.author.id === viewer?.id) scrollToBottom();
     else setNewCount((count) => count + 1);
   }, [chat.items, viewer?.id, scrollToBottom]);
+
+  // Hàng ảnh đã xem hiện ra làm luồng cao thêm: đang ở đáy thì giữ ở đáy
+  useLayoutEffect(() => {
+    const stream = streamRef.current;
+    if (stream && hasReaders && atBottom.current) stream.scrollTop = stream.scrollHeight;
+  }, [hasReaders, lastSent?.id]);
 
   useEffect(() => {
     lastId.current = null;
@@ -701,24 +718,26 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
                   {visible.map((message, index) => {
                     const isMine = message.author.id === viewer?.id;
                     return (
-                      <MessageItem
-                        continued={continuesGroup(visible[index - 1], message)}
-                        key={message.clientId && message.status !== 'sent' ? message.clientId : message.id}
-                        message={message}
-                        kind={room.kind}
-                        canReply={room.canPost}
-                        canEdit={room.canPost && isMine}
-                        canDelete={room.canPost && (isMine || canDeleteOthers)}
-                        onReply={setReplyTo}
-                        onEdit={chat.edit}
-                        onDelete={chat.remove}
-                        onRetry={chat.retrySend}
-                        onDiscard={chat.discard}
-                        onTogglePin={canPin ? togglePin : undefined}
-                        pinFull={pinFull}
-                        flash={flashId === message.id}
-                        viewerId={viewer?.id}
-                      />
+                      <Fragment key={message.clientId && message.status !== 'sent' ? message.clientId : message.id}>
+                        <MessageItem
+                          continued={continuesGroup(visible[index - 1], message)}
+                          message={message}
+                          kind={room.kind}
+                          canReply={room.canPost}
+                          canEdit={room.canPost && isMine}
+                          canDelete={room.canPost && (isMine || canDeleteOthers)}
+                          onReply={setReplyTo}
+                          onEdit={chat.edit}
+                          onDelete={chat.remove}
+                          onRetry={chat.retrySend}
+                          onDiscard={chat.discard}
+                          onTogglePin={canPin ? togglePin : undefined}
+                          pinFull={pinFull}
+                          flash={flashId === message.id}
+                          viewerId={viewer?.id}
+                        />
+                        {!query && message.id === lastSent?.id && <ReadReceipts readers={readers} />}
+                      </Fragment>
                     );
                   })}
                   {/* Cộng đồng đã có thẻ chào mừng ở đầu kênh: không thêm dòng "chưa có tin nhắn" lặp ý. */}

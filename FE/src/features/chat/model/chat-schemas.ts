@@ -215,8 +215,10 @@ export type ChatEvent =
   | { type: 'CHANNEL_ACCESS_REVOKED'; channelId: string; reason: 'KICKED' | 'BANNED' | 'LEFT' | 'CHANNEL_DELETED' }
   /** F13: có người gõ / ngừng gõ. Server không gửi cho chính người gõ. */
   | { type: 'TYPING'; channelId: string; userId: string; fullName: string; typing: boolean }
-  /** F13: mốc đọc của một người đổi; messageId = null là người đó không còn trong nhóm. */
-  | { type: 'CHANNEL_READ'; channelId: string; user: Reader; messageId: string | null };
+  /** F13: mốc đọc của một người đổi. */
+  | { type: 'CHANNEL_READ'; channelId: string; user: Reader; messageId: string }
+  /** F13: người này không còn trong nhóm. */
+  | { type: 'CHANNEL_READ'; channelId: string; user: { id: string }; messageId: null };
 
 /** Trạng thái kết nối realtime: `reconnected` = vừa kết nối lại, cần lấy tin bị lỡ (BR-F09-12). */
 export type ConnectionStatus = 'connected' | 'reconnecting' | 'reconnected';

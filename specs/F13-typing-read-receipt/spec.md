@@ -72,7 +72,7 @@ Khi chat trong Space hoặc nhắn tin riêng, người dùng biết người ki
 | Socket gửi lên | `typing:start` / `typing:stop` `{ channelId }` | Báo đang gõ (ack lỗi nếu không có quyền) |
 | Socket gửi xuống | `TYPING` `{ channelId, userId, fullName, typing: boolean }` | Gửi cho phòng kênh, trừ người gõ |
 | HTTP | `POST /channels/{channelId}/read` `{ messageId }` | Cập nhật mốc đọc (chỉ tăng) |
-| Socket gửi xuống | `CHANNEL_READ` `{ channelId, user: { id, fullName, avatarUrl }, messageId }` | Báo cho phòng kênh khi mốc đọc đổi. `messageId = null`: người này không còn trong nhóm |
+| Socket gửi xuống | `CHANNEL_READ` `{ channelId, user: { id, fullName, avatarUrl }, messageId }` | Báo cho phòng kênh khi mốc đọc đổi. `messageId = null`: người này không còn trong nhóm, `user` chỉ có `id` |
 | HTTP | `GET /channels/{channelId}/reads` | Danh sách mốc đọc lúc mở kênh |
 
 Ghi các mục trên vào [`openapi.yaml`](../api/openapi.yaml), tag `F13`. Sự kiện socket mô tả trong spec F09.
