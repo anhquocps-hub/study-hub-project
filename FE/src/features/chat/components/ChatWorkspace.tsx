@@ -44,6 +44,8 @@ import {
   toast,
 } from '../../../shared/ui';
 import { useChannelMessages, type ChatMessage } from '../hooks/useChat';
+import { useReadReceipts } from '../hooks/useReadReceipts';
+import { useTyping } from '../hooks/useTyping';
 import { isMuted, useNotificationSettings } from '../hooks/useGroupRealtime';
 import { chatApi } from '../api';
 import type { MentionCandidate } from '../../posts';
@@ -51,6 +53,8 @@ import { MembersPanel } from './MembersPanel';
 import { NotificationSettingsDialog } from './NotificationSettingsDialog';
 import { MAX_PINNED_MESSAGES, type Channel, type ChannelIcon, type ChatRoom, type Message } from '../model/chat-schemas';
 import { ChatComposer } from './ChatComposer';
+import { ReadReceipts } from './ReadReceipts';
+import { TypingIndicator } from './TypingIndicator';
 import { CreateChannelDialog } from './CreateChannelDialog';
 import { continuesGroup, MessageItem, messageDomId, plainExcerpt } from './MessageItem';
 import styles from './ChatWorkspace.module.css';
@@ -294,6 +298,9 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
     [user, room.viewerRole],
   );
   const chat = useChannelMessages(channel.id, viewer);
+  // F13 chỉ có ở kênh Space, chưa có ở cộng đồng (Q-F13-02)
+  const readers = useReadReceipts(channel.id, chat.items, viewer?.id ?? null, !isCommunity);
+  const { typingNames, notifyTyping } = useTyping(channel.id, !isCommunity);
   const isMember = room.viewerRole !== null;
   const [membersOpen, setMembersOpen] = useState(() => localStorage.getItem(MEMBERS_OPEN_KEY) !== 'false');
   const [membersSheetOpen, setMembersSheetOpen] = useState(false);
@@ -389,6 +396,11 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
     if (!isNewTail || atBottom.current || last?.author.id === viewer?.id) scrollToBottom();
     else setNewCount((count) => count + 1);
   }, [chat.items, viewer?.id, scrollToBottom]);
+
+  // "Đã xem" hiện thêm một dòng ở cuối: đang ở đáy thì cuộn theo để không bị che
+  useLayoutEffect(() => {
+    if (atBottom.current && streamRef.current) streamRef.current.scrollTop = streamRef.current.scrollHeight;
+  }, [readers.length]);
 
   useEffect(() => {
     lastId.current = null;
@@ -718,6 +730,7 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
                       />
                     );
                   })}
+                  {!query && <ReadReceipts readers={readers} />}
                   {/* Cộng đồng đã có thẻ chào mừng ở đầu kênh: không thêm dòng "chưa có tin nhắn" lặp ý. */}
                   {visible.length === 0 && (query || !(isCommunity && !chat.hasOlder)) && (
                     <p className={styles.empty}>
@@ -735,6 +748,7 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
           </div>
         )}
 
+        {!chat.revoked && !isCommunity && !composer && room.canPost && <TypingIndicator names={typingNames} />}
         {!chat.revoked &&
           (composer ??
             (room.canPost ? (
@@ -745,6 +759,7 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
                 onCancelReply={() => setReplyTo(null)}
                 onSend={chat.send}
                 mentionSearch={mentionSearch}
+                onTyping={notifyTyping}
               />
             ) : (
               readOnlyBar
