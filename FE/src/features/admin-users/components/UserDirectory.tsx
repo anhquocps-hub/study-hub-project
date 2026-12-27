@@ -98,6 +98,7 @@ export function UserDirectory() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+  const [banSaved, setBanSaved] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [bulkResult, setBulkResult] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
@@ -110,6 +111,17 @@ export function UserDirectory() {
     setPatches({});
     setBulkResult(null);
   }, [queryKey]);
+
+  useEffect(() => {
+    if (!banSaved || state.status !== 'success') return;
+    const { total, totalPages } = state.data.pagination;
+    const page = total === 0 ? 1 : Math.min(query.page, totalPages);
+    if (page !== query.page) {
+      setQuery({ page });
+      return;
+    }
+    setBanSaved(false);
+  }, [banSaved, query.page, setQuery, state]);
 
   const users = state.status === 'success' ? state.data.items.map((user) => ({ ...user, ...patches[user.id] })) : [];
 
@@ -184,7 +196,13 @@ export function UserDirectory() {
             : kind === 'status'
               ? await adminUsersApi.updateUserStatus(user.id, user.status === 'BANNED' ? 'ACTIVE' : 'BANNED')
               : await adminUsersApi.updateUserRole(user.id, user.role === 'ADMIN' ? 'USER' : 'ADMIN');
-        setPatches((current) => ({ ...current, [user.id]: result }));
+        if (kind === 'status' && user.status === 'ACTIVE') {
+          setPatches(({ [user.id]: _previous, ...otherPatches }) => otherPatches);
+          setBanSaved(true);
+          retry();
+        } else {
+          setPatches((current) => ({ ...current, [user.id]: result }));
+        }
       }
       setPending(null);
     } catch (error) {
@@ -244,7 +262,11 @@ export function UserDirectory() {
       <section className={styles.tableCard}>
         {state.status === 'loading' && <TableSkeleton />}
         {state.status === 'error' && (
-          <ErrorState title="Không tải được danh sách người dùng" message={state.message} onRetry={retry} />
+          <ErrorState
+            title={banSaved ? 'Tài khoản đã được khóa. Không tải lại được danh sách người dùng.' : 'Không tải được danh sách người dùng'}
+            message={state.message}
+            onRetry={retry}
+          />
         )}
         {state.status === 'success' &&
           (users.length === 0 ? (
