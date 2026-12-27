@@ -4288,14 +4288,14 @@ components:
 
     Notification:
       type: object
-      required: [id, type, actor, postId, commentId, excerpt, spaceId, communityId, groupName, read, createdAt]
+      required: [id, type, actor, postId, commentId, excerpt, count, spaceId, communityId, groupName, read, createdAt]
       properties:
         id: { type: string, format: uuid }
         type:
           type: string
-          enum: [JOIN_REQUEST_CREATED, JOIN_REQUEST_ACCEPTED, JOIN_REQUEST_REJECTED, INVITATION_CREATED, INVITATION_ACCEPTED, FRIEND_REQUEST_CREATED, FRIEND_REQUEST_ACCEPTED, SPACE_INVITE_CREATED, SPACE_INVITE_ACCEPTED, COMMUNITY_JOIN_REQUESTED, COMMUNITY_JOIN_APPROVED, COMMENT_CREATED, REPLY_CREATED]
+          enum: [JOIN_REQUEST_CREATED, JOIN_REQUEST_ACCEPTED, JOIN_REQUEST_REJECTED, INVITATION_CREATED, INVITATION_ACCEPTED, FRIEND_REQUEST_CREATED, FRIEND_REQUEST_ACCEPTED, SPACE_INVITE_CREATED, SPACE_INVITE_ACCEPTED, COMMUNITY_JOIN_REQUESTED, COMMUNITY_JOIN_APPROVED, COMMENT_CREATED, REPLY_CREATED, POST_LIKED, MENTIONED]
         actor:
-          description: Người gây ra sự kiện; null nếu tài khoản đã bị xóa
+          description: Người gây ra sự kiện (POST_LIKED là người thích gần nhất); null nếu tài khoản đã bị xóa
           type: [object, 'null']
           required: [id, fullName, avatarUrl]
           properties:
@@ -4310,7 +4310,11 @@ components:
         excerpt:
           type: [string, 'null']
           maxLength: 60
-          description: Có với COMMENT_CREATED, REPLY_CREATED; 60 ký tự đầu của bình luận lúc tạo thông báo; null với loại khác (F11b)
+          description: 60 ký tự đầu của bình luận (COMMENT_CREATED, REPLY_CREATED) hoặc của bài (POST_LIKED, MENTIONED) lúc tạo thông báo; null với loại khác (F11b)
+        count:
+          type: [integer, 'null']
+          minimum: 1
+          description: Có với POST_LIKED, số người đang thích bài lúc báo, không tính chủ bài; null với loại khác (F11b)
         spaceId:
           type: [string, 'null']
           description: Có khi sự kiện tạo / thêm vào Space (được nhận, lời mời được chấp nhận)

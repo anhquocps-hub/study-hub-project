@@ -42,7 +42,7 @@ Hiện chuông chỉ báo yêu cầu tham gia, lời mời và kết bạn. Ngư
 
 - **BR-F11b-01:** Không tự báo cho chính mình: tự bình luận bài mình, tự thích, tự nhắc tên mình thì không tạo thông báo.
 - **BR-F11b-02:** Trả lời một bình luận báo cho người viết bình luận đó (`REPLY_CREATED`). Nếu người đó cũng là chủ bài thì chỉ gửi **một** thông báo, loại `REPLY_CREATED`. Người được trả lời không còn xem được bài (đã rời cộng đồng) thì không báo.
-- **BR-F11b-03:** Lượt thích được **gộp**. Nếu chủ bài còn thông báo `POST_LIKED` chưa đọc cho cùng bài, cập nhật thông báo đó thay vì tạo mới, ghi người thích gần nhất và tổng số. Ví dụ: "Bình và 4 người khác đã thích bài của bạn". Bỏ thích thì không xóa thông báo.
+- **BR-F11b-03:** Lượt thích được **gộp**. Nếu chủ bài còn thông báo `POST_LIKED` chưa đọc cho cùng bài, cập nhật thông báo đó thay vì tạo mới, ghi người thích gần nhất và tổng số. Ví dụ: "Bình và 4 người khác đã thích bài của bạn". Bỏ thích thì không xóa thông báo. Tổng số là số người đang thích bài lúc báo, không tính chủ bài; thông báo được cập nhật thì lên đầu danh sách.
 - **BR-F11b-04:** Nhắc tên tạo `MENTIONED` cho mỗi người được nhắc, **chỉ khi** người đó xem được nội dung. Ví dụ: không báo nếu bài nằm trong cộng đồng riêng tư mà người đó không phải thành viên. Sửa bài thêm người được nhắc thì chỉ báo người mới.
 - **BR-F11b-05:** Khi admin xử lý hoặc bác bỏ báo cáo, mỗi người đã báo cáo nội dung đó nhận `REPORT_RESOLVED`, kèm kết quả: "đã xử lý" hoặc "không vi phạm". **Không** lộ tên admin, **không** kèm ghi chú nội bộ. Việc này đóng Q-F12-01.
 - **BR-F11b-06:** Bình luận hoặc bài bị xóa: thông báo cũ vẫn còn, nhưng bấm vào thì hiện "Nội dung không còn nữa". Không trả lỗi 500.
@@ -103,6 +103,7 @@ Chỗ phát sự kiện bình luận đã được đánh dấu sẵn, xem comme
 ## 11. Câu hỏi còn mở
 
 - **Q-F11b-01:** Người theo dõi bài (đã bình luận trước đó) có nhận thông báo khi có bình luận mới không? — *Đề xuất:* chưa làm, chỉ báo chủ bài và người được trả lời. — *Chặn:* không.
+- **Q-F11b-02:** Có làm nhắc tên trong **bình luận** không? Hiện chỉ bài viết lưu người được nhắc (`post_mentions`), bình luận thì chưa, nên cần thêm bảng. — *Hiện tại:* `MENTIONED` chỉ có ở bài viết. — *Chặn:* không.
 
 ## Lịch sử
 
@@ -111,3 +112,4 @@ Chỗ phát sự kiện bình luận đã được đánh dấu sẵn, xem comme
 | 24/12/2026 | Tạo bản nháp, giao việc nhóm | Trưởng nhóm |
 | 27/12/2026 | Đưa spec vào repo; khai báo `COMMENT_CREATED`, `commentId`, `excerpt` trong `openapi.yaml` | Huy Tuấn |
 | 27/12/2026 | Khai báo `REPLY_CREATED` trong `openapi.yaml`; BR-F11b-02: không báo người được trả lời nếu họ không còn xem được bài | Huy Tuấn |
+| 27/12/2026 | Khai báo `POST_LIKED`, `MENTIONED`, `count` trong `openapi.yaml`; BR-F11b-03: nói rõ cách tính tổng số; thêm Q-F11b-02 | Huy Tuấn |

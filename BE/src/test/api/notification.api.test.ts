@@ -11,6 +11,7 @@ type Notification = {
   postId: string | null;
   commentId: string | null;
   excerpt: string | null;
+  count: number | null;
   spaceId: string | null;
   groupName: string;
   read: boolean;
@@ -209,4 +210,71 @@ test('BR-F11b-02: người được trả lời đã rời cộng đồng của 
   assert.equal((await eventually(lan, (n) => n.commentId === byB)).length, 1);
   await new Promise((r) => setTimeout(r, 300));
   assert.deepEqual(await noticesOf(an, post.json.id), []);
+});
+
+const like = async (user: User, postId: string) => {
+  const res = await user.call('POST', `/posts/${postId}/like`);
+  assert.equal(res.status, 200, res.text);
+};
+const likesOf = (n: Notification, postId: string) => n.type === 'POST_LIKED' && n.postId === postId;
+
+test('AC-F11b-03: 3 người lần lượt thích → 1 thông báo, count = 3, tên người gần nhất; tự thích thì không báo', async () => {
+  const postId = await newPost(`Noti thích ${RUN}`);
+  await like(lan, postId);
+  const users = [an, binh, cuong];
+  for (const [i, user] of users.entries()) {
+    await like(user, postId);
+    const found = await eventually(lan, (n) => likesOf(n, postId) && n.count === i + 1);
+    assert.deepEqual(found.map((n) => n.actor?.id), [user.id]);
+  }
+  assert.equal((await list(lan)).items.filter((n) => likesOf(n, postId)).length, 1);
+
+  // Bỏ thích: thông báo vẫn còn (BR-F11b-03)
+  await like(cuong, postId);
+  await new Promise((r) => setTimeout(r, 300));
+  const [kept] = (await list(lan)).items.filter((n) => likesOf(n, postId));
+  assert.ok(kept);
+
+  // Đã đọc rồi thì lượt thích sau tạo thông báo mới
+  assert.equal((await lan.call('POST', '/me/notifications/read', { ids: [kept.id] })).status, 200);
+  await like(cuong, postId);
+  const fresh = await eventually(lan, (n) => likesOf(n, postId) && !n.read);
+  assert.equal(fresh.length, 1);
+  assert.notEqual(fresh[0]?.id, kept.id);
+});
+
+test('BR-F11b-03: 3 người thích cùng lúc vẫn chỉ có 1 thông báo với count = 3', async () => {
+  const postId = await newPost(`Noti thích cùng lúc ${RUN}`);
+  const before = (await list(lan)).unreadCount;
+  await Promise.all([an, binh, cuong].map((user) => like(user, postId)));
+  await eventually(lan, (n) => likesOf(n, postId) && n.count === 3);
+  await new Promise((r) => setTimeout(r, 300));
+  const page = await list(lan);
+  assert.deepEqual(page.items.filter((n) => likesOf(n, postId)).map((n) => n.count), [3]);
+  assert.equal(page.unreadCount, before + 1);
+});
+
+test('AC-F11b-04: nhắc tên trong bài của cộng đồng riêng tư → chỉ thành viên nhận MENTIONED; sửa bài chỉ báo người mới', async () => {
+  const communityId = await newCommunity('Noti nhắc tên', { visibility: 'PRIVATE' });
+  for (const user of [an, cuong]) {
+    assert.ok((await user.call('POST', `/communities/${communityId}/join`)).status < 300);
+    assert.equal((await lan.call('PATCH', `/communities/${communityId}/members/${user.id}`, { status: 'ACTIVE' })).status, 200);
+  }
+  const content = `Nhắc tên trong cộng đồng ${RUN}`;
+  const post = await lan.call('POST', '/posts', { type: 'GENERAL', content, communityId, mentionIds: [an.id, binh.id, lan.id] });
+  assert.equal(post.status, 201, post.text);
+  const postId = post.json.id as string;
+
+  const [forAn] = await eventually(an, (n) => n.postId === postId);
+  assert.equal(forAn?.type, 'MENTIONED');
+  assert.equal(forAn?.actor?.id, lan.id);
+  assert.equal(forAn?.excerpt, content);
+  assert.equal(forAn?.commentId, null);
+
+  assert.equal((await lan.call('PATCH', `/posts/${postId}`, { mentionIds: [an.id, cuong.id] })).status, 200);
+  assert.equal((await eventually(cuong, (n) => n.postId === postId)).length, 1);
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal((await noticesOf(an, postId)).length, 1, 'an đã được báo lúc đăng bài');
+  assert.deepEqual(await noticesOf(binh, postId), [], 'binh không phải thành viên');
+  assert.deepEqual(await noticesOf(lan, postId), [], 'không tự báo cho mình');
 });

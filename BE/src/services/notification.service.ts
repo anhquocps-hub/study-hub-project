@@ -22,6 +22,8 @@ interface NotificationData {
   /** Thông báo bình luận (F11b): mở bài và cuộn tới bình luận. */
   commentId?: string;
   excerpt?: string;
+  /** Số người đang thích bài, không tính chủ bài (POST_LIKED). */
+  count?: number;
 }
 
 const EXCERPT_LENGTH = 60;
@@ -39,6 +41,7 @@ function toView(row: Row) {
     postId: data.postId ?? null,
     commentId: data.commentId ?? null,
     excerpt: data.excerpt ?? null,
+    count: data.count ?? null,
     spaceId: data.spaceId ?? null,
     groupName: data.groupName ?? '',
     communityId: data.communityId ?? null,
@@ -82,14 +85,17 @@ export type UserNotificationType =
   | 'COMMUNITY_JOIN_REQUESTED'
   | 'COMMUNITY_JOIN_APPROVED'
   | 'COMMENT_CREATED'
-  | 'REPLY_CREATED';
+  | 'REPLY_CREATED'
+  | 'POST_LIKED'
+  | 'MENTIONED';
 
 /**
- * Thông báo không gắn với bài tuyển (kết bạn, lời mời vào Space, xin vào cộng đồng, bình luận). Lời mời Space
- * gửi kèm `{ spaceId, groupName }`, cộng đồng `{ communityId, groupName }`, bình luận `{ postId, commentId, excerpt }`.
+ * Thông báo không gắn với bài tuyển (kết bạn, lời mời vào Space, xin vào cộng đồng, bình luận, nhắc tên). Lời mời
+ * Space gửi kèm `{ spaceId, groupName }`, cộng đồng `{ communityId, groupName }`, bình luận `{ postId, commentId, excerpt }`,
+ * nhắc tên `{ postId, excerpt }`. Lượt thích dùng `notifyPostLiked` vì phải gộp.
  * Chạy nền: lỗi chỉ ghi log, không làm hỏng thao tác chính.
  */
-export function notifyUser(to: string, type: UserNotificationType, actorId: string, data: NotificationData = {}) {
+export function notifyUser(to: string, type: Exclude<UserNotificationType, 'POST_LIKED'>, actorId: string, data: NotificationData = {}) {
   if (to === actorId) return;
   void (async () => {
     const row = await prisma.notification.create({
@@ -98,6 +104,39 @@ export function notifyUser(to: string, type: UserNotificationType, actorId: stri
     });
     emitToUser(to, 'NOTIFICATION_CREATED', { notification: toView(row), unreadCount: await unreadCountOf(to) });
   })().catch((error: unknown) => console.error('[notification] không lưu được thông báo', type, error));
+}
+
+/**
+ * BR-F11b-03: gộp lượt thích vào thông báo chưa đọc của cùng bài. Số người và người gần nhất lấy từ bảng lượt thích
+ * thay vì cộng dồn, để bấm thích / bỏ thích nhiều lần không làm số sai. Chạy nền như notifyUser.
+ */
+export function notifyPostLiked(post: { id: string; authorId: string; content: string }, actorId: string) {
+  if (post.authorId === actorId) return;
+  void (async () => {
+    const row = await prisma.$transaction(async (tx) => {
+      // Hai người thích cùng lúc: khóa bài để người sau thấy thông báo người trước vừa tạo
+      await tx.$queryRaw`SELECT id FROM posts WHERE id = ${post.id} FOR UPDATE`;
+      const likes = { postId: post.id, userId: { not: post.authorId } };
+      const latest = await tx.postLike.findFirst({ where: likes, orderBy: { createdAt: 'desc' }, select: { userId: true } });
+      if (!latest) return null; // đã bỏ thích trước khi kịp báo
+      const data = { postId: post.id, excerpt: excerptOf(post.content), count: await tx.postLike.count({ where: likes }) };
+      const unread = await tx.notification.findFirst({
+        where: { userId: post.authorId, type: 'POST_LIKED', readAt: null, data: { path: ['postId'], equals: post.id } },
+        select: { id: true },
+      });
+      if (unread) {
+        // Đổi createdAt để thông báo lên đầu danh sách. Chủ bài vừa đọc xong thì không cập nhật, tạo cái mới ở dưới.
+        const updated = await tx.notification.updateMany({
+          where: { id: unread.id, readAt: null },
+          data: { actorId: latest.userId, data, createdAt: new Date() },
+        });
+        if (updated.count) return tx.notification.findUniqueOrThrow({ where: { id: unread.id }, include });
+      }
+      return tx.notification.create({ data: { userId: post.authorId, type: 'POST_LIKED', actorId: latest.userId, data }, include });
+    });
+    if (!row) return;
+    emitToUser(post.authorId, 'NOTIFICATION_CREATED', { notification: toView(row), unreadCount: await unreadCountOf(post.authorId) });
+  })().catch((error: unknown) => console.error('[notification] không lưu được thông báo', 'POST_LIKED', error));
 }
 
 export class NotificationService {

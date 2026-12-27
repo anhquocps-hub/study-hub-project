@@ -9,7 +9,7 @@ import type { Notification } from '../model/notification-schemas';
 
 const base: Notification = {
   id: 'n-1', type: 'JOIN_REQUEST_CREATED', actor: { id: 'u-khai', fullName: 'Đỗ Quang Khải', avatarUrl: null },
-  postId: 'post-1', commentId: null, excerpt: null, spaceId: null, communityId: null, groupName: 'Expense Tracker', read: false, createdAt: new Date().toISOString(),
+  postId: 'post-1', commentId: null, excerpt: null, count: null, spaceId: null, communityId: null, groupName: 'Expense Tracker', read: false, createdAt: new Date().toISOString(),
 };
 
 function Where() {
@@ -89,6 +89,21 @@ describe('F11 — chuông thông báo', () => {
     await user.click(screen.getByRole('button', { name: 'Thông báo (2 chưa đọc)' }));
     await user.click(screen.getByRole('button', { name: /Đỗ Quang Khải đã trả lời bình luận của bạn: “Mình trả lời nhé”/ }));
     expect(screen.getByTestId('where')).toHaveTextContent('/posts/post-1#comment-c-2');
+  });
+
+  it('AC-F11b-03/04: câu của lượt thích đã gộp và của nhắc tên, bấm vào mở đúng bài', async () => {
+    const user = renderBell();
+    await screen.findByRole('button', { name: 'Thông báo (1 chưa đọc)' });
+    act(() => {
+      api.emitMockNotification({ ...base, id: 'n-7', type: 'POST_LIKED', excerpt: 'Tìm đồng đội', count: 1, groupName: '' });
+      api.emitMockNotification({ ...base, id: 'n-8', type: 'POST_LIKED', excerpt: 'Ôn thi CSDL', count: 5, groupName: '' });
+      api.emitMockNotification({ ...base, id: 'n-9', type: 'MENTIONED', excerpt: 'Rủ bạn cùng học', groupName: '', postId: 'post-9' });
+    });
+    await user.click(screen.getByRole('button', { name: 'Thông báo (4 chưa đọc)' }));
+    expect(screen.getByRole('button', { name: /Đỗ Quang Khải đã thích bài của bạn: “Tìm đồng đội”/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Đỗ Quang Khải và 4 người khác đã thích bài của bạn: “Ôn thi CSDL”/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Đỗ Quang Khải đã nhắc tên bạn trong bài: “Rủ bạn cùng học”/ }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/posts/post-9');
   });
 
   it('đóng bằng Escape và khi bấm ra ngoài; danh sách trống thì báo rõ', async () => {
