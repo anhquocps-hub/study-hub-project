@@ -5,6 +5,8 @@ import { commentsApi } from '../api';
 import type { Comment } from '../model/comment-schemas';
 
 export const COMMENT_PAGE_SIZE = 5;
+/** Tìm một bình luận cũ thì tải trang lớn (mức tối đa của BE) để ít lần gọi. */
+const SEEK_PAGE_SIZE = 50;
 
 /**
  * Đưa bình luận về đúng chỗ trong danh sách mới nhất trước. Nếu nó cũ hơn mọi bình luận đã tải
@@ -89,6 +91,48 @@ export function useCommentThread(postId: string, parentId: string | null, enable
     } finally {
       if (!signal.aborted) setIsLoadingMore(false);
     }
+  };
+
+  /**
+   * Bảo đảm một bình luận của luồng này có trong danh sách (mở từ thông báo). Bình luận viết sau khi luồng
+   * đã tải thì chèn vào; bình luận ở trang chưa tải thì tải tiếp cho tới khi gặp, để thứ tự không bị sai.
+   */
+  const reveal = async (comment: Comment) => {
+    const signal = sessionRef.current?.signal;
+    if (!signal) return;
+    const isIt = (item: Comment) => item.id === comment.id;
+    if (comment.pinnedAt !== null) {
+      setPinnedList((list) => (list.some(isIt) ? list.map((item) => (isIt(item) ? comment : item)) : [...list, comment]));
+      return;
+    }
+    let found = comments;
+    let cursor = nextCursor;
+    const oldest = comments.at(-1);
+    const isNewRoot = parentId === null && oldest !== undefined && comment.createdAt > oldest.createdAt;
+    if (cursor && !isNewRoot && !found.some(isIt)) {
+      setIsLoadingMore(true);
+      setLoadMoreError(null);
+      try {
+        while (cursor && !found.some(isIt)) {
+          const query = { ...(parentId ? { parentId } : {}), cursor, limit: SEEK_PAGE_SIZE };
+          const page = await commentsApi.listComments(postId, query, signal);
+          if (signal.aborted) return;
+          found = mergeById(found, page.items);
+          cursor = page.nextCursor;
+        }
+      } catch (err) {
+        if (!signal.aborted) setLoadMoreError(getErrorMessage(err));
+        return;
+      } finally {
+        if (!signal.aborted) setIsLoadingMore(false);
+      }
+      setNextCursor(cursor);
+    }
+    setComments((current) => {
+      const list = mergeById(current, found);
+      if (list.some(isIt)) return list.map((item) => (isIt(item) ? comment : item));
+      return parentId ? [...list, comment] : insertNewestFirst(list, comment, cursor !== null);
+    });
   };
 
   const create = async (content: string) => {
@@ -177,6 +221,7 @@ export function useCommentThread(postId: string, parentId: string | null, enable
     isLoadingMore,
     loadMoreError,
     loadMore,
+    reveal,
     create,
     update,
     remove,

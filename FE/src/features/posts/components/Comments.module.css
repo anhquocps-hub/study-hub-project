@@ -55,6 +55,36 @@
   gap: 8px;
 }
 
+/* Vừa mở từ thông báo: tô sáng riêng khung chữ của bình luận đó, không tô các phản hồi bên trong */
+.comment:focus {
+  outline: none;
+}
+
+.comment > .commentMain > .bubble {
+  transition: box-shadow 0.3s, background-color 0.3s;
+}
+
+.comment[data-highlighted] > .commentMain > .bubble {
+  background: var(--color-primary-dim);
+  box-shadow: 0 0 0 2px var(--color-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .comment > .commentMain > .bubble {
+    transition: none;
+  }
+}
+
+.gone {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container);
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
+
 .avatarLink {
   flex: none;
   text-decoration: none;

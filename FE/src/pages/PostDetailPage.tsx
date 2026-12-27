@@ -1,14 +1,23 @@
 import { Lock } from 'lucide-react';
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { lockedCommunityOf, PostCard, PostFormModal, usePost, useViewer } from '../features/posts';
 import { EmptyState, ErrorState, Skeleton, toast } from '../shared/ui';
 import styles from './PostDetailPage.module.css';
+
+const COMMENT_HASH = '#comment-';
 
 /** Chi tiết bài viết: thẻ bài + toàn bộ bình luận (mở sẵn). */
 export function PostDetailPage() {
   const { postId = '' } = useParams();
   const navigate = useNavigate();
+  const { hash, key, state: navState } = useLocation();
+  // Thông báo dẫn tới /posts/:id#comment-:commentId (F11b)
+  const focusRequest = useMemo(
+    () => (hash.startsWith(COMMENT_HASH) ? { id: hash.slice(COMMENT_HASH.length), key } : undefined),
+    [hash, key],
+  );
+  const fromNotification = (navState as { fromNotification?: boolean } | null)?.fromNotification === true;
   const { viewer, composerAuthor } = useViewer();
   const { state, retry, post, update, remove, toggleLike, setRecruitmentStatus, patchRecruitment, adjustCommentCount } = usePost(postId);
   const [isEditing, setIsEditing] = useState(false);
@@ -48,7 +57,7 @@ export function PostDetailPage() {
         !locked &&
         (state.httpStatus === 404 ? (
           <ErrorState
-            title="Không tìm thấy bài viết"
+            title={fromNotification ? 'Nội dung không còn nữa' : 'Không tìm thấy bài viết'}
             message="Bài viết không tồn tại hoặc đã bị tác giả xóa."
             action={<Link to="/">Về bảng tin</Link>}
           />
@@ -62,6 +71,7 @@ export function PostDetailPage() {
             post={post}
             currentUser={viewer}
             defaultCommentsOpen
+            focusRequest={focusRequest}
             onEdit={() => setIsEditing(true)}
             onDelete={handleDelete}
             onToggleLike={toggleLike}

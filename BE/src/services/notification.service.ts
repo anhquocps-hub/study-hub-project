@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma, type ReportTargetType } from '@prisma/client';
 import { prisma } from '../db/client.js';
 import { spaceNameFor } from '../policies/recruitment.policy.js';
 import { afterCursor, decodeCursor, NEWEST_FIRST, parseLimit, toPage } from '../utils/cursor.js';
@@ -24,6 +24,10 @@ interface NotificationData {
   excerpt?: string;
   /** Số người đang thích bài, không tính chủ bài (POST_LIKED). */
   count?: number;
+  /** Kết quả báo cáo (REPORT_RESOLVED): loại, tên nội dung bị báo cáo và kết luận. */
+  targetType?: ReportTargetType;
+  outcome?: 'RESOLVED' | 'REJECTED';
+  label?: string;
 }
 
 const EXCERPT_LENGTH = 60;
@@ -42,6 +46,9 @@ function toView(row: Row) {
     commentId: data.commentId ?? null,
     excerpt: data.excerpt ?? null,
     count: data.count ?? null,
+    targetType: data.targetType ?? null,
+    outcome: data.outcome ?? null,
+    label: data.label ?? null,
     spaceId: data.spaceId ?? null,
     groupName: data.groupName ?? '',
     communityId: data.communityId ?? null,
@@ -87,15 +94,17 @@ export type UserNotificationType =
   | 'COMMENT_CREATED'
   | 'REPLY_CREATED'
   | 'POST_LIKED'
-  | 'MENTIONED';
+  | 'MENTIONED'
+  | 'REPORT_RESOLVED';
 
 /**
  * Thông báo không gắn với bài tuyển (kết bạn, lời mời vào Space, xin vào cộng đồng, bình luận, nhắc tên). Lời mời
  * Space gửi kèm `{ spaceId, groupName }`, cộng đồng `{ communityId, groupName }`, bình luận `{ postId, commentId, excerpt }`,
- * nhắc tên `{ postId, excerpt }`. Lượt thích dùng `notifyPostLiked` vì phải gộp.
+ * nhắc tên `{ postId, excerpt }`, kết quả báo cáo `{ targetType, outcome, label }` với actorId = null để không lộ admin.
+ * Lượt thích dùng `notifyPostLiked` vì phải gộp.
  * Chạy nền: lỗi chỉ ghi log, không làm hỏng thao tác chính.
  */
-export function notifyUser(to: string, type: Exclude<UserNotificationType, 'POST_LIKED'>, actorId: string, data: NotificationData = {}) {
+export function notifyUser(to: string, type: Exclude<UserNotificationType, 'POST_LIKED'>, actorId: string | null, data: NotificationData = {}) {
   if (to === actorId) return;
   void (async () => {
     const row = await prisma.notification.create({
@@ -140,11 +149,11 @@ export function notifyPostLiked(post: { id: string; authorId: string; content: s
 }
 
 export class NotificationService {
-  static async list(userId: string, query: { cursor?: string; limit?: string }) {
+  static async list(userId: string, query: { cursor?: string; limit?: string; unread?: boolean }) {
     const limit = parseLimit(query.limit);
     const [rows, unreadCount] = await Promise.all([
       prisma.notification.findMany({
-        where: { AND: [{ userId }, afterCursor(decodeCursor(query.cursor))] },
+        where: { AND: [{ userId, ...(query.unread && { readAt: null }) }, afterCursor(decodeCursor(query.cursor))] },
         include,
         orderBy: NEWEST_FIRST,
         take: limit + 1,

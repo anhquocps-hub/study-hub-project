@@ -39,6 +39,7 @@ import {
 import { formatFullDate, timeAgo } from "../utils/time-ago";
 import { InviteButton } from "./InviteDialog";
 import { JoinAction } from "./JoinAction";
+import type { CommentFocusRequest } from "../hooks/useFocusedComment";
 import type { CommentViewer } from "./CommentItem";
 import { CommentSection } from "./CommentSection";
 import { ContentWithMentions } from "./ContentWithMentions";
@@ -65,6 +66,8 @@ interface PostCardProps {
   onSavedChange?: (post: Post) => void;
   /** Trang chi tiết: mở sẵn phần bình luận. */
   defaultCommentsOpen?: boolean;
+  /** Trang chi tiết mở từ thông báo: cuộn tới và tô sáng bình luận này. */
+  focusRequest?: CommentFocusRequest;
 }
 
 export type RecruitmentAction = "close" | "reopen";
@@ -230,6 +233,7 @@ export function PostCard({
   onRecruitmentChange,
   onSavedChange,
   defaultCommentsOpen = false,
+  focusRequest,
 }: PostCardProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -635,6 +639,7 @@ export function PostCard({
             currentUser={currentUser}
             postAuthorId={post.author.id}
             onCountChange={(delta) => onCommentCountChange(post, delta)}
+            focusRequest={focusRequest}
           />
         </div>
       )}

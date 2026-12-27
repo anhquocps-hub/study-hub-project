@@ -17,6 +17,7 @@ export const notificationTypeSchema = z.enum([
   'REPLY_CREATED',
   'POST_LIKED',
   'MENTIONED',
+  'REPORT_RESOLVED',
 ]);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
 
@@ -29,6 +30,10 @@ export const notificationSchema = z.object({
   commentId: z.string().nullable().default(null),
   excerpt: z.string().nullable().default(null),
   count: z.number().nullable().default(null),
+  /** F11b, REPORT_RESOLVED: loại và tên nội dung đã báo cáo, kết luận của admin. */
+  targetType: z.enum(['POST', 'COMMENT', 'USER', 'SPACE']).nullable().default(null),
+  outcome: z.enum(['RESOLVED', 'REJECTED']).nullable().default(null),
+  label: z.string().nullable().default(null),
   spaceId: z.string().nullable(),
   /** Thông báo của cộng đồng (xin vào / được duyệt). */
   communityId: z.string().nullable().default(null),
@@ -46,6 +51,14 @@ export const notificationPageSchema = z.object({
 export type NotificationPage = z.infer<typeof notificationPageSchema>;
 
 export const unreadSchema = z.object({ unreadCount: z.number() });
+
+/** Nội dung đã báo cáo. Nhãn của bình luận do BE đặt sẵn dạng "Bình luận ở bài “…”". */
+function reportedThing({ targetType, label }: Notification): string {
+  const name = label ?? '';
+  if (targetType === 'COMMENT') return name.charAt(0).toLowerCase() + name.slice(1);
+  const kind = targetType === 'USER' ? 'người dùng' : targetType === 'SPACE' ? 'nhóm' : 'bài';
+  return `${kind} “${name}”`;
+}
 
 /** Câu hiển thị: phần in đậm (người, nhóm) tách riêng để component tự định dạng. */
 export function describe(n: Notification): { actor: string; before: string; group: string; after: string } {
@@ -83,6 +96,13 @@ export function describe(n: Notification): { actor: string; before: string; grou
     }
     case 'MENTIONED':
       return { actor, before: ` đã nhắc tên bạn trong bài: “${n.excerpt ?? ''}”`, group: '', after: '' };
+    case 'REPORT_RESOLVED':
+      return {
+        actor: '',
+        before: 'Báo cáo của bạn về ',
+        group: reportedThing(n),
+        after: n.outcome === 'REJECTED' ? ' đã được xem xét: không vi phạm' : ' đã được xử lý',
+      };
   }
 }
 
@@ -97,6 +117,7 @@ export function targetOf(n: Notification): string {
     return `/posts/${n.postId}${n.commentId ? `#comment-${n.commentId}` : ''}`;
   }
   if ((n.type === 'JOIN_REQUEST_CREATED' || n.type === 'POST_LIKED' || n.type === 'MENTIONED') && n.postId) return `/posts/${n.postId}`;
+  if (n.type === 'REPORT_RESOLVED') return '/notifications'; // nội dung có thể đã bị gỡ, không có nơi nào để mở
   if (n.type === 'FRIEND_REQUEST_CREATED') return '/me/requests?tab=friends';
   if (n.type === 'FRIEND_REQUEST_ACCEPTED' && n.actor) return `/users/${n.actor.id}`;
   return '/me/requests';

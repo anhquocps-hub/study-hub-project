@@ -103,6 +103,17 @@ export class CommentService {
   }
 
   /**
+   * Một bình luận, để mở từ thông báo (BR-F11b-06). Giống danh sách: bình luận gốc đã xóa chỉ còn hiện
+   * (dạng giữ chỗ) khi còn phản hồi.
+   */
+  static async get(commentId: string, actor: Actor) {
+    const row = await prisma.comment.findUnique({ where: { id: commentId }, include: commentInclude });
+    if (!row || (row.deletedAt && row._count.replies === 0)) throw new NotFoundError(NOT_FOUND);
+    await findVisiblePost(row.postId, await loadViewer(actor));
+    return toView(row);
+  }
+
+  /**
    * Tác giả bài ghim / bỏ ghim một bình luận gốc còn hiện. Tối đa MAX_PINNED mỗi bài:
    * khóa dòng bài viết trong giao dịch để hai lần ghim cùng lúc không vượt giới hạn.
    */

@@ -6,6 +6,7 @@ import { getErrorMessage } from '../../../services/http-client';
 import { Avatar, ConfirmDialog, FOCUS_FALLBACK_ATTR, IconActionButton } from '../../../shared/ui';
 import { ReportButton } from '../../reports';
 import { useCommentThread } from '../hooks/useCommentThread';
+import type { CommentFocus } from '../hooks/useFocusedComment';
 import type { Comment } from '../model/comment-schemas';
 import { formatFullDate, timeAgo } from '../utils/time-ago';
 import { CommentComposer } from './CommentComposer';
@@ -28,12 +29,17 @@ interface CommentItemProps {
   onTogglePin?: (comment: Comment) => Promise<void>;
   /** Vừa ghim / bỏ ghim: bình luận đổi chỗ nên đưa focus về nút ghim của nó. */
   focusPin?: boolean;
+  /** Mở từ thông báo: bình luận này (hoặc phản hồi trong nó) cần được cuộn tới và tô sáng. */
+  focus?: CommentFocus;
 }
+
+/** Thời gian tô sáng bình luận vừa mở từ thông báo. */
+const HIGHLIGHT_MS = 2000;
 
 type FocusTarget = 'edit' | 'reply' | null;
 
 /** Một bình luận. Bình luận gốc có thêm nút "Trả lời" và luồng phản hồi (tải khi mở). */
-export function CommentItem({ comment, currentUser, onUpdate, onDelete, onRepliesChange, onTogglePin, focusPin }: CommentItemProps) {
+export function CommentItem({ comment, currentUser, onUpdate, onDelete, onRepliesChange, onTogglePin, focusPin, focus }: CommentItemProps) {
   const isRoot = comment.parentId === null;
   const isMine = currentUser?.id === comment.author.id;
   const author = comment.author.fullName;
@@ -60,6 +66,28 @@ export function CommentItem({ comment, currentUser, onUpdate, onDelete, onReplie
   useEffect(() => {
     if (focusPin) pinBtnRef.current?.focus();
   }, [focusPin]);
+
+  const articleRef = useRef<HTMLElement>(null);
+  const [isHighlighted, setIsHighlighted] = useState(false);
+  const isTarget = focus?.target.id === comment.id;
+  const holdsTarget = isRoot && !isTarget && focus?.root.id === comment.id;
+
+  useEffect(() => {
+    if (focus && holdsTarget) setIsRepliesOpen(true);
+  }, [focus, holdsTarget]);
+
+  useEffect(() => {
+    if (focus && holdsTarget && replies.status === 'success') void replies.reveal(focus.target);
+  }, [focus, holdsTarget, replies.status]);
+
+  useEffect(() => {
+    if (!focus || !isTarget) return;
+    articleRef.current?.scrollIntoView({ block: 'center' });
+    articleRef.current?.focus({ preventScroll: true });
+    setIsHighlighted(true);
+    const timer = setTimeout(() => setIsHighlighted(false), HIGHLIGHT_MS);
+    return () => clearTimeout(timer);
+  }, [focus, isTarget]);
 
   const togglePin = async () => {
     if (!onTogglePin || isPinning) return;
@@ -110,7 +138,13 @@ export function CommentItem({ comment, currentUser, onUpdate, onDelete, onReplie
   const hiddenReplies = comment.replyCount - replies.comments.length;
 
   return (
-    <article className={isRoot ? styles.comment : `${styles.comment} ${styles.reply}`} aria-label={`Bình luận của ${author}`}>
+    <article
+      ref={articleRef}
+      className={isRoot ? styles.comment : `${styles.comment} ${styles.reply}`}
+      aria-label={`Bình luận của ${author}`}
+      tabIndex={isTarget ? -1 : undefined}
+      data-highlighted={isHighlighted || undefined}
+    >
       <Link to={`/users/${comment.author.id}`} className={styles.avatarLink} tabIndex={-1} aria-hidden="true">
         <Avatar name={author} src={comment.author.avatarUrl} className={isRoot ? styles.avatar : styles.avatarSm} />
       </Link>
@@ -234,6 +268,7 @@ export function CommentItem({ comment, currentUser, onUpdate, onDelete, onReplie
                 currentUser={currentUser}
                 onUpdate={replies.update}
                 onDelete={handleDeleteReply}
+                focus={focus}
               />
             ))}
             {replies.status === 'success' && replies.hasMore && hiddenReplies > 0 && (

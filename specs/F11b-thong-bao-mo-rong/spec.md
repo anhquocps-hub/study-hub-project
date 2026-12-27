@@ -44,7 +44,7 @@ Hiện chuông chỉ báo yêu cầu tham gia, lời mời và kết bạn. Ngư
 - **BR-F11b-02:** Trả lời một bình luận báo cho người viết bình luận đó (`REPLY_CREATED`). Nếu người đó cũng là chủ bài thì chỉ gửi **một** thông báo, loại `REPLY_CREATED`. Người được trả lời không còn xem được bài (đã rời cộng đồng) thì không báo.
 - **BR-F11b-03:** Lượt thích được **gộp**. Nếu chủ bài còn thông báo `POST_LIKED` chưa đọc cho cùng bài, cập nhật thông báo đó thay vì tạo mới, ghi người thích gần nhất và tổng số. Ví dụ: "Bình và 4 người khác đã thích bài của bạn". Bỏ thích thì không xóa thông báo. Tổng số là số người đang thích bài lúc báo, không tính chủ bài; thông báo được cập nhật thì lên đầu danh sách.
 - **BR-F11b-04:** Nhắc tên tạo `MENTIONED` cho mỗi người được nhắc, **chỉ khi** người đó xem được nội dung. Ví dụ: không báo nếu bài nằm trong cộng đồng riêng tư mà người đó không phải thành viên. Sửa bài thêm người được nhắc thì chỉ báo người mới.
-- **BR-F11b-05:** Khi admin xử lý hoặc bác bỏ báo cáo, mỗi người đã báo cáo nội dung đó nhận `REPORT_RESOLVED`, kèm kết quả: "đã xử lý" hoặc "không vi phạm". **Không** lộ tên admin, **không** kèm ghi chú nội bộ. Việc này đóng Q-F12-01.
+- **BR-F11b-05:** Khi admin xử lý hoặc bác bỏ báo cáo, mỗi người đã báo cáo nội dung đó nhận `REPORT_RESOLVED`, kèm kết quả: "đã xử lý" hoặc "không vi phạm". **Không** lộ tên admin, **không** kèm ghi chú nội bộ. Xử lý một báo cáo thì đóng mọi báo cáo đang mở của nội dung đó nên báo cho tất cả; bác bỏ chỉ đóng một báo cáo nên chỉ báo người gửi báo cáo đó. Việc này đóng Q-F12-01.
 - **BR-F11b-06:** Bình luận hoặc bài bị xóa: thông báo cũ vẫn còn, nhưng bấm vào thì hiện "Nội dung không còn nữa". Không trả lỗi 500.
 - **BR-F11b-07:** Mọi thông báo mới đi qua `notifyUser` ([`notification.service.ts`](../../BE/src/services/notification.service.ts)), nên realtime và số chưa đọc trên chuông tự cập nhật như các loại hiện có. Lưu thông báo **sau** khi giao dịch chính thành công. Tạo thông báo lỗi thì không được làm hỏng thao tác chính.
 
@@ -79,8 +79,8 @@ Cập nhật chú thích trường `type` trong `schema.prisma` và `UserNotific
 
 ## 8. API
 
-Không thêm endpoint. Dùng lại `GET /me/notifications` (cursor) và `POST /me/notifications/read` (đánh dấu đã đọc) hiện có. Cần thêm:
-- Bộ lọc `?unread=true` nếu chưa có.
+Thêm một endpoint: `GET /comments/{commentId}`, để khi mở từ thông báo FE biết bình luận nằm ở luồng nào và đã bị xóa chưa. Còn lại dùng lại `GET /me/notifications` (cursor) và `POST /me/notifications/read` (đánh dấu đã đọc) hiện có. Cần thêm:
+- Bộ lọc `?unread=true`.
 - Các `type` mới trong schema của [`openapi.yaml`](../api/openapi.yaml), tag `F11`.
 
 Chỗ phát sự kiện bình luận đã được đánh dấu sẵn, xem comment `BR-F04-15` trong [`comment.service.ts`](../../BE/src/services/comment.service.ts).
@@ -105,6 +105,12 @@ Chỗ phát sự kiện bình luận đã được đánh dấu sẵn, xem comme
 - **Q-F11b-01:** Người theo dõi bài (đã bình luận trước đó) có nhận thông báo khi có bình luận mới không? — *Đề xuất:* chưa làm, chỉ báo chủ bài và người được trả lời. — *Chặn:* không.
 - **Q-F11b-02:** Có làm nhắc tên trong **bình luận** không? Hiện chỉ bài viết lưu người được nhắc (`post_mentions`), bình luận thì chưa, nên cần thêm bảng. — *Hiện tại:* `MENTIONED` chỉ có ở bài viết. — *Chặn:* không.
 
+## 12. Trạng thái triển khai
+
+- **BE:** thông báo bình luận, trả lời, thích, nhắc tên trong bài, kết quả báo cáo; `?unread=true`; `GET /comments/{commentId}`. Test: `notification.api.test.ts`, `admin.api.test.ts`, `post.api.test.ts`.
+- **FE:** câu chữ, biểu tượng và link cho các loại mới; "Xem tất cả" ở chuông; trang `/notifications`; mở từ thông báo thì cuộn tới và tô sáng bình luận. Test: `NotificationBell.test.tsx`, `NotificationCenter.test.tsx`, `PostDetailPage.test.tsx`.
+- **Chưa làm:** nhắc tên trong bình luận (Q-F11b-02).
+
 ## Lịch sử
 
 | Ngày | Thay đổi | Người |
@@ -113,3 +119,5 @@ Chỗ phát sự kiện bình luận đã được đánh dấu sẵn, xem comme
 | 27/12/2026 | Đưa spec vào repo; khai báo `COMMENT_CREATED`, `commentId`, `excerpt` trong `openapi.yaml` | Huy Tuấn |
 | 27/12/2026 | Khai báo `REPLY_CREATED` trong `openapi.yaml`; BR-F11b-02: không báo người được trả lời nếu họ không còn xem được bài | Huy Tuấn |
 | 27/12/2026 | Khai báo `POST_LIKED`, `MENTIONED`, `count` trong `openapi.yaml`; BR-F11b-03: nói rõ cách tính tổng số; thêm Q-F11b-02 | Huy Tuấn |
+| 27/12/2026 | Thêm `REPORT_RESOLVED`, `?unread=true` và `GET /comments/{commentId}` (khác bản đầu ghi không thêm endpoint); BR-F11b-05: nói rõ ai được báo khi bác bỏ | Huy Tuấn |
+| 27/12/2026 | Làm phần FE; thêm mục 12 trạng thái triển khai | Huy Tuấn |

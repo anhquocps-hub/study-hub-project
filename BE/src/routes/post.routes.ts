@@ -35,6 +35,7 @@ postRouter.post('/posts/:postId/recruitment/reopen', authenticate, PostControlle
 
 postRouter.get('/posts/:postId/comments', authenticate, PostController.listComments);
 postRouter.post('/posts/:postId/comments', authenticate, validateBody(createCommentSchema), PostController.createComment);
+postRouter.get('/comments/:commentId', authenticate, PostController.getComment);
 postRouter.patch('/comments/:commentId', authenticate, validateBody(updateCommentSchema), PostController.updateComment);
 postRouter.delete('/comments/:commentId', authenticate, PostController.removeComment);
 postRouter.put('/comments/:commentId/pin', authenticate, PostController.pinComment);

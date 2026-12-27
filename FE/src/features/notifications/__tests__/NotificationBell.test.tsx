@@ -9,7 +9,7 @@ import type { Notification } from '../model/notification-schemas';
 
 const base: Notification = {
   id: 'n-1', type: 'JOIN_REQUEST_CREATED', actor: { id: 'u-khai', fullName: 'Đỗ Quang Khải', avatarUrl: null },
-  postId: 'post-1', commentId: null, excerpt: null, count: null, spaceId: null, communityId: null, groupName: 'Expense Tracker', read: false, createdAt: new Date().toISOString(),
+  postId: 'post-1', commentId: null, excerpt: null, count: null, targetType: null, outcome: null, label: null, spaceId: null, communityId: null, groupName: 'Expense Tracker', read: false, createdAt: new Date().toISOString(),
 };
 
 function Where() {

@@ -278,3 +278,19 @@ test('AC-F11b-04: nhắc tên trong bài của cộng đồng riêng tư → ch�
   assert.deepEqual(await noticesOf(binh, postId), [], 'binh không phải thành viên');
   assert.deepEqual(await noticesOf(lan, postId), [], 'không tự báo cho mình');
 });
+
+test('AC-F11b-07: ?unread=true chỉ trả thông báo chưa đọc; giá trị sai → 400', async () => {
+  const postId = await newPost(`Noti lọc ${RUN}`);
+  const first = await reply(cuong, postId, 'Bình luận một');
+  const second = await reply(cuong, postId, 'Bình luận hai');
+  await eventually(lan, (n) => n.commentId === second);
+  const [read] = await eventually(lan, (n) => n.commentId === first);
+  assert.equal((await lan.call('POST', '/me/notifications/read', { ids: [read!.id] })).status, 200);
+
+  const res = await lan.call('GET', '/me/notifications?unread=true&limit=50');
+  assert.equal(res.status, 200, res.text);
+  const items = res.json.items as Notification[];
+  assert.ok(items.every((n) => !n.read));
+  assert.ok(items.some((n) => n.commentId === second) && !items.some((n) => n.commentId === first));
+  assert.equal((await lan.call('GET', '/me/notifications?unread=co')).status, 400);
+});

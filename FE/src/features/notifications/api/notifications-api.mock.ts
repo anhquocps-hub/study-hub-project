@@ -2,27 +2,37 @@
 import { ApiError } from '../../../services/http-client';
 import { mockDb } from '../../../test/mock-db';
 import type { Notification, NotificationPage } from '../model/notification-schemas';
+import type { NotificationQuery } from './notifications-api';
 
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
 
 let items: Notification[] = [
   {
     id: 'n-1', type: 'JOIN_REQUEST_CREATED', actor: { id: 'u-khai', fullName: 'Đỗ Quang Khải', avatarUrl: null },
-    postId: 'post-expense-tracker', spaceId: null, communityId: null, commentId: null, excerpt: null, count: null, groupName: 'Expense Tracker', read: false, createdAt: minutesAgo(5),
+    postId: 'post-expense-tracker', spaceId: null, communityId: null, commentId: null, excerpt: null, count: null, targetType: null, outcome: null, label: null, groupName: 'Expense Tracker', read: false, createdAt: minutesAgo(5),
   },
   {
     id: 'n-2', type: 'JOIN_REQUEST_ACCEPTED', actor: { id: 'u-tuan', fullName: 'Trần Minh Tuấn', avatarUrl: null },
-    postId: 'post-on-thi-csdl', spaceId: 'on-thi-csdl', communityId: null, commentId: null, excerpt: null, count: null, groupName: 'Cơ sở dữ liệu · DB01', read: true, createdAt: minutesAgo(180),
+    postId: 'post-on-thi-csdl', spaceId: 'on-thi-csdl', communityId: null, commentId: null, excerpt: null, count: null, targetType: null, outcome: null, label: null, groupName: 'Cơ sở dữ liệu · DB01', read: true, createdAt: minutesAgo(180),
   },
 ];
 
 const unread = () => items.filter((n) => !n.read).length;
 
-export async function listNotifications(signal?: AbortSignal): Promise<NotificationPage> {
+export async function listNotifications(query: NotificationQuery = {}, signal?: AbortSignal): Promise<NotificationPage> {
   await mockDb.delay(200);
   signal?.throwIfAborted();
   if (!mockDb.session.getUserId()) throw new ApiError(401, 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
-  return { items: items.map((n) => ({ ...n })), nextCursor: null, unreadCount: unread() };
+  const matched = items.filter((n) => !query.unread || !n.read);
+  // Cursor của mock là id thông báo cuối trang trước
+  const start = query.cursor ? matched.findIndex((n) => n.id === query.cursor) + 1 : 0;
+  const page = matched.slice(start, start + (query.limit ?? 20));
+  const last = page.at(-1);
+  return {
+    items: page.map((n) => ({ ...n })),
+    nextCursor: last && start + page.length < matched.length ? last.id : null,
+    unreadCount: unread(),
+  };
 }
 
 export async function markRead(ids?: string[]) {

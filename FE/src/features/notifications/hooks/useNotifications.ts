@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { notificationsApi } from '../api';
 import type { Notification } from '../model/notification-schemas';
+import { markNotificationsRead, subscribeRead } from './read-sync';
 
 /**
  * Thông báo của người đang đăng nhập: tải 20 cái mới nhất, nhận thêm realtime,
@@ -13,7 +14,7 @@ export function useNotifications(enabled: boolean) {
 
   const reload = useCallback(async (signal?: AbortSignal) => {
     try {
-      const page = await notificationsApi.listNotifications(signal);
+      const page = await notificationsApi.listNotifications({ limit: 20 }, signal);
       if (signal?.aborted) return;
       setItems(page.items);
       setUnreadCount(page.unreadCount);
@@ -34,21 +35,20 @@ export function useNotifications(enabled: boolean) {
       },
       () => void reload(),
     );
+    const offRead = subscribeRead({
+      onRead: (ids) => {
+        setItems((list) => list.map((n) => (!ids || ids.includes(n.id) ? { ...n, read: true } : n)));
+        setUnreadCount((count) => (ids ? Math.max(0, count - ids.length) : 0));
+      },
+      onSynced: setUnreadCount,
+      onFailed: () => void reload(),
+    });
     return () => {
       controller.abort();
       unsubscribe();
+      offRead();
     };
   }, [enabled, reload]);
 
-  const markRead = useCallback(async (ids?: string[]) => {
-    setItems((list) => list.map((n) => (!ids || ids.includes(n.id) ? { ...n, read: true } : n)));
-    setUnreadCount((count) => (ids ? Math.max(0, count - ids.length) : 0));
-    try {
-      setUnreadCount(await notificationsApi.markRead(ids));
-    } catch {
-      void reload(); // lỗi mạng: lấy lại trạng thái thật từ BE
-    }
-  }, [reload]);
-
-  return { items, unreadCount, status, markRead, retry: () => void reload() };
+  return { items, unreadCount, status, markRead: markNotificationsRead, retry: () => void reload() };
 }
