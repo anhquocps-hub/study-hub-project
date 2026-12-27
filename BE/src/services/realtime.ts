@@ -4,7 +4,7 @@ import { verifyAccessToken } from '../utils/jwt.js';
 
 /**
  * Socket.IO của F09 (spec mục 8.2). Socket chỉ để server đẩy sự kiện xuống;
- * gửi tin luôn qua REST (BR-F09-09).
+ * gửi tin luôn qua REST (BR-F09-09). Ngoại lệ: `typing:*` (F13), không ghi database.
  * Phòng: `user:<id>` (mọi kết nối của một người), `channel:<id>` (đã channel:join).
  */
 let io: Server | null = null;
@@ -15,6 +15,48 @@ type ReadCheck = (channelId: string, userId: string) => Promise<boolean>;
 let canReadChannel: ReadCheck = async () => false;
 export function setReadCheck(check: ReadCheck) {
   canReadChannel = check;
+}
+
+/** Trả về tên người gõ nếu được phát "đang gõ" trong kênh, null nếu không; gán từ message.service. */
+type TypingCheck = (channelId: string, userId: string) => Promise<string | null>;
+let typingName: TypingCheck = async () => null;
+export function setTypingCheck(check: TypingCheck) {
+  typingName = check;
+}
+
+// FE gửi typing:start tối đa 1 lần / 3 giây (BR-F13-01); 20 sự kiện / 10 giây là đủ rộng cho người dùng thật.
+const TYPING_WINDOW_MS = 10_000;
+const TYPING_MAX = 20;
+const typingAt = new Map<string, number[]>();
+
+function typingAllowed(userId: string) {
+  const now = Date.now();
+  const recent = (typingAt.get(userId) ?? []).filter((t) => now - t < TYPING_WINDOW_MS);
+  const allowed = recent.length < TYPING_MAX;
+  if (allowed) recent.push(now);
+  typingAt.set(userId, recent);
+  return allowed;
+}
+
+/** BR-F13-02: chuyển "đang gõ" cho người khác trong phòng kênh, không lưu lại. */
+async function relayTyping(userId: string, payload: unknown, typing: boolean, ack: unknown) {
+  // Client gửi gì cũng được qua socket: chỉ gọi ack khi nó đúng là hàm, để không làm sập server.
+  const reply: Ack = (result) => {
+    if (typeof ack === 'function') ack(result);
+  };
+  const raw = typeof payload === 'object' && payload !== null && 'channelId' in payload ? payload.channelId : null;
+  const channelId = typeof raw === 'string' ? raw : '';
+  if (!typingAllowed(userId)) {
+    reply({ ok: false, error: { message: 'Bạn thao tác quá nhanh, thử lại sau giây lát.', code: 'RATE_LIMITED' } });
+    return;
+  }
+  const fullName = channelId ? await typingName(channelId, userId).catch(() => null) : null;
+  if (fullName === null) {
+    reply({ ok: false, error: { message: 'Không tìm thấy kênh.', code: 'NOT_FOUND' } });
+    return;
+  }
+  io?.to(channelRoom(channelId)).except(userRoom(userId)).emit('TYPING', { channelId, userId, fullName, typing });
+  reply({ ok: true });
 }
 
 function tokenFrom(socket: Socket): string | null {
@@ -69,6 +111,7 @@ function disconnected(userId: string) {
       offlineTimers.delete(userId);
       if ((connections.get(userId) ?? 0) > 0) return;
       connections.delete(userId);
+      typingAt.delete(userId);
       onPresence(userId, false);
     }, PRESENCE_GRACE_MS),
   );
@@ -117,6 +160,16 @@ export function initRealtime(server: HttpServer) {
       if (typeof payload?.channelId === 'string') await socket.leave(channelRoom(payload.channelId));
       ack?.({ ok: true });
     });
+
+    // Xử lý lần lượt: start và stop sát nhau không được tới người nhận sai thứ tự (kẹt "đang gõ").
+    let typingQueue = Promise.resolve();
+    const onTyping = (typing: boolean) => (payload: unknown, ack: unknown) => {
+      typingQueue = typingQueue
+        .then(() => relayTyping(userId, payload, typing, ack))
+        .catch((error: unknown) => console.error('[typing] không chuyển được sự kiện', error));
+    };
+    socket.on('typing:start', onTyping(true));
+    socket.on('typing:stop', onTyping(false));
   });
   return io;
 }
