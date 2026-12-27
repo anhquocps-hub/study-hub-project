@@ -45,6 +45,8 @@ tags:
       `PRESENCE_CHANGED { userId, online }` (trạng thái giữ trong bộ nhớ, trễ 15 giây trước khi báo offline);
       phòng `user:<id>` nhận `GROUP_MESSAGE { kind, groupId, groupName, channelId, channelName, messageId, authorName, excerpt, mentioned }`
       khi có tin mới trong nhóm mà cài đặt thông báo cho phép báo.
+  - name: F13
+    description: Đang gõ và đã xem. Phòng `channel:<id>` nhận `TYPING { channelId, userId, fullName, typing }` và `CHANNEL_READ { channelId, user, messageId }` — specs/F13-typing-read-receipt/spec.md
   - name: SOCIAL
     description: Kết bạn và nhắn tin riêng 1-1 (chỉ giữa bạn bè). Tin nhắn đọc / gửi qua Chat API F09 bằng `channelId` của cuộc trò chuyện. Socket `user:<id>` nhận `FRIENDSHIP_CHANGED { userId }` và `DIRECT_UPDATED { conversationId }`.
   - name: F12
@@ -1423,6 +1425,63 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/Message'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /channels/{channelId}/read:
+    parameters:
+      - $ref: '#/components/parameters/ChannelId'
+    post:
+      tags: [F13]
+      operationId: markChannelRead
+      summary: Đánh dấu đã đọc tới một tin (mốc chỉ tăng)
+      description: |
+        Kênh Space hoặc tin nhắn riêng. Tin cũ hơn mốc hiện tại thì không đổi gì, vẫn trả 204.
+        Mốc đổi thì phát `CHANNEL_READ` cho phòng kênh.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [messageId]
+              properties:
+                messageId:
+                  type: string
+                  format: uuid
+      responses:
+        '204':
+          description: Đã ghi nhận
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /channels/{channelId}/reads:
+    parameters:
+      - $ref: '#/components/parameters/ChannelId'
+    get:
+      tags: [F13]
+      operationId: listChannelReads
+      summary: Mốc đọc của từng người trong kênh
+      description: Chỉ gồm thành viên ACTIVE đã có mốc đọc. Kênh cộng đồng luôn trả danh sách rỗng.
+      responses:
+        '200':
+          description: Danh sách mốc đọc
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ChannelRead'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -3648,6 +3707,26 @@ components:
           examples: [/files/profile/3f0c1a52-5b8e-4f43-9d0a-1b2c3d4e5f60.webp]
         coverUrl:
           type: [string, 'null']
+
+    ChannelRead:
+      type: object
+      required: [user, messageId]
+      properties:
+        user:
+          type: object
+          required: [id, fullName, avatarUrl]
+          properties:
+            id:
+              type: string
+              format: uuid
+            fullName:
+              type: string
+            avatarUrl:
+              type: [string, 'null']
+        messageId:
+          description: Tin mới nhất người này đã đọc
+          type: string
+          format: uuid
 
     UserSummary:
       type: object
