@@ -169,7 +169,7 @@ Sinh viên tham gia cộng đồng theo trường, theo môn học hoặc theo s
 - ~~**Q-F03-02:**~~ Đã xong: Admin duyệt / từ chối ở trang quản trị cộng đồng (F12, BR-F12-11).
 - ~~**Q-F03-03:**~~ Đã xong 24/12: nhóm `/communities/*` có trong `openapi.yaml`.
 - **Q-F03-04:** Test API bao phủ AC-F03-01 → 05, 13 → 17, 19 → 21. — *Đề xuất:* viết thêm test cho AC-F03-06, 07, 08, 09. — *Chặn:* không.
-- **Q-F03-05:** Chưa có chuyển quyền chủ cộng đồng. Chặn thành viên đã xong 24/12 (BR-F03-16). — *Chặn:* không.
+- ~~**Q-F03-05:**~~ Chặn thành viên đã xong 24/12 (BR-F03-16); chuyển quyền chủ cộng đồng làm ở [F15](../F15-chuyen-quyen-chu/spec.md).
 
 ## Lịch sử
 
@@ -180,3 +180,4 @@ Sinh viên tham gia cộng đồng theo trường, theo môn học hoặc theo s
 | 24/12 | Quản lý thành viên và cài đặt cộng đồng (BR-F03-13 → 15, AC-F03-13 → 18), cập nhật phạm vi theo code, đóng Q-F03-01 → 03 | Trưởng nhóm |
 | 24/12 | Xác minh trường (F14): `SCHOOL_ONLY` cần đã xác minh, `UNIVERSITY` chỉ Admin tạo, cộng đồng gắn trường chờ duyệt (sửa BR-F03-01, 02, 06, AC-F03-07) | Trưởng nhóm |
 | 24/12 | Chặn / bỏ chặn thành viên (BR-F03-16, AC-F03-19 → 22) | Trưởng nhóm |
+| 27/12 | Chuyển quyền chủ cộng đồng: xem F15, đóng Q-F03-05 | Phụ trách F15 |

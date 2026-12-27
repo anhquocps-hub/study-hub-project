@@ -163,6 +163,7 @@ Thư viện: **Socket.IO** (chốt Q-F09-01).
 | `MESSAGE_UPDATED` | `{ message }` | Tin được sửa | MESSAGE_EDITED |
 | `MESSAGE_DELETED` | `{ channelId, messageId }` | Tin bị xóa | MESSAGE_DELETED |
 | `CHANNEL_ACCESS_REVOKED` | `{ channelId, reason: "KICKED" \| "BANNED" \| "LEFT" \| "CHANNEL_DELETED" }` | User mất quyền đọc kênh (BR-F09-05) | — |
+| `GROUP_ROLE_CHANGED` | `{ groupType: "COMMUNITY" \| "SPACE", groupId }` | Quyền chủ của nhóm đổi người (F15). Gửi thêm tới phòng riêng của mọi thành viên | — |
 
 PRD tách `MESSAGE_SENT` (phía người gửi) và `MESSAGE_RECEIVED` (phía người nhận). Ở đây người gửi đã có tin trong response REST, nên một sự kiện `MESSAGE_CREATED` cho mọi người là đủ; FE bỏ qua sự kiện trùng `clientId` với tin của chính mình. `USER_ONLINE`, `USER_OFFLINE`, `TYPING_START`, `TYPING_STOP` thuộc F13.
 

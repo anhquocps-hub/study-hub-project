@@ -19,7 +19,7 @@ Sau khi nhóm hình thành (F07), chủ nhóm quản lý kênh và thành viên 
 
 **Trong phạm vi (mở rộng 24/12):** tự tạo Space không cần bài tuyển; mời bạn bè; link mời; trang `/spaces`.
 
-**Ngoài phạm vi:** chuyển quyền Owner; gỡ chặn; mở lại nhóm đã đóng; kênh riêng tư; sắp xếp kênh bằng kéo thả (API có `position` nhưng FE chưa dùng).
+**Ngoài phạm vi:** chuyển quyền Owner (làm ở [F15](../F15-chuyen-quyen-chu/spec.md)); gỡ chặn; mở lại nhóm đã đóng; kênh riêng tư; sắp xếp kênh bằng kéo thả (API có `position` nhưng FE chưa dùng).
 
 ## 4. Luật nghiệp vụ
 

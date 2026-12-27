@@ -2159,6 +2159,42 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /spaces/{spaceId}/transfer-ownership:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+    post:
+      tags: [F08]
+      operationId: transferSpaceOwnership
+      summary: Owner chuyển quyền chủ Space tự tạo cho một thành viên (F15)
+      description: |
+        Người nhận thành OWNER, chủ cũ thành MODERATOR, `owner_id` đổi theo. Người nhận được báo `OWNERSHIP_TRANSFERRED`;
+        cả nhóm nhận socket `GROUP_ROLE_CHANGED { groupType: "SPACE", groupId }`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferOwnershipRequest'
+      responses:
+        '200':
+          description: Vai trò mới của những người vừa đổi, chủ mới đứng đầu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleChanges'
+        '400':
+          description: 'Space đã đóng, hoặc theo `code`: `NOT_MEMBER`, `USER_BANNED`, `ALREADY_OWNER`, `RECRUITMENT_SPACE` (Space sinh từ bài tuyển)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /spaces/{spaceId}/membership:
     parameters:
       - $ref: '#/components/parameters/SpaceId'
@@ -3183,6 +3219,46 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /communities/{id}/transfer-ownership:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [F03]
+      operationId: transferCommunityOwnership
+      summary: Chủ hoặc Admin chuyển quyền chủ cộng đồng cho một thành viên (F15)
+      description: |
+        Người nhận thành OWNER, chủ cũ thành MODERATOR; người tạo (`createdBy`) giữ nguyên. Người nhận được báo
+        `OWNERSHIP_TRANSFERRED`; cả nhóm nhận socket `GROUP_ROLE_CHANGED { groupType: "COMMUNITY", groupId }`.
+        Hai yêu cầu cùng lúc thì chỉ một thành công, yêu cầu kia nhận 403. Admin làm hộ thì server ghi log.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferOwnershipRequest'
+      responses:
+        '200':
+          description: Vai trò mới của những người vừa đổi, chủ mới đứng đầu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleChanges'
+        '400':
+          description: 'Người nhận không hợp lệ, theo `code`: `NOT_MEMBER`, `USER_BANNED`, `ALREADY_OWNER`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /communities/{id}/channels:
     parameters:
       - name: id
@@ -3603,6 +3679,26 @@ components:
           maxItems: 12
           default: []
           items: { type: string }
+    TransferOwnershipRequest:
+      type: object
+      required: [userId]
+      properties:
+        userId: { type: string, format: uuid, description: Thành viên ACTIVE nhận quyền chủ }
+
+    RoleChanges:
+      type: object
+      required: [members]
+      properties:
+        members:
+          type: array
+          items:
+            type: object
+            required: [id, role]
+            properties:
+              id: { type: string, format: uuid }
+              role:
+                $ref: '#/components/schemas/GroupRole'
+
     Error:
       type: object
       required: [message, fieldErrors]
@@ -4293,7 +4389,7 @@ components:
         id: { type: string, format: uuid }
         type:
           type: string
-          enum: [JOIN_REQUEST_CREATED, JOIN_REQUEST_ACCEPTED, JOIN_REQUEST_REJECTED, INVITATION_CREATED, INVITATION_ACCEPTED, FRIEND_REQUEST_CREATED, FRIEND_REQUEST_ACCEPTED, SPACE_INVITE_CREATED, SPACE_INVITE_ACCEPTED, COMMUNITY_JOIN_REQUESTED, COMMUNITY_JOIN_APPROVED]
+          enum: [JOIN_REQUEST_CREATED, JOIN_REQUEST_ACCEPTED, JOIN_REQUEST_REJECTED, INVITATION_CREATED, INVITATION_ACCEPTED, FRIEND_REQUEST_CREATED, FRIEND_REQUEST_ACCEPTED, SPACE_INVITE_CREATED, SPACE_INVITE_ACCEPTED, COMMUNITY_JOIN_REQUESTED, COMMUNITY_JOIN_APPROVED, OWNERSHIP_TRANSFERRED]
         actor:
           description: Người gây ra sự kiện; null nếu tài khoản đã bị xóa
           type: [object, 'null']
@@ -4305,10 +4401,10 @@ components:
         postId: { type: [string, 'null'], format: uuid }
         spaceId:
           type: [string, 'null']
-          description: Có khi sự kiện tạo / thêm vào Space (được nhận, lời mời được chấp nhận)
+          description: Có khi sự kiện tạo / thêm vào Space (được nhận, lời mời được chấp nhận), hoặc OWNERSHIP_TRANSFERRED của Space
         communityId:
           type: [string, 'null']
-          description: Có với COMMUNITY_JOIN_REQUESTED (mở tab Thành viên) và COMMUNITY_JOIN_APPROVED
+          description: Có với COMMUNITY_JOIN_REQUESTED (mở tab Thành viên), COMMUNITY_JOIN_APPROVED và OWNERSHIP_TRANSFERRED của cộng đồng
         groupName:
           type: string
           description: Tên nhóm lúc tạo thông báo (tên project, hoặc môn · lớp)
@@ -4455,6 +4551,10 @@ components:
           type: string
           enum: [ACTIVE, CLOSED]
           description: Chỉ có với Space
+        origin:
+          type: string
+          enum: [RECRUITMENT, STANDALONE]
+          description: Chỉ có với Space. RECRUITMENT = sinh từ bài tuyển, chưa chuyển quyền chủ được (F15)
         channelGroups:
           type: array
           items:
@@ -5547,7 +5647,7 @@ components:
 
     AdminCommunity:
       type: object
-      required: [id, name, description, type, visibility, status, university, subjectCode, memberCount, postCount, createdBy, createdAt]
+      required: [id, name, description, type, visibility, status, university, subjectCode, memberCount, postCount, createdBy, owner, createdAt]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -5571,6 +5671,11 @@ components:
         postCount: { type: integer }
         createdBy:
           $ref: '#/components/schemas/UserSummary'
+        owner:
+          description: Chủ hiện tại, khác `createdBy` sau khi chuyển quyền (F15); null nếu không còn chủ
+          oneOf:
+            - $ref: '#/components/schemas/UserSummary'
+            - type: 'null'
         createdAt: { type: string, format: date-time }
 
     AdminCommunityPage:

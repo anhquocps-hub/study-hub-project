@@ -36,6 +36,7 @@ Chủ nhóm biết ngay khi có người xin vào; người xin biết ngay khi 
   | `SPACE_INVITE_ACCEPTED` | Người được mời vào Space | Người mời | Space |
   | `COMMUNITY_JOIN_REQUESTED` | Có người xin vào cộng đồng riêng tư (F03, BR-F03-13) | Chủ và điều hành viên | Tab Thành viên của cộng đồng |
   | `COMMUNITY_JOIN_APPROVED` | Yêu cầu vào cộng đồng được duyệt | Người xin | Trang cộng đồng |
+  | `OWNERSHIP_TRANSFERRED` | Được trao quyền chủ cộng đồng hoặc Space (F15) | Chủ mới | Tab Thành viên của cộng đồng, hoặc Space |
 
 - **BR-F11-02:** Không tự thông báo cho chính mình. Mỗi người chỉ đọc và đánh dấu được thông báo của mình; id của người khác gửi lên bị bỏ qua.
 - **BR-F11-03:** Thông báo lưu bản chụp tên nhóm, id bài, id Space và id cộng đồng (`communityId`) lúc tạo, nên vẫn đọc được khi bài đổi tên hay bị xóa.
@@ -72,3 +73,4 @@ Xem tag F11 trong `specs/api/openapi.yaml`:
 
 - 22/12: bản đầu, triển khai cùng tuần 7.
 - 24/12: bổ sung các loại thông báo đã có (kết bạn, lời mời Space) và hai loại cộng đồng mới; thông báo có thêm trường `communityId`. Test: `community-members.api.test.ts`, kịch bản E2E G.
+- 27/12: thêm `OWNERSHIP_TRANSFERRED` (F15).
