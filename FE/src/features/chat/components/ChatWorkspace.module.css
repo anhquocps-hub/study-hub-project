@@ -1386,6 +1386,14 @@ a.sharedPost:focus-visible {
   color: var(--text-muted);
 }
 
+.seen {
+  align-self: flex-end;
+  margin: -12px 0 0;
+  font-size: var(--font-size-xs);
+  line-height: 16px;
+  color: var(--text-muted);
+}
+
 .typingText {
   overflow: hidden;
   text-overflow: ellipsis;

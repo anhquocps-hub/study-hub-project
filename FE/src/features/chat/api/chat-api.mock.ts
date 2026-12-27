@@ -13,6 +13,7 @@ import {
   DEFAULT_NOTIFY_LEVEL,
   type ChannelMember,
   type ChannelMembers,
+  type ChannelRead,
   type GroupKind,
   type MuteFor,
   type NotificationSetting,
@@ -358,6 +359,12 @@ export function subscribe(
 
 /** Mock chỉ có một người dùng: không ai nhận. */
 export function sendTyping(_channelId: string, _typing: boolean, _onRejected?: () => void): void {}
+
+export async function getReads(_channelId: string, _signal?: AbortSignal): Promise<ChannelRead[]> {
+  return [];
+}
+
+export async function markRead(_channelId: string, _messageId: string): Promise<void> {}
 
 // ---- Thành viên trực tuyến, cài đặt thông báo (mock) ----
 

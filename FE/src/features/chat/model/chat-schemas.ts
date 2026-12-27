@@ -200,13 +200,23 @@ export type GroupMessageEvent = z.infer<typeof groupMessageEventSchema>;
 export const isMuted = (setting: Pick<NotificationSetting, 'mutedUntil'> | undefined, now = Date.now()) =>
   Boolean(setting?.mutedUntil && new Date(setting.mutedUntil).getTime() > now);
 
+const readerSchema = z.object({ id: z.string(), fullName: z.string(), avatarUrl: z.string().nullable() });
+export type Reader = z.infer<typeof readerSchema>;
+
+/** F13: một người đã đọc tới tin nào. */
+const channelReadSchema = z.object({ user: readerSchema, messageId: z.string() });
+export const channelReadsSchema = z.object({ items: z.array(channelReadSchema) });
+export type ChannelRead = z.infer<typeof channelReadSchema>;
+
 /** Sự kiện server đẩy xuống (spec F09 mục 8.2). */
 export type ChatEvent =
   | { type: 'MESSAGE_CREATED' | 'MESSAGE_UPDATED'; message: Message }
   | { type: 'MESSAGE_DELETED'; channelId: string; messageId: string }
   | { type: 'CHANNEL_ACCESS_REVOKED'; channelId: string; reason: 'KICKED' | 'BANNED' | 'LEFT' | 'CHANNEL_DELETED' }
   /** F13: có người gõ / ngừng gõ. Server không gửi cho chính người gõ. */
-  | { type: 'TYPING'; channelId: string; userId: string; fullName: string; typing: boolean };
+  | { type: 'TYPING'; channelId: string; userId: string; fullName: string; typing: boolean }
+  /** F13: mốc đọc của một người đổi; messageId = null là người đó không còn trong nhóm. */
+  | { type: 'CHANNEL_READ'; channelId: string; user: Reader; messageId: string | null };
 
 /** Trạng thái kết nối realtime: `reconnected` = vừa kết nối lại, cần lấy tin bị lỡ (BR-F09-12). */
 export type ConnectionStatus = 'connected' | 'reconnecting' | 'reconnected';

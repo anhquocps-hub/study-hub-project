@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { after, test } from 'node:test';
 import { io as connect, type Socket } from 'socket.io-client';
 import { prisma } from '../../db/client.js';
 import { an, API, binh, cuong, lan, newCommunity, RUN } from './helpers.js';
 
-// F13: đang gõ (specs/F13-typing-read-receipt).
+// F13: đang gõ và đã xem (specs/F13-typing-read-receipt).
 
 type User = typeof lan;
 type Event = { type: string; payload: Record<string, unknown> };
@@ -48,6 +49,28 @@ async function waitFor(check: () => boolean, ms = 2000) {
   return true;
 }
 const settle = () => new Promise((r) => setTimeout(r, 200));
+
+async function send(user: User, channelId: string, content = 'Xin chào') {
+  const res = await user.call('POST', `/channels/${channelId}/messages`, { clientId: randomUUID(), content });
+  assert.equal(res.status, 201, res.text);
+  return res.json.id as string;
+}
+
+async function openDirect(a: User, b: User) {
+  // Hai người cùng mời nhau thì thành bạn bè luôn
+  assert.ok((await a.call('POST', `/users/${b.id}/friend-request`)).status < 300);
+  assert.ok((await b.call('POST', `/users/${a.id}/friend-request`)).status < 300);
+  const res = await a.call('POST', `/users/${b.id}/conversation`);
+  assert.equal(res.status, 200, res.text);
+  return res.json as { id: string; channelId: string };
+}
+
+const read = (user: User, channelId: string, messageId: string) => user.call('POST', `/channels/${channelId}/read`, { messageId });
+async function readsOf(user: User, channelId: string) {
+  const res = await user.call('GET', `/channels/${channelId}/reads`);
+  assert.equal(res.status, 200, res.text);
+  return new Map((res.json.items as { user: { id: string }; messageId: string }[]).map((r) => [r.user.id, r.messageId]));
+}
 
 test('AC-F13-01: người khác trong kênh thấy đang gõ kèm tên, mọi tab của người gõ thì không', async () => {
   const { channelId } = await newSpace(lan, [an]);
@@ -117,4 +140,44 @@ test('BR-F13-02: xem được kênh nhưng không gửi tin được thì không
   assert.deepEqual(await owner.socket.emitWithAck('typing:start', { channelId: channel.id }), { ok: true });
   assert.ok(await waitFor(() => viewer.of('TYPING').length === 1), 'cộng đồng có đang gõ');
   assert.equal(owner.of('TYPING').length, 0);
+});
+
+test('AC-F13-04: tin nhắn riêng — B đọc thì A nhận CHANNEL_READ ngay; mốc chỉ tăng', async () => {
+  const { id, channelId } = await openDirect(lan, an);
+  const first = await send(lan, channelId, 'một');
+  const second = await send(lan, channelId, 'hai');
+  const a = await openIn(lan, channelId);
+  assert.equal((await readsOf(lan, channelId)).get(an.id), undefined);
+
+  assert.equal((await read(an, channelId, first)).status, 204);
+  assert.ok(await waitFor(() => a.of('CHANNEL_READ').length === 1, 1000));
+  const event = a.of('CHANNEL_READ')[0] as { user: { id: string; fullName: string }; messageId: string };
+  assert.equal(event.user.id, an.id);
+  assert.ok(event.user.fullName);
+  assert.equal(event.messageId, first);
+  // Đọc tin đầu không làm tin thứ hai thành đã đọc
+  assert.equal((await an.call('GET', `/me/conversations/${id}`)).json.unread, true);
+
+  assert.equal((await read(an, channelId, second)).status, 204);
+  assert.equal((await an.call('GET', `/me/conversations/${id}`)).json.unread, false);
+  assert.equal((await read(an, channelId, first)).status, 204);
+  assert.equal((await readsOf(lan, channelId)).get(an.id), second);
+  await settle();
+  assert.equal(a.of('CHANNEL_READ').length, 2, 'mốc không đổi thì không phát lại');
+
+  // Endpoint cũ vẫn dùng được và cũng báo đã xem
+  const third = await send(lan, channelId, 'ba');
+  assert.equal((await an.call('POST', `/me/conversations/${id}/read`)).status, 204);
+  assert.ok(await waitFor(() => (a.of('CHANNEL_READ').at(-1) as { messageId?: string }).messageId === third));
+});
+
+test('BR-F13-05: người ngoài nhận 404; tin của kênh khác hoặc mã sai nhận 400', async () => {
+  const { channelId } = await openDirect(lan, binh);
+  const messageId = await send(lan, channelId);
+  const other = await newSpace(lan);
+  const foreign = await send(lan, other.channelId);
+  assert.equal((await read(cuong, channelId, messageId)).status, 404);
+  assert.equal((await cuong.call('GET', `/channels/${channelId}/reads`)).status, 404);
+  assert.equal((await read(binh, channelId, foreign)).status, 400);
+  assert.equal((await read(binh, channelId, 'sai')).status, 400);
 });

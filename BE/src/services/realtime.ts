@@ -202,6 +202,18 @@ export function emitToChannel(channelId: string, type: string, payload: object) 
   io?.to(channelRoom(channelId)).emit(type, payload);
 }
 
+/** Người đọc hiện trong danh sách đã xem (F13). */
+export interface Reader {
+  id: string;
+  fullName: string;
+  avatarUrl: string | null;
+}
+
+/** Mốc đọc của một người trong kênh vừa đổi (F13). */
+export function emitChannelRead(channelId: string, user: Reader, messageId: string) {
+  emitToChannel(channelId, 'CHANNEL_READ', { channelId, user, messageId });
+}
+
 /** Một sự kiện tới nhiều kênh: mỗi socket chỉ nhận một lần dù đang ở nhiều kênh trong danh sách. */
 export function emitToChannels(channelIds: string[], type: string, payload: object) {
   if (!io || channelIds.length === 0) return;

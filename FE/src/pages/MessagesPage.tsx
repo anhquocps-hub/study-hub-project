@@ -1,5 +1,5 @@
 import { MessageCircle, MessageCirclePlus } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { DirectChat } from '../features/chat';
 import {
@@ -148,6 +148,8 @@ function ActiveConversation({ conversationId }: { conversationId: string }) {
       partner={conversation.user}
       canMessage={conversation.canMessage}
       backTo="/messages"
+      // DirectChat tự đánh dấu đã đọc (F13); xong thì số tin chưa đọc ở thanh trái tải lại
+      onRead={notifyFriendsChanged}
     />
   );
 }
@@ -158,14 +160,6 @@ export function MessagesPage() {
   const { state, retry } = useConversations();
   const conversations = useLast(state);
   const [composing, setComposing] = useState(false);
-
-  // Đang mở cuộc nào thì đánh dấu đã đọc cuộc đó (kể cả khi có tin mới tới lúc đang xem)
-  const activeUnread = conversations?.some((item) => item.id === conversationId && item.unread) ?? false;
-  useEffect(() => {
-    if (!conversationId || !activeUnread) return;
-    // Đọc xong thì báo để số tin chưa đọc ở thanh trái tải lại
-    friendsApi.markConversationRead(conversationId).then(notifyFriendsChanged, () => undefined);
-  }, [conversationId, activeUnread, conversations]);
 
   const items = conversations?.map((item) => (item.id === conversationId ? { ...item, unread: false } : item)) ?? [];
 

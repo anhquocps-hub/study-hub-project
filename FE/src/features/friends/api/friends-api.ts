@@ -56,7 +56,3 @@ export async function getConversation(conversationId: string, signal?: AbortSign
 export async function openConversation(userId: string): Promise<Conversation> {
   return conversationSchema.parse(await request(`/users/${id(userId)}/conversation`, { method: 'POST' }));
 }
-
-export async function markConversationRead(conversationId: string): Promise<void> {
-  await request(`/me/conversations/${id(conversationId)}/read`, { method: 'POST' });
-}

@@ -4,8 +4,10 @@ import { z } from 'zod';
 import { API_BASE_URL, refreshAuthSession, request } from '../../../services/http-client';
 import {
   channelMembersSchema,
+  channelReadsSchema,
   notificationSettingSchema,
   type ChannelMembers,
+  type ChannelRead,
   type GroupKind,
   type MuteFor,
   type NotificationSetting,
@@ -79,6 +81,16 @@ export async function setMessagePinned(messageId: string, pinned: boolean): Prom
   return messageSchema.parse(data);
 }
 
+/** F13: mốc đọc của từng người trong kênh. */
+export async function getReads(channelId: string, signal?: AbortSignal): Promise<ChannelRead[]> {
+  return channelReadsSchema.parse(await request(`/channels/${encodeURIComponent(channelId)}/reads`, { signal })).items;
+}
+
+/** F13: mình đã đọc tới tin này. */
+export async function markRead(channelId: string, messageId: string): Promise<void> {
+  await request(`/channels/${encodeURIComponent(channelId)}/read`, { method: 'POST', body: JSON.stringify({ messageId }) });
+}
+
 export async function getChannelMembers(channelId: string, signal?: AbortSignal): Promise<ChannelMembers> {
   return channelMembersSchema.parse(await request(`/channels/${encodeURIComponent(channelId)}/members`, { signal }));
 }
@@ -115,7 +127,7 @@ let windowHooked = false;
 /** Sự kiện gửi riêng cho người dùng (F11...), gắn lại khi tạo socket mới. */
 const userListeners = new Map<string, Set<(payload: unknown) => void>>();
 
-const EVENT_TYPES = ['MESSAGE_CREATED', 'MESSAGE_UPDATED', 'MESSAGE_DELETED', 'CHANNEL_ACCESS_REVOKED', 'TYPING'] as const;
+const EVENT_TYPES = ['MESSAGE_CREATED', 'MESSAGE_UPDATED', 'MESSAGE_DELETED', 'CHANNEL_ACCESS_REVOKED', 'TYPING', 'CHANNEL_READ'] as const;
 
 function channelOf(type: (typeof EVENT_TYPES)[number], payload: Record<string, unknown>): string | null {
   if (type === 'MESSAGE_CREATED' || type === 'MESSAGE_UPDATED') {

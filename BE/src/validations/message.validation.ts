@@ -47,6 +47,9 @@ export const sendMessageSchema = z
 
 export const updateMessageSchema = z.object({ content });
 
+/** POST /channels/:channelId/read (F13) */
+export const markReadSchema = z.object({ messageId: z.uuid('messageId không hợp lệ.') });
+
 export const listMessagesQuery = z
   .object({
     before: z.uuid('before không hợp lệ.').optional(),

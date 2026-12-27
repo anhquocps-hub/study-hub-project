@@ -1,12 +1,14 @@
 import { ChevronLeft } from 'lucide-react';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type UIEvent } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type UIEvent } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../../auth';
 import { Avatar, ErrorState, Skeleton } from '../../../shared/ui';
 import { useChannelMessages, type ChatMessage } from '../hooks/useChat';
+import { useReadReceipts } from '../hooks/useReadReceipts';
 import { useTyping } from '../hooks/useTyping';
 import { ChatComposer } from './ChatComposer';
 import { continuesGroup, MessageItem } from './MessageItem';
+import { SeenLabel } from './ReadReceipts';
 import { TypingIndicator } from './TypingIndicator';
 import styles from './ChatWorkspace.module.css';
 
@@ -21,17 +23,22 @@ interface DirectChatProps {
   canMessage: boolean;
   /** Màn hẹp: nút quay lại danh sách cuộc trò chuyện. */
   backTo?: string;
+  /** Mốc đọc của mình vừa được lưu: để trang cập nhật số tin chưa đọc. */
+  onRead?: () => void;
 }
 
 /**
  * Khung chat 1-1. Dùng chung tải tin / realtime / gửi lạc quan với chat nhóm (useChannelMessages),
  * chỉ khác phần đầu (người nhận thay cho tên kênh) và không có thanh kênh bên trái.
  */
-export function DirectChat({ channelId, partner, canMessage, backTo }: DirectChatProps) {
+export function DirectChat({ channelId, partner, canMessage, backTo, onRead }: DirectChatProps) {
   const { user } = useAuth();
   const viewer = useMemo(() => (user ? { id: user.id, fullName: user.fullName, avatarUrl: null, role: null } : null), [user]);
   const chat = useChannelMessages(channelId, viewer);
   const typing = useTyping(channelId);
+  const receipts = useReadReceipts({ channelId, items: chat.items, enabled: chat.load.status === 'ready', onRead });
+  const lastMineId = chat.items.filter((m) => m.status === 'sent' && m.author.id === viewer?.id).at(-1)?.id ?? null;
+  const isSeen = lastMineId !== null && receipts.readersOf(lastMineId).some((reader) => reader.id === partner.id);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [newCount, setNewCount] = useState(0);
   const streamRef = useRef<HTMLDivElement>(null);
@@ -63,6 +70,12 @@ export function DirectChat({ channelId, partner, canMessage, backTo }: DirectCha
     if (!isNewTail || atBottom.current || last?.author.id === viewer?.id) scrollToBottom();
     else setNewCount((count) => count + 1);
   }, [chat.items, viewer?.id, scrollToBottom]);
+
+  // Dòng "Đã xem" hiện ra làm luồng cao thêm: đang ở đáy thì giữ ở đáy
+  useLayoutEffect(() => {
+    const stream = streamRef.current;
+    if (stream && isSeen && atBottom.current) stream.scrollTop = stream.scrollHeight;
+  }, [isSeen, lastMineId]);
 
   useEffect(() => {
     lastId.current = null;
@@ -144,20 +157,22 @@ export function DirectChat({ channelId, partner, canMessage, backTo }: DirectCha
               {chat.items.map((message, index) => {
                 const isMine = message.author.id === viewer?.id;
                 return (
-                  <MessageItem
-                    continued={continuesGroup(chat.items[index - 1], message)}
-                    key={message.clientId && message.status !== 'sent' ? message.clientId : message.id}
-                    message={message}
-                    kind="SPACE"
-                    canReply={canMessage}
-                    canEdit={canMessage && isMine}
-                    canDelete={isMine}
-                    onReply={setReplyTo}
-                    onEdit={chat.edit}
-                    onDelete={chat.remove}
-                    onRetry={chat.retrySend}
-                    onDiscard={chat.discard}
-                  />
+                  <Fragment key={message.clientId && message.status !== 'sent' ? message.clientId : message.id}>
+                    <MessageItem
+                      continued={continuesGroup(chat.items[index - 1], message)}
+                      message={message}
+                      kind="SPACE"
+                      canReply={canMessage}
+                      canEdit={canMessage && isMine}
+                      canDelete={isMine}
+                      onReply={setReplyTo}
+                      onEdit={chat.edit}
+                      onDelete={chat.remove}
+                      onRetry={chat.retrySend}
+                      onDiscard={chat.discard}
+                    />
+                    {isSeen && message.id === lastMineId && <SeenLabel />}
+                  </Fragment>
                 );
               })}
             </>

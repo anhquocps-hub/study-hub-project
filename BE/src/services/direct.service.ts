@@ -3,7 +3,7 @@ import { prisma } from '../db/client.js';
 import { ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { areFriends, pairKey, summarySelect } from './friend.service.js';
 import { userSummary } from './post.service.js';
-import { emitToUser } from './realtime.js';
+import { emitChannelRead, emitToUser } from './realtime.js';
 
 /**
  * Nhắn tin riêng 1-1. Mỗi cuộc trò chuyện có một Channel riêng, nên đọc / gửi / sửa / xóa tin
@@ -96,12 +96,61 @@ export class DirectService {
     }
   }
 
+  /** Đánh dấu đã đọc tới tin mới nhất hiện có. */
   static async markRead(id: string, viewerId: string) {
-    const row = await findMine(id, viewerId);
-    await prisma.directConversation.update({
-      where: { id },
-      data: row.userAId === viewerId ? { readAtA: new Date() } : { readAtB: new Date() },
+    const { channelId } = await findMine(id, viewerId);
+    const last = await prisma.message.findFirst({ where: { channelId }, orderBy: { seq: 'desc' }, select: { id: true, createdAt: true } });
+    if (last) await DirectService.advanceRead(channelId, viewerId, last);
+  }
+
+  /**
+   * F13: dời mốc đọc của một bên tới `message`, chỉ tăng (BR-F13-05). Lưu `createdAt` của tin thay vì giờ hiện tại,
+   * để tin tới đúng lúc gọi API không bị tính là đã đọc.
+   */
+  static async advanceRead(channelId: string, viewerId: string, message: { id: string; createdAt: Date }) {
+    const { userAId, userA, userB } = await prisma.directConversation.findUniqueOrThrow({
+      where: { channelId },
+      select: { userAId: true, userA: { select: summarySelect }, userB: { select: summarySelect } },
     });
+    const isA = userAId === viewerId;
+    const at = message.createdAt;
+    const { count } = isA
+      ? await prisma.directConversation.updateMany({
+          where: { channelId, OR: [{ readAtA: null }, { readAtA: { lt: at } }] },
+          data: { readAtA: at },
+        })
+      : await prisma.directConversation.updateMany({
+          where: { channelId, OR: [{ readAtB: null }, { readAtB: { lt: at } }] },
+          data: { readAtB: at },
+        });
+    if (count === 0) return;
+    const { id, fullName, avatarUrl } = userSummary(isA ? userA : userB);
+    emitChannelRead(channelId, { id, fullName, avatarUrl }, message.id);
+  }
+
+  /** F13: mốc đọc của hai bên, đổi từ giờ sang tin mới nhất đã đọc. */
+  static async listReads(channelId: string) {
+    const row = await prisma.directConversation.findUniqueOrThrow({
+      where: { channelId },
+      select: { readAtA: true, readAtB: true, userA: { select: summarySelect }, userB: { select: summarySelect } },
+    });
+    const sides = [
+      { user: row.userA, readAt: row.readAtA },
+      { user: row.userB, readAt: row.readAtB },
+    ];
+    const items = await Promise.all(
+      sides.map(async ({ user, readAt }) => {
+        if (!readAt) return [];
+        const message = await prisma.message.findFirst({
+          where: { channelId, createdAt: { lte: readAt } },
+          orderBy: { seq: 'desc' },
+          select: { id: true },
+        });
+        const { id, fullName, avatarUrl } = userSummary(user);
+        return message ? [{ user: { id, fullName, avatarUrl }, messageId: message.id }] : [];
+      }),
+    );
+    return items.flat();
   }
 
   /** Gọi sau khi một tin được lưu trong kênh 1-1: cập nhật thứ tự danh sách và báo cho cả hai người. */
