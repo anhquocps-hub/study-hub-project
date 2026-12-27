@@ -41,7 +41,7 @@ Hiện chuông chỉ báo yêu cầu tham gia, lời mời và kết bạn. Ngư
 ## 4. Luật nghiệp vụ
 
 - **BR-F11b-01:** Không tự báo cho chính mình: tự bình luận bài mình, tự thích, tự nhắc tên mình thì không tạo thông báo.
-- **BR-F11b-02:** Trả lời một bình luận báo cho người viết bình luận đó (`REPLY_CREATED`). Nếu người đó cũng là chủ bài thì chỉ gửi **một** thông báo, loại `REPLY_CREATED`.
+- **BR-F11b-02:** Trả lời một bình luận báo cho người viết bình luận đó (`REPLY_CREATED`). Nếu người đó cũng là chủ bài thì chỉ gửi **một** thông báo, loại `REPLY_CREATED`. Người được trả lời không còn xem được bài (đã rời cộng đồng) thì không báo.
 - **BR-F11b-03:** Lượt thích được **gộp**. Nếu chủ bài còn thông báo `POST_LIKED` chưa đọc cho cùng bài, cập nhật thông báo đó thay vì tạo mới, ghi người thích gần nhất và tổng số. Ví dụ: "Bình và 4 người khác đã thích bài của bạn". Bỏ thích thì không xóa thông báo.
 - **BR-F11b-04:** Nhắc tên tạo `MENTIONED` cho mỗi người được nhắc, **chỉ khi** người đó xem được nội dung. Ví dụ: không báo nếu bài nằm trong cộng đồng riêng tư mà người đó không phải thành viên. Sửa bài thêm người được nhắc thì chỉ báo người mới.
 - **BR-F11b-05:** Khi admin xử lý hoặc bác bỏ báo cáo, mỗi người đã báo cáo nội dung đó nhận `REPORT_RESOLVED`, kèm kết quả: "đã xử lý" hoặc "không vi phạm". **Không** lộ tên admin, **không** kèm ghi chú nội bộ. Việc này đóng Q-F12-01.
@@ -110,3 +110,4 @@ Chỗ phát sự kiện bình luận đã được đánh dấu sẵn, xem comme
 |---|---|---|
 | 24/12/2026 | Tạo bản nháp, giao việc nhóm | Trưởng nhóm |
 | 27/12/2026 | Đưa spec vào repo; khai báo `COMMENT_CREATED`, `commentId`, `excerpt` trong `openapi.yaml` | Huy Tuấn |
+| 27/12/2026 | Khai báo `REPLY_CREATED` trong `openapi.yaml`; BR-F11b-02: không báo người được trả lời nếu họ không còn xem được bài | Huy Tuấn |

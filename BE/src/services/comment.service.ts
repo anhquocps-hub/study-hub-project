@@ -52,6 +52,16 @@ async function findOwnComment(commentId: string, actor: Actor) {
   return comment;
 }
 
+/** Người được trả lời có thể đã rời cộng đồng của bài: khi đó không được gửi trích đoạn cho họ nữa. */
+async function canReadPost(userId: string, communityId: string | null) {
+  if (!communityId) return true;
+  const member = await prisma.communityMember.findUnique({
+    where: { communityId_userId: { communityId, userId } },
+    select: { status: true },
+  });
+  return member?.status === 'ACTIVE';
+}
+
 export class CommentService {
   /**
    * Bình luận gốc: mới nhất trước, để bình luận vừa gửi hiện trên cùng như FE đang làm.
@@ -127,19 +137,24 @@ export class CommentService {
   static async create(postId: string, actor: Actor, dto: CreateCommentDto) {
     const post = await findVisiblePost(postId, await loadViewer(actor));
     let parentId: string | null = null;
+    let repliedToId: string | null = null;
     if (dto.parentId) {
       const parent = await prisma.comment.findUnique({ where: { id: dto.parentId } });
       if (!parent || parent.postId !== postId) {
         throw new BadRequestError('Bình luận được trả lời không thuộc bài này.', { parentId: 'Bình luận không tồn tại.' });
       }
       parentId = parent.parentId ?? parent.id;
+      if (parent.authorId === post.authorId || (await canReadPost(parent.authorId, post.communityId))) repliedToId = parent.authorId;
     }
     const row = await prisma.comment.create({
       data: { postId, authorId: actor.userId, parentId, content: dto.content },
       include: commentInclude,
     });
-    // BR-F04-15, BR-F11b-07: báo sau khi đã lưu, để không báo về bình luận lưu hỏng. REPLY_CREATED chưa làm (AC-F11b-02).
-    notifyUser(post.authorId, 'COMMENT_CREATED', actor.userId, { postId, commentId: row.id, excerpt: excerptOf(row.content) });
+    // BR-F04-15, BR-F11b-07: báo sau khi đã lưu, để không báo về bình luận lưu hỏng.
+    const data = { postId, commentId: row.id, excerpt: excerptOf(row.content) };
+    if (repliedToId) notifyUser(repliedToId, 'REPLY_CREATED', actor.userId, data);
+    // BR-F11b-02: chủ bài cũng là người được trả lời thì chỉ nhận REPLY_CREATED.
+    if (repliedToId !== post.authorId) notifyUser(post.authorId, 'COMMENT_CREATED', actor.userId, data);
     return toView(row);
   }
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { io as connect, type Socket } from 'socket.io-client';
-import { an, API, binh, lan, RUN } from './helpers.js';
+import { an, API, binh, cuong, lan, newCommunity, RUN } from './helpers.js';
 
 type User = typeof lan;
 type Notification = {
@@ -154,4 +154,59 @@ test('AC-F11b-01: B bình luận bài của A → A nhận COMMENT_CREATED realt
   const saved = (await list(lan)).items.filter((n) => n.postId === postId);
   assert.deepEqual(saved.map((n) => n.commentId), [comment.json.id], 'chỉ có thông báo từ bình luận của binh');
   assert.ok(!(await list(binh)).items.some((n) => n.postId === postId), 'người bình luận không nhận thông báo');
+});
+
+const reply = async (user: User, postId: string, content: string, parentId?: string) => {
+  const res = await user.call('POST', `/posts/${postId}/comments`, { content, ...(parentId && { parentId }) });
+  assert.equal(res.status, 201, res.text);
+  return res.json.id as string;
+};
+/** Các thông báo của một bài, dạng "LOẠI:commentId", sắp xếp để so sánh không phụ thuộc thứ tự ghi. */
+const noticesOf = async (user: User, postId: string) =>
+  (await list(user)).items.filter((n) => n.postId === postId).map((n) => `${n.type}:${n.commentId}`).sort();
+
+test('AC-F11b-02: C trả lời bình luận của B trên bài của A → B nhận REPLY_CREATED, A nhận COMMENT_CREATED', async () => {
+  const postId = await newPost(`Noti trả lời ${RUN}`);
+  const live = await listen(binh);
+  const byB = await reply(binh, postId, 'Mình hỏi chút');
+  const byC = await reply(cuong, postId, 'Mình trả lời nhé', byB);
+
+  const pushed = await waitFor(() => live.find((e) => e.notification.postId === postId));
+  assert.equal(pushed.notification.type, 'REPLY_CREATED');
+  assert.equal(pushed.notification.actor?.id, cuong.id);
+  assert.equal(pushed.notification.commentId, byC);
+  assert.equal(pushed.notification.excerpt, 'Mình trả lời nhé');
+  await eventually(lan, (n) => n.commentId === byC);
+  assert.deepEqual(await noticesOf(lan, postId), [`COMMENT_CREATED:${byB}`, `COMMENT_CREATED:${byC}`].sort());
+
+  // Trả lời một phản hồi: báo người viết phản hồi đó, không phải người viết bình luận gốc
+  const byD = await reply(an, postId, 'Mình bổ sung', byC);
+  const forC = await eventually(cuong, (n) => n.commentId === byD);
+  assert.deepEqual(forC.map((n) => n.type), ['REPLY_CREATED']);
+  assert.deepEqual(await noticesOf(binh, postId), [`REPLY_CREATED:${byC}`]);
+});
+
+test('AC-F11b-02: trả lời bình luận của chính chủ bài → chỉ một REPLY_CREATED; tự trả lời mình thì không báo', async () => {
+  const postId = await newPost(`Noti trả lời chủ bài ${RUN}`);
+  const byA = await reply(lan, postId, 'Ai rảnh thì vào nhé');
+  await reply(lan, postId, 'Mình tự bổ sung', byA);
+  const byB = await reply(binh, postId, 'Mình vào', byA);
+  await eventually(lan, (n) => n.commentId === byB);
+  // Thông báo ghi chạy nền: chờ thêm để chắc không có cái thứ hai tới sau
+  await new Promise((r) => setTimeout(r, 300));
+  assert.deepEqual(await noticesOf(lan, postId), [`REPLY_CREATED:${byB}`]);
+});
+
+test('BR-F11b-02: người được trả lời đã rời cộng đồng của bài thì không nhận trích đoạn', async () => {
+  const communityId = await newCommunity('Noti rời');
+  for (const user of [an, binh]) assert.ok((await user.call('POST', `/communities/${communityId}/join`)).status < 300);
+  const post = await lan.call('POST', '/posts', { type: 'GENERAL', content: `Bài trong cộng đồng ${RUN}`, communityId });
+  assert.equal(post.status, 201, post.text);
+  const byAn = await reply(an, post.json.id, 'Mình sắp rời');
+  assert.equal((await an.call('DELETE', `/communities/${communityId}/membership`)).status, 200);
+
+  const byB = await reply(binh, post.json.id, 'Nội dung chỉ thành viên xem', byAn);
+  assert.equal((await eventually(lan, (n) => n.commentId === byB)).length, 1);
+  await new Promise((r) => setTimeout(r, 300));
+  assert.deepEqual(await noticesOf(an, post.json.id), []);
 });

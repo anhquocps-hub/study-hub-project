@@ -82,6 +82,15 @@ describe('F11 — chuông thông báo', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/posts/post-1#comment-c-1');
   });
 
+  it('AC-F11b-02: thông báo trả lời bình luận có câu riêng và mở đúng phản hồi', async () => {
+    const user = renderBell();
+    await screen.findByRole('button', { name: 'Thông báo (1 chưa đọc)' });
+    act(() => api.emitMockNotification({ ...base, id: 'n-6', type: 'REPLY_CREATED', commentId: 'c-2', excerpt: 'Mình trả lời nhé', groupName: '' }));
+    await user.click(screen.getByRole('button', { name: 'Thông báo (2 chưa đọc)' }));
+    await user.click(screen.getByRole('button', { name: /Đỗ Quang Khải đã trả lời bình luận của bạn: “Mình trả lời nhé”/ }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/posts/post-1#comment-c-2');
+  });
+
   it('đóng bằng Escape và khi bấm ra ngoài; danh sách trống thì báo rõ', async () => {
     api.resetMockNotifications([]);
     const user = renderBell();

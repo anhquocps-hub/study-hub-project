@@ -14,6 +14,7 @@ export const notificationTypeSchema = z.enum([
   'COMMUNITY_JOIN_REQUESTED',
   'COMMUNITY_JOIN_APPROVED',
   'COMMENT_CREATED',
+  'REPLY_CREATED',
 ]);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
 
@@ -71,6 +72,8 @@ export function describe(n: Notification): { actor: string; before: string; grou
       return { actor, before: ' đã duyệt bạn vào cộng đồng ', group: n.groupName, after: '' };
     case 'COMMENT_CREATED':
       return { actor, before: ` đã bình luận bài của bạn: “${n.excerpt ?? ''}”`, group: '', after: '' };
+    case 'REPLY_CREATED':
+      return { actor, before: ` đã trả lời bình luận của bạn: “${n.excerpt ?? ''}”`, group: '', after: '' };
   }
 }
 
@@ -81,7 +84,9 @@ export function targetOf(n: Notification): string {
   if ((n.type === 'JOIN_REQUEST_ACCEPTED' || n.type === 'INVITATION_ACCEPTED' || n.type === 'SPACE_INVITE_ACCEPTED') && n.spaceId) {
     return `/spaces/${n.spaceId}`;
   }
-  if (n.type === 'COMMENT_CREATED' && n.postId) return `/posts/${n.postId}${n.commentId ? `#comment-${n.commentId}` : ''}`;
+  if ((n.type === 'COMMENT_CREATED' || n.type === 'REPLY_CREATED') && n.postId) {
+    return `/posts/${n.postId}${n.commentId ? `#comment-${n.commentId}` : ''}`;
+  }
   if (n.type === 'JOIN_REQUEST_CREATED' && n.postId) return `/posts/${n.postId}`;
   if (n.type === 'FRIEND_REQUEST_CREATED') return '/me/requests?tab=friends';
   if (n.type === 'FRIEND_REQUEST_ACCEPTED' && n.actor) return `/users/${n.actor.id}`;

@@ -828,7 +828,7 @@ model Notification {
   user      User      @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
   /// JOIN_REQUEST_CREATED | JOIN_REQUEST_ACCEPTED | JOIN_REQUEST_REJECTED | INVITATION_CREATED | INVITATION_ACCEPTED
   /// | FRIEND_REQUEST_CREATED | FRIEND_REQUEST_ACCEPTED (data rỗng, chỉ có actor)
-  /// | COMMENT_CREATED (data: { postId, commentId, excerpt })
+  /// | COMMENT_CREATED | REPLY_CREATED (data: { postId, commentId, excerpt })
   type      String
   actorId   String?   @map("actor_id")
   actor     User?     @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)

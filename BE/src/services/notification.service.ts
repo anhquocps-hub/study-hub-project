@@ -81,7 +81,8 @@ export type UserNotificationType =
   | 'SPACE_INVITE_ACCEPTED'
   | 'COMMUNITY_JOIN_REQUESTED'
   | 'COMMUNITY_JOIN_APPROVED'
-  | 'COMMENT_CREATED';
+  | 'COMMENT_CREATED'
+  | 'REPLY_CREATED';
 
 /**
  * Thông báo không gắn với bài tuyển (kết bạn, lời mời vào Space, xin vào cộng đồng, bình luận). Lời mời Space
