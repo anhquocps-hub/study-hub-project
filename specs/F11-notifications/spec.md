@@ -17,7 +17,7 @@ Chủ nhóm biết ngay khi có người xin vào; người xin biết ngay khi 
 
 **Trong phạm vi:** các loại thông báo ở BR-F11-01 (F07, kết bạn, lời mời vào Space, cộng đồng riêng tư), đẩy realtime qua socket sẵn có, chuông trên header với số chưa đọc, danh sách 20 thông báo mới nhất, đánh dấu đã đọc từng cái hoặc tất cả.
 
-**Ngoài phạm vi:** thông báo bình luận / like / mention / tin nhắn, email hoặc push trình duyệt, cài đặt tắt thông báo, trang danh sách đầy đủ (API đã phân trang nhưng FE chỉ hiện trang đầu), xóa thông báo.
+**Ngoài phạm vi:** thông báo bình luận / like / mention (xem [F11b](../F11b-thong-bao-mo-rong/spec.md)), thông báo tin nhắn, email hoặc push trình duyệt, cài đặt tắt thông báo, trang danh sách đầy đủ (API đã phân trang nhưng FE chỉ hiện trang đầu), xóa thông báo.
 
 ## 4. Luật nghiệp vụ
 
@@ -72,3 +72,4 @@ Xem tag F11 trong `specs/api/openapi.yaml`:
 
 - 22/12: bản đầu, triển khai cùng tuần 7.
 - 24/12: bổ sung các loại thông báo đã có (kết bạn, lời mời Space) và hai loại cộng đồng mới; thông báo có thêm trường `communityId`. Test: `community-members.api.test.ts`, kịch bản E2E G.
+- 27/12: thông báo bình luận / like / mention chuyển sang spec F11b.

@@ -4288,12 +4288,12 @@ components:
 
     Notification:
       type: object
-      required: [id, type, actor, postId, spaceId, communityId, groupName, read, createdAt]
+      required: [id, type, actor, postId, commentId, excerpt, spaceId, communityId, groupName, read, createdAt]
       properties:
         id: { type: string, format: uuid }
         type:
           type: string
-          enum: [JOIN_REQUEST_CREATED, JOIN_REQUEST_ACCEPTED, JOIN_REQUEST_REJECTED, INVITATION_CREATED, INVITATION_ACCEPTED, FRIEND_REQUEST_CREATED, FRIEND_REQUEST_ACCEPTED, SPACE_INVITE_CREATED, SPACE_INVITE_ACCEPTED, COMMUNITY_JOIN_REQUESTED, COMMUNITY_JOIN_APPROVED]
+          enum: [JOIN_REQUEST_CREATED, JOIN_REQUEST_ACCEPTED, JOIN_REQUEST_REJECTED, INVITATION_CREATED, INVITATION_ACCEPTED, FRIEND_REQUEST_CREATED, FRIEND_REQUEST_ACCEPTED, SPACE_INVITE_CREATED, SPACE_INVITE_ACCEPTED, COMMUNITY_JOIN_REQUESTED, COMMUNITY_JOIN_APPROVED, COMMENT_CREATED]
         actor:
           description: Người gây ra sự kiện; null nếu tài khoản đã bị xóa
           type: [object, 'null']
@@ -4303,6 +4303,14 @@ components:
             fullName: { type: string }
             avatarUrl: { type: [string, 'null'] }
         postId: { type: [string, 'null'], format: uuid }
+        commentId:
+          type: [string, 'null']
+          format: uuid
+          description: Có với COMMENT_CREATED (bình luận vừa được viết), null với loại khác (F11b)
+        excerpt:
+          type: [string, 'null']
+          maxLength: 60
+          description: Có với COMMENT_CREATED, 60 ký tự đầu của bình luận lúc tạo thông báo; null với loại khác (F11b)
         spaceId:
           type: [string, 'null']
           description: Có khi sự kiện tạo / thêm vào Space (được nhận, lời mời được chấp nhận)
@@ -4311,7 +4319,7 @@ components:
           description: Có với COMMUNITY_JOIN_REQUESTED (mở tab Thành viên) và COMMUNITY_JOIN_APPROVED
         groupName:
           type: string
-          description: Tên nhóm lúc tạo thông báo (tên project, hoặc môn · lớp)
+          description: Tên nhóm lúc tạo thông báo (tên project, hoặc môn · lớp); chuỗi rỗng nếu thông báo không gắn với nhóm
         read: { type: boolean }
         createdAt: { type: string, format: date-time }
 

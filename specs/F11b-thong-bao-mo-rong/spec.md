@@ -103,3 +103,10 @@ Chỗ phát sự kiện bình luận đã được đánh dấu sẵn, xem comme
 ## 11. Câu hỏi còn mở
 
 - **Q-F11b-01:** Người theo dõi bài (đã bình luận trước đó) có nhận thông báo khi có bình luận mới không? — *Đề xuất:* chưa làm, chỉ báo chủ bài và người được trả lời. — *Chặn:* không.
+
+## Lịch sử
+
+| Ngày | Thay đổi | Người |
+|---|---|---|
+| 24/12/2026 | Tạo bản nháp, giao việc nhóm | Trưởng nhóm |
+| 27/12/2026 | Đưa spec vào repo; khai báo `COMMENT_CREATED`, `commentId`, `excerpt` trong `openapi.yaml` | Huy Tuấn |
