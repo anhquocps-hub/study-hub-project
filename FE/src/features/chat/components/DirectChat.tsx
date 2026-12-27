@@ -4,8 +4,10 @@ import { Link } from 'react-router';
 import { useAuth } from '../../auth';
 import { Avatar, ErrorState, Skeleton } from '../../../shared/ui';
 import { useChannelMessages, type ChatMessage } from '../hooks/useChat';
+import { useTyping } from '../hooks/useTyping';
 import { ChatComposer } from './ChatComposer';
 import { continuesGroup, MessageItem } from './MessageItem';
+import { TypingIndicator } from './TypingIndicator';
 import styles from './ChatWorkspace.module.css';
 
 const NEAR_BOTTOM = 80;
@@ -29,6 +31,7 @@ export function DirectChat({ channelId, partner, canMessage, backTo }: DirectCha
   const { user } = useAuth();
   const viewer = useMemo(() => (user ? { id: user.id, fullName: user.fullName, avatarUrl: null, role: null } : null), [user]);
   const chat = useChannelMessages(channelId, viewer);
+  const typing = useTyping(channelId);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [newCount, setNewCount] = useState(0);
   const streamRef = useRef<HTMLDivElement>(null);
@@ -167,6 +170,7 @@ export function DirectChat({ channelId, partner, canMessage, backTo }: DirectCha
         )}
       </div>
 
+      {canMessage && <TypingIndicator typers={typing.typers} />}
       {canMessage ? (
         <ChatComposer
           kind="SPACE"
@@ -175,6 +179,7 @@ export function DirectChat({ channelId, partner, canMessage, backTo }: DirectCha
           replyTo={replyTo}
           onCancelReply={() => setReplyTo(null)}
           onSend={chat.send}
+          onInput={typing.onInput}
         />
       ) : (
         <div className={styles.readOnlyBar} role="note">

@@ -28,11 +28,13 @@ interface ChatComposerProps {
   onSend: (content: string, attachments: Attachment[], replyTo: ChatMessage | null, mentionIds: string[]) => void;
   /** Gõ @ để nhắc tên: nguồn gợi ý (thành viên nhóm). Bỏ trống = không có nhắc tên (tin nhắn riêng). */
   mentionSearch?: (query: string, signal: AbortSignal) => Promise<MentionCandidate[]>;
+  /** Nội dung ô nhập vừa đổi (F13: báo đang gõ). Chuỗi trống = đã xóa hết hoặc đã gửi. */
+  onInput?: (text: string) => void;
 }
 
 const NO_MENTIONS = async () => [];
 
-export function ChatComposer({ kind, channelName, recipientName, replyTo, onCancelReply, onSend, mentionSearch }: ChatComposerProps) {
+export function ChatComposer({ kind, channelName, recipientName, replyTo, onCancelReply, onSend, mentionSearch, onInput }: ChatComposerProps) {
   const [value, setValue] = useState('');
   const [mentions, setMentions] = useState<{ id: string; fullName: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -45,6 +47,7 @@ export function ChatComposer({ kind, channelName, recipientName, replyTo, onCanc
     label: 'Gợi ý thành viên để nhắc tên',
     onPick: (person, range) => {
       const text = `@${person.fullName} `;
+      onInput?.(text);
       setValue((current) => current.slice(0, range.start) + text + current.slice(range.end));
       setMentions((list) => (list.some((m) => m.id === person.id) ? list : [...list, { id: person.id, fullName: person.fullName }]));
       requestAnimationFrame(() => {
@@ -79,6 +82,7 @@ export function ChatComposer({ kind, channelName, recipientName, replyTo, onCanc
     // Chỉ giữ người mà "@Tên" vẫn còn trong nội dung (có thể đã xóa chữ sau khi chọn)
     onSend(content, attachments, replyTo, mentions.filter((m) => content.includes(`@${m.fullName}`)).map((m) => m.id));
     setValue('');
+    onInput?.('');
     setMentions([]);
     uploads.clear();
     onCancelReply();
@@ -108,6 +112,7 @@ export function ChatComposer({ kind, channelName, recipientName, replyTo, onCanc
     const start = el?.selectionStart ?? value.length;
     const end = el?.selectionEnd ?? value.length;
     setValue(value.slice(0, start) + emoji + value.slice(end));
+    onInput?.(emoji);
     requestAnimationFrame(() => {
       el?.focus();
       el?.setSelectionRange(start + emoji.length, start + emoji.length);
@@ -156,6 +161,7 @@ export function ChatComposer({ kind, channelName, recipientName, replyTo, onCanc
             {...(mentionSearch ? mention.inputProps : {})}
             onChange={(event) => {
               setValue(event.target.value);
+              onInput?.(event.target.value);
               if (mentionSearch) mention.update();
             }}
             onSelect={mentionSearch ? mention.update : undefined}

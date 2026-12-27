@@ -115,7 +115,7 @@ let windowHooked = false;
 /** Sự kiện gửi riêng cho người dùng (F11...), gắn lại khi tạo socket mới. */
 const userListeners = new Map<string, Set<(payload: unknown) => void>>();
 
-const EVENT_TYPES = ['MESSAGE_CREATED', 'MESSAGE_UPDATED', 'MESSAGE_DELETED', 'CHANNEL_ACCESS_REVOKED'] as const;
+const EVENT_TYPES = ['MESSAGE_CREATED', 'MESSAGE_UPDATED', 'MESSAGE_DELETED', 'CHANNEL_ACCESS_REVOKED', 'TYPING'] as const;
 
 function channelOf(type: (typeof EVENT_TYPES)[number], payload: Record<string, unknown>): string | null {
   if (type === 'MESSAGE_CREATED' || type === 'MESSAGE_UPDATED') {
@@ -180,6 +180,17 @@ function ensureSocket(): Socket {
     });
   }
   return socket;
+}
+
+/**
+ * F13: báo đang gõ / ngừng gõ. Mất kết nối thì bỏ qua, không xếp hàng gửi bù.
+ * `onRejected`: chưa gửi được (mất kết nối, hoặc socket chưa vào kênh xong), để lần gõ sau báo lại ngay.
+ */
+export function sendTyping(channelId: string, typing: boolean, onRejected: () => void = () => {}): void {
+  if (!socket?.connected) return onRejected();
+  socket.emit(typing ? 'typing:start' : 'typing:stop', { channelId }, (ack?: { ok: boolean }) => {
+    if (!ack?.ok) onRejected();
+  });
 }
 
 /** Nghe sự kiện realtime của một kênh. Trả về hàm hủy đăng ký. */

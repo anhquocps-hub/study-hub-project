@@ -44,6 +44,7 @@ import {
   toast,
 } from '../../../shared/ui';
 import { useChannelMessages, type ChatMessage } from '../hooks/useChat';
+import { useTyping } from '../hooks/useTyping';
 import { isMuted, useNotificationSettings } from '../hooks/useGroupRealtime';
 import { chatApi } from '../api';
 import type { MentionCandidate } from '../../posts';
@@ -53,6 +54,7 @@ import { MAX_PINNED_MESSAGES, type Channel, type ChannelIcon, type ChatRoom, typ
 import { ChatComposer } from './ChatComposer';
 import { CreateChannelDialog } from './CreateChannelDialog';
 import { continuesGroup, MessageItem, messageDomId, plainExcerpt } from './MessageItem';
+import { TypingIndicator } from './TypingIndicator';
 import styles from './ChatWorkspace.module.css';
 
 const CHANNEL_ICONS: Record<ChannelIcon, string> = {
@@ -294,6 +296,7 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
     [user, room.viewerRole],
   );
   const chat = useChannelMessages(channel.id, viewer);
+  const typing = useTyping(channel.id);
   const isMember = room.viewerRole !== null;
   const [membersOpen, setMembersOpen] = useState(() => localStorage.getItem(MEMBERS_OPEN_KEY) !== 'false');
   const [membersSheetOpen, setMembersSheetOpen] = useState(false);
@@ -735,6 +738,7 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
           </div>
         )}
 
+        {!chat.revoked && !composer && <TypingIndicator typers={typing.typers} />}
         {!chat.revoked &&
           (composer ??
             (room.canPost ? (
@@ -745,6 +749,7 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
                 onCancelReply={() => setReplyTo(null)}
                 onSend={chat.send}
                 mentionSearch={mentionSearch}
+                onInput={typing.onInput}
               />
             ) : (
               readOnlyBar

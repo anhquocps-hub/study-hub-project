@@ -204,7 +204,9 @@ export const isMuted = (setting: Pick<NotificationSetting, 'mutedUntil'> | undef
 export type ChatEvent =
   | { type: 'MESSAGE_CREATED' | 'MESSAGE_UPDATED'; message: Message }
   | { type: 'MESSAGE_DELETED'; channelId: string; messageId: string }
-  | { type: 'CHANNEL_ACCESS_REVOKED'; channelId: string; reason: 'KICKED' | 'BANNED' | 'LEFT' | 'CHANNEL_DELETED' };
+  | { type: 'CHANNEL_ACCESS_REVOKED'; channelId: string; reason: 'KICKED' | 'BANNED' | 'LEFT' | 'CHANNEL_DELETED' }
+  /** F13: có người gõ / ngừng gõ. Server không gửi cho chính người gõ. */
+  | { type: 'TYPING'; channelId: string; userId: string; fullName: string; typing: boolean };
 
 /** Trạng thái kết nối realtime: `reconnected` = vừa kết nối lại, cần lấy tin bị lỡ (BR-F09-12). */
 export type ConnectionStatus = 'connected' | 'reconnecting' | 'reconnected';

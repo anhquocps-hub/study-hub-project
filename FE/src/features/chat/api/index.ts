@@ -18,6 +18,7 @@ export const chatApi = {
   getPins: messages.getPins,
   setMessagePinned: messages.setMessagePinned,
   subscribe: messages.subscribe,
+  sendTyping: messages.sendTyping,
   getChannelMembers: messages.getChannelMembers,
   listNotificationSettings: messages.listNotificationSettings,
   updateNotificationSetting: messages.updateNotificationSetting,

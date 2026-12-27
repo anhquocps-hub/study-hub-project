@@ -356,6 +356,9 @@ export function subscribe(
   return () => set.delete(onEvent);
 }
 
+/** Mock chỉ có một người dùng: không ai nhận. */
+export function sendTyping(_channelId: string, _typing: boolean, _onRejected?: () => void): void {}
+
 // ---- Thành viên trực tuyến, cài đặt thông báo (mock) ----
 
 const MOCK_ONLINE = new Set([LE_NAM.id, TUAN.id]);

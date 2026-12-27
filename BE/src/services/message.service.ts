@@ -12,7 +12,7 @@ import { DirectService } from './direct.service.js';
 import { notifyGroupMessage } from './group-notify.service.js';
 import { areFriends } from './friend.service.js';
 import { findVisiblePost, loadViewer, toAttachment, userSummary } from './post.service.js';
-import { emitMessageEvent, emitToChannel, setReadCheck } from './realtime.js';
+import { emitMessageEvent, emitToChannel, setReadCheck, setTypingCheck } from './realtime.js';
 
 type Actor = Pick<TokenPayload, 'userId' | 'role'>;
 
@@ -113,6 +113,14 @@ setReadCheck(async (channelId, userId) => {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, status: true } });
   if (!user || user.status === 'BANNED') return false;
   return (await channelAccess(channelId, { userId, role: user.role })).canRead;
+});
+
+// Socket hỏi quyền gửi tin qua đây (typing:start, BR-F13-02).
+setTypingCheck(async (channelId, userId) => {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, status: true, fullName: true } });
+  if (!user || user.status === 'BANNED') return null;
+  const { canWrite } = await channelAccess(channelId, { userId, role: user.role });
+  return canWrite ? { fullName: user.fullName } : null;
 });
 
 const authorSelect = {

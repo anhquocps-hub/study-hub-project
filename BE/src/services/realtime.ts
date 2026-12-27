@@ -4,7 +4,7 @@ import { verifyAccessToken } from '../utils/jwt.js';
 
 /**
  * Socket.IO của F09 (spec mục 8.2). Socket chỉ để server đẩy sự kiện xuống;
- * gửi tin luôn qua REST (BR-F09-09).
+ * gửi tin luôn qua REST (BR-F09-09). Ngoại lệ: `typing:*` của F13, vì không ghi dữ liệu.
  * Phòng: `user:<id>` (mọi kết nối của một người), `channel:<id>` (đã channel:join).
  */
 let io: Server | null = null;
@@ -15,6 +15,12 @@ type ReadCheck = (channelId: string, userId: string) => Promise<boolean>;
 let canReadChannel: ReadCheck = async () => false;
 export function setReadCheck(check: ReadCheck) {
   canReadChannel = check;
+}
+/** Người này có gửi tin được vào kênh không; có thì trả tên để hiện "An đang gõ…" (BR-F13-02). */
+type TypingCheck = (channelId: string, userId: string) => Promise<{ fullName: string } | null>;
+let typerOf: TypingCheck = async () => null;
+export function setTypingCheck(check: TypingCheck) {
+  typerOf = check;
 }
 
 function tokenFrom(socket: Socket): string | null {
@@ -77,6 +83,44 @@ function disconnected(userId: string) {
 const userRoom = (userId: string) => `user:${userId}`;
 const channelRoom = (channelId: string) => `channel:${channelId}`;
 
+const TYPING_MIN_GAP_MS = 500;
+
+/**
+ * Đang gõ (F13) của một kết nối, chỉ giữ trong bộ nhớ. Rời kênh hoặc ngắt kết nối thì tự báo ngừng gõ,
+ * nên đóng tab là dòng "đang gõ" mất ngay.
+ */
+function trackTyping(socket: Socket, userId: string) {
+  const active = new Map<string, { fullName: string; at: number }>();
+  // Kiểm quyền bất đồng bộ: `stop` tới trong lúc đó làm đổi số này, `start` cũ bị bỏ qua.
+  let stops = 0;
+  const emit = (channelId: string, fullName: string, typing: boolean) =>
+    io?.to(channelRoom(channelId)).except(userRoom(userId)).emit('TYPING', { channelId, userId, fullName, typing });
+
+  const stop = (channelId: string) => {
+    stops += 1;
+    const entry = active.get(channelId);
+    if (!entry) return;
+    active.delete(channelId);
+    emit(channelId, entry.fullName, false);
+  };
+
+  /** false = chưa vào kênh hoặc không có quyền gửi tin. */
+  const start = async (channelId: string) => {
+    const inRoom = () => socket.rooms.has(channelRoom(channelId));
+    if (!inRoom()) return false;
+    if (Date.now() - (active.get(channelId)?.at ?? 0) < TYPING_MIN_GAP_MS) return true;
+    const before = stops;
+    const typer = await typerOf(channelId, userId).catch(() => null);
+    if (!typer) return false;
+    if (stops !== before || !inRoom()) return true;
+    active.set(channelId, { fullName: typer.fullName, at: Date.now() });
+    emit(channelId, typer.fullName, true);
+    return true;
+  };
+
+  return { start, stop, stopAll: () => [...active.keys()].forEach(stop) };
+}
+
 export function initRealtime(server: HttpServer) {
   io = new Server(server, {
     cors: { origin: process.env.CLIENT_ORIGIN ?? 'http://localhost:5173', credentials: true },
@@ -100,7 +144,11 @@ export function initRealtime(server: HttpServer) {
     const userId = socket.data.userId as string;
     void socket.join(userRoom(userId));
     connected(userId);
-    socket.on('disconnect', () => disconnected(userId));
+    const typing = trackTyping(socket, userId);
+    socket.on('disconnect', () => {
+      typing.stopAll();
+      disconnected(userId);
+    });
 
     socket.on('channel:join', async (payload: { channelId?: unknown }, ack?: Ack) => {
       const channelId = typeof payload?.channelId === 'string' ? payload.channelId : '';
@@ -114,7 +162,20 @@ export function initRealtime(server: HttpServer) {
     });
 
     socket.on('channel:leave', async (payload: { channelId?: unknown }, ack?: Ack) => {
-      if (typeof payload?.channelId === 'string') await socket.leave(channelRoom(payload.channelId));
+      if (typeof payload?.channelId === 'string') {
+        typing.stop(payload.channelId);
+        await socket.leave(channelRoom(payload.channelId));
+      }
+      ack?.({ ok: true });
+    });
+
+    socket.on('typing:start', async (payload: { channelId?: unknown }, ack?: Ack) => {
+      const allowed = typeof payload?.channelId === 'string' && (await typing.start(payload.channelId));
+      ack?.(allowed ? { ok: true } : { ok: false, error: { message: 'Không tìm thấy kênh.', code: 'NOT_FOUND' } });
+    });
+
+    socket.on('typing:stop', (payload: { channelId?: unknown }, ack?: Ack) => {
+      if (typeof payload?.channelId === 'string') typing.stop(payload.channelId);
       ack?.({ ok: true });
     });
   });
