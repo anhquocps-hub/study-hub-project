@@ -2,6 +2,7 @@ import type { GroupRole } from '@prisma/client';
 
 export type GroupAction =
   | 'group.update'
+  | 'group.transfer'
   | 'space.close'
   | 'channel.create'
   | 'channel.update'
@@ -15,6 +16,7 @@ export type GroupAction =
 
 const MATRIX: Record<GroupAction, readonly GroupRole[]> = {
   'group.update': ['OWNER'],
+  'group.transfer': ['OWNER'],
   'space.close': ['OWNER'],
   'channel.create': ['OWNER', 'MODERATOR'],
   'channel.update': ['OWNER', 'MODERATOR'],

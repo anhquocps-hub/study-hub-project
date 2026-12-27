@@ -11,6 +11,7 @@ const PERMISSIONS: Array<[action: GroupAction, owner: boolean, moderator: boolea
   ['member.changeRole', true, false, false],
   ['space.close', true, false, false],
   ['group.update', true, false, false],
+  ['group.transfer', true, false, false],
   ['channel.update', true, true, false],
   ['member.approve', true, true, false],
 ];

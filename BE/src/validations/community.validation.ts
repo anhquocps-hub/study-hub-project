@@ -41,6 +41,9 @@ export const updateMemberSchema = z
   .object({ status: z.literal('ACTIVE').optional(), role: z.enum(['MODERATOR', 'MEMBER']).optional() })
   .refine((v) => Boolean(v.status) !== Boolean(v.role), 'Cần gửi đúng một trong hai: status hoặc role.');
 
+/** F15: người nhận quyền chủ (dùng chung cho cộng đồng và Space). */
+export const transferOwnershipSchema = z.object({ userId: z.uuid('Người nhận không hợp lệ.') });
+
 export const listCommunitiesQuery = z.object({
   scope: z.enum(['joined', 'discover']).default('discover'),
   type: z.enum(['UNIVERSITY', 'SUBJECT', 'INTEREST']).optional(),

@@ -3,6 +3,7 @@ import { SpaceInviteController } from '../controllers/space-invite.controller.js
 import { SpaceController } from '../controllers/space.controller.js';
 import { authenticate } from '../middlewares/auth.middleware.js';
 import { validateBody } from '../middlewares/validate.middleware.js';
+import { transferOwnershipSchema } from '../validations/community.validation.js';
 import {
   changeRoleSchema,
   createChannelSchema,
@@ -36,6 +37,12 @@ spaceRouter.post('/invites/:code/join', authenticate, SpaceInviteController.join
 spaceRouter.get('/spaces/:id', authenticate, SpaceController.getRoom);
 spaceRouter.patch('/spaces/:id', authenticate, validateBody(updateSpaceSchema), SpaceController.update);
 spaceRouter.post('/spaces/:id/close', authenticate, SpaceController.close);
+spaceRouter.post(
+  '/spaces/:id/transfer-ownership',
+  authenticate,
+  validateBody(transferOwnershipSchema),
+  SpaceController.transferOwnership,
+);
 spaceRouter.delete('/spaces/:id/membership', authenticate, SpaceController.leave);
 
 spaceRouter.get('/spaces/:id/members', authenticate, SpaceController.listMembers);

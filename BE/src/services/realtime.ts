@@ -163,6 +163,13 @@ export function revokeChannels(userId: string | null, channelIds: string[], reas
   }
 }
 
+/** Báo cho cả nhóm: người đang mở kênh và mọi tab của các thành viên. Mỗi socket chỉ nhận một lần. */
+export function emitToGroup(channelIds: string[], userIds: string[], type: string, payload: object) {
+  const rooms = [...channelIds.map(channelRoom), ...userIds.map(userRoom)];
+  if (!io || rooms.length === 0) return;
+  io.to(rooms).emit(type, payload);
+}
+
 /** Gửi một sự kiện tới mọi tab đang mở của một người dùng (F11). */
 export function emitToUser(userId: string, type: string, payload: object) {
   io?.to(userRoom(userId)).emit(type, payload);

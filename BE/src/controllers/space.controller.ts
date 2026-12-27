@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import { ChannelService } from '../services/channel.service.js';
+import { OwnershipService } from '../services/ownership.service.js';
 import { SpaceService } from '../services/space.service.js';
 import { getParamId } from '../utils/params.js';
 import { requireUser } from './community.controller.js';
@@ -32,6 +33,15 @@ export class SpaceController {
   static async close(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       res.status(200).json(await SpaceService.close(getParamId(req.params.id), requireUser(req).userId));
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async transferOwnership(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const id = getParamId(req.params.id);
+      res.status(200).json(await OwnershipService.transferSpace(id, req.body.userId, requireUser(req).userId));
     } catch (error) {
       next(error);
     }

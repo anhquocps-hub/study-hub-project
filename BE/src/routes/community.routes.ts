@@ -5,6 +5,7 @@ import { validateBody } from '../middlewares/validate.middleware.js';
 import { createChannelSchema } from '../validations/space.validation.js';
 import {
   createCommunitySchema,
+  transferOwnershipSchema,
   updateCommunitySchema,
   updateMemberSchema,
 } from '../validations/community.validation.js';
@@ -23,6 +24,13 @@ communityRouter.post(
 );
 communityRouter.patch('/communities/:id', authenticate, validateBody(updateCommunitySchema), CommunityController.update);
 communityRouter.delete('/communities/:id', authenticate, CommunityController.archive);
+
+communityRouter.post(
+  '/communities/:id/transfer-ownership',
+  authenticate,
+  validateBody(transferOwnershipSchema),
+  CommunityController.transferOwnership,
+);
 
 communityRouter.post('/communities/:id/join', authenticate, CommunityController.join);
 communityRouter.delete('/communities/:id/join-request', authenticate, CommunityController.cancelJoinRequest);

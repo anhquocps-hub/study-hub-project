@@ -18,6 +18,9 @@ async function revokeSpaceChannels(spaceId: string, userId: string, reason: Revo
   revokeChannels(userId, channels.map((c) => c.id), reason);
 }
 
+const originOf = (space: { recruitmentId: string | null }) =>
+  space.recruitmentId ? ('RECRUITMENT' as const) : ('STANDALONE' as const);
+
 const BADGE = { text: 'Nhóm', tone: 'accent' as const };
 
 /**
@@ -37,10 +40,13 @@ export async function requireRole(spaceId: string, userId: string, action?: Grou
   return role;
 }
 
-/** Người sắp bị kick, cấm hoặc đổi vai trò: phải đang là thành viên và có cấp thấp hơn người thực hiện. */
+/**
+ * Người sắp bị kick, cấm hoặc đổi vai trò: phải đang là thành viên và có cấp thấp hơn người thực hiện.
+ * Khóa trả về loại trừ OWNER: người này có thể vừa được trao quyền chủ (F15) sau bước kiểm tra.
+ */
 async function requireTarget(spaceId: string, targetId: string, actorRole: GroupRole) {
-  const key = { spaceId_userId: { spaceId, userId: targetId } };
-  const target = await prisma.spaceMember.findUnique({ where: key });
+  const key = { spaceId_userId: { spaceId, userId: targetId }, role: { not: 'OWNER' as const } };
+  const target = await prisma.spaceMember.findUnique({ where: { spaceId_userId: key.spaceId_userId } });
   if (target?.status !== 'ACTIVE') throw new NotFoundError('Không tìm thấy thành viên phù hợp.');
   if (!canManageMember(actorRole, target.role)) throw new ForbiddenError();
   return key;
@@ -103,7 +109,7 @@ export class SpaceService {
           name: space.name,
           description: space.description,
           status: space.status,
-          origin: space.recruitmentId ? ('RECRUITMENT' as const) : ('STANDALONE' as const),
+          origin: originOf(space),
           viewerRole: role,
           memberCount: space.members.length,
           onlineCount: space.members.filter((m) => isOnline(m.userId)).length,
@@ -147,7 +153,8 @@ export class SpaceService {
       viewerRole,
       canPost: space.status === 'ACTIVE',
     });
-    return { ...room, status: space.status };
+    // origin: FE biết nhóm từ bài tuyển thì mờ nút chuyển quyền chủ (Q-F15-01).
+    return { ...room, status: space.status, origin: originOf(space) };
   }
 
   static async update(id: string, userId: string, dto: UpdateSpaceDto) {
@@ -209,8 +216,8 @@ export class SpaceService {
 
   static async leave(id: string, userId: string) {
     const role = await requireRole(id, userId);
-    if (role === 'OWNER') throw new BadRequestError('Chủ nhóm không thể rời nhóm. Bạn có thể đóng nhóm.');
-    await prisma.spaceMember.delete({ where: { spaceId_userId: { spaceId: id, userId } } });
+    if (role === 'OWNER') throw new BadRequestError('Chủ nhóm không thể rời nhóm. Bạn có thể chuyển quyền chủ hoặc đóng nhóm.');
+    await prisma.spaceMember.delete({ where: { spaceId_userId: { spaceId: id, userId }, role: { not: 'OWNER' } } });
     await syncSeatsOfSpace(id);
     await revokeSpaceChannels(id, userId, 'LEFT');
   }

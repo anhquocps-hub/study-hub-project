@@ -70,10 +70,11 @@ export type UserNotificationType =
   | 'SPACE_INVITE_CREATED'
   | 'SPACE_INVITE_ACCEPTED'
   | 'COMMUNITY_JOIN_REQUESTED'
-  | 'COMMUNITY_JOIN_APPROVED';
+  | 'COMMUNITY_JOIN_APPROVED'
+  | 'OWNERSHIP_TRANSFERRED';
 
 /**
- * Thông báo không gắn với bài tuyển (kết bạn, lời mời vào Space, xin vào cộng đồng). Lời mời Space gửi kèm
+ * Thông báo không gắn với bài tuyển (kết bạn, lời mời vào Space, xin vào cộng đồng, chuyển quyền chủ). Space gửi kèm
  * `{ spaceId, groupName }`, cộng đồng gửi kèm `{ communityId, groupName }`.
  * Chạy nền: lỗi chỉ ghi log, không làm hỏng thao tác chính.
  */

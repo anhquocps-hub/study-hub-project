@@ -100,6 +100,12 @@ async function revokeCommunityChat(communityId: string, userId: string, reason: 
   revokeChannels(userId, channels.map((c) => c.id), reason);
 }
 
+/** Người này có thể vừa được trao quyền chủ (F15) sau bước kiểm tra: không xóa OWNER, để cộng đồng luôn có chủ. */
+async function removeUnlessOwner(communityId: string, userId: string) {
+  const { count } = await prisma.communityMember.deleteMany({ where: { communityId, userId, role: { not: 'OWNER' } } });
+  if (count === 0) throw new ConflictError('Vai trò trong cộng đồng vừa thay đổi. Tải lại trang rồi thử lại.');
+}
+
 async function requireOwnerOrAdmin(communityId: string, actor: Actor) {
   if (actor.role === 'ADMIN') return;
   if (!can(await roleIn(communityId, actor.userId), 'group.update')) throw new ForbiddenError();
@@ -152,14 +158,15 @@ export class CommunityService {
     return CommunityService.getView(community.id, actor);
   }
 
-  /** Chưa duyệt thì chỉ người tạo và Admin xem được; người khác nhận 404. */
+  /** Chưa duyệt thì chỉ chủ (theo vai trò, BR-F15-04) và Admin xem được; người khác nhận 404. */
   static async getView(id: string, viewer: Actor | null) {
     const viewerId = viewer?.userId ?? null;
     const [row, school] = await Promise.all([
       prisma.community.findUnique({ where: { id }, include: viewInclude(viewerId) }),
       schoolOf(viewerId),
     ]);
-    const isInsider = row?.createdById === viewerId || viewer?.role === 'ADMIN';
+    const isOwner = row?.members[0]?.status === 'ACTIVE' && row.members[0].role === 'OWNER';
+    const isInsider = isOwner || viewer?.role === 'ADMIN';
     if (!row || row.status === 'ARCHIVED' || (row.status !== 'ACTIVE' && !isInsider)) {
       throw new NotFoundError(NOT_FOUND);
     }
@@ -272,8 +279,8 @@ export class CommunityService {
     await findOpen(id);
     const role = await roleIn(id, actor.userId);
     if (!role) throw new BadRequestError('Bạn không phải thành viên của cộng đồng này.');
-    if (role === 'OWNER') throw new BadRequestError('Chủ cộng đồng không thể rời khỏi cộng đồng của mình.');
-    await prisma.communityMember.delete({ where: { communityId_userId: { communityId: id, userId: actor.userId } } });
+    if (role === 'OWNER') throw new BadRequestError('Chủ cộng đồng không thể rời khỏi cộng đồng của mình. Hãy chuyển quyền chủ trước.');
+    await removeUnlessOwner(id, actor.userId);
     return CommunityService.getView(id, actor);
   }
 
@@ -332,7 +339,7 @@ export class CommunityService {
     if (!canManageMember(role, target.role)) throw new ForbiddenError();
 
     const updated = await prisma.communityMember.update({
-      where: { communityId_userId: { communityId: id, userId: targetId } },
+      where: { communityId_userId: { communityId: id, userId: targetId }, role: { not: 'OWNER' } },
       data: dto.role ? { role: dto.role } : { status: 'ACTIVE', joinedAt: new Date() },
     });
     if (!dto.role)
@@ -349,7 +356,7 @@ export class CommunityService {
     const target = await findMember(id, targetId);
     if (!target || target.status === 'BANNED') throw new NotFoundError('Không tìm thấy thành viên phù hợp.');
     if (!canManageMember(role, target.role)) throw new ForbiddenError();
-    await prisma.communityMember.delete({ where: { communityId_userId: { communityId: id, userId: targetId } } });
+    await removeUnlessOwner(id, targetId);
     // Cộng đồng công khai vẫn cho người ngoài đọc chat, chỉ cộng đồng kín mới mất quyền.
     if (community.visibility === 'PRIVATE' && target.status === 'ACTIVE') await revokeCommunityChat(id, targetId, 'KICKED');
   }
@@ -370,7 +377,7 @@ export class CommunityService {
     if (target.status === 'ACTIVE' && !canManageMember(role, target.role)) throw new ForbiddenError();
 
     await prisma.communityMember.update({
-      where: { communityId_userId: { communityId: id, userId: targetId } },
+      where: { communityId_userId: { communityId: id, userId: targetId }, role: { not: 'OWNER' } },
       data: { status: 'BANNED', role: 'MEMBER' },
     });
     await revokeCommunityChat(id, targetId, 'BANNED');

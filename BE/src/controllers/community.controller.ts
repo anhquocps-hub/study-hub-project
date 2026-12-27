@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import { CommunityService } from '../services/community.service.js';
+import { OwnershipService } from '../services/ownership.service.js';
 import { UnauthorizedError } from '../utils/errors.js';
 import { getParamId } from '../utils/params.js';
 import { listCommunitiesQuery, listMembersQuery } from '../validations/community.validation.js';
@@ -79,6 +80,15 @@ export class CommunityController {
   static async cancelJoinRequest(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       res.status(200).json(await CommunityService.cancelJoinRequest(getParamId(req.params.id), requireUser(req)));
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async transferOwnership(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const id = getParamId(req.params.id);
+      res.status(200).json(await OwnershipService.transferCommunity(id, req.body.userId, requireUser(req)));
     } catch (error) {
       next(error);
     }

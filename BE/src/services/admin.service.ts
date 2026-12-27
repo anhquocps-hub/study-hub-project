@@ -77,6 +77,7 @@ async function viewPost(id: string) {
 const adminCommunityInclude = {
   university: { select: { id: true, name: true } },
   createdBy: { select: summarySelect },
+  members: { where: { role: 'OWNER' }, take: 1, select: { user: { select: summarySelect } } },
   _count: { select: { members: { where: { status: 'ACTIVE' } }, posts: { where: { deletedAt: null } } } },
 } satisfies Prisma.CommunityInclude;
 
@@ -95,6 +96,8 @@ function toAdminCommunity(row: AdminCommunityRow) {
     memberCount: row._count.members,
     postCount: row._count.posts,
     createdBy: userSummary(row.createdBy),
+    /** Chủ hiện tại; khác người tạo sau khi chuyển quyền (F15). */
+    owner: row.members[0] ? userSummary(row.members[0].user) : null,
     createdAt: row.createdAt.toISOString(),
   };
 }
