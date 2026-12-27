@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Trạng thái** | Draft (việc giao nhóm, 24/12) |
+| **Trạng thái** | Review (việc giao nhóm, 24/12) |
 | **Ưu tiên** | P2 |
 | **Ước lượng** | 3 ngày cho 1 BE + 1 FE |
 | **Phụ thuộc** | F11 bản tối thiểu (đã có chuông, bảng `notifications`, realtime), F04 (bình luận, lượt thích, nhắc tên), F12 (báo cáo) |

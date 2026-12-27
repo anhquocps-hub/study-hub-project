@@ -87,7 +87,7 @@ Sửa spec **trước**, qua một PR riêng, rồi mới sửa code. Không s�
 | [F09](F09-realtime-chat/spec.md) | Realtime Chat | P0 | Đã triển khai (tuần 5) |
 | F10 | Direct Message | P2 | Đã triển khai ngoài kế hoạch, chưa có spec riêng: nhắn tin 1-1 giữa bạn bè (trang `/messages`, `direct.service`) |
 | [F11](F11-notifications/spec.md) | Notification (bản tối thiểu) | P2 | Đã triển khai (tuần 7) |
-| [F11b](F11b-thong-bao-mo-rong/spec.md) | Thông báo mở rộng: bình luận, lượt thích, nhắc tên, kết quả báo cáo | P2 | Draft (đang làm, bắt đầu từ thông báo bình luận) |
+| [F11b](F11b-thong-bao-mo-rong/spec.md) | Thông báo mở rộng: bình luận, lượt thích, nhắc tên, kết quả báo cáo | P2 | Review (bắt đầu từ thông báo bình luận) |
 | [F12](F12-report-admin/spec.md) | Report và Admin | P2 | Đã triển khai (tuần 8) |
 | [F14](F14-school-verification/spec.md) | Xác minh trường học (email trường) | P1 | Đã triển khai (24/12) |
 | F13 | Online, Typing, Read receipt | P2–P3 | Một phần: danh sách thành viên online / offline trong phòng chat (`presence.service`). Đang gõ và đã xem: chưa làm |
