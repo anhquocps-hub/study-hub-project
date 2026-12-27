@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -77,7 +77,11 @@ describe('UserManagementPage', { timeout: 30_000 }, () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
     await user.type(box, 'Tuấn');
     expect(box).toHaveValue('Minh Tuấn');
-    expect(await screen.findByRole('row', { name: /Minh Tuấn/ }, AFTER_DEBOUNCE)).toBeInTheDocument();
+    const query = new URLSearchParams({ search: 'Minh Tuấn' });
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(`/admin/users?${query}`);
+      expect(rowOf(/Minh Tuấn/)).toBeInTheDocument();
+    }, AFTER_DEBOUNCE);
   });
 
   it('bấm vào hàng mở ngăn chi tiết, bấm ô chọn thì không', async () => {
