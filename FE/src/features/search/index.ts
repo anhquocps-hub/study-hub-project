@@ -8,6 +8,7 @@ export {
   filtersForTab,
   filtersFromParams,
   LEVEL_LABELS,
+  personSchema,
   POST_TYPE_LABELS,
   ROLE_LABELS,
   searchTabSchema,

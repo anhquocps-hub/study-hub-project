@@ -1,17 +1,14 @@
-import { useId, useState } from 'react';
 import { Link } from 'react-router';
-import { Badge, Button, ButtonLink, Skeleton } from '../../../shared/ui';
+import { Badge, ButtonLink } from '../../../shared/ui';
 import { useSuggestedGroups } from '../hooks/useSuggestedGroups';
 import { FIT_LABELS, type MissingInfo, type SuggestedGroup } from '../model/suggestion-schemas';
 import { ReasonList } from './ReasonList';
-import styles from './SuggestedGroups.module.css';
-
-const COLLAPSED = 3;
-const EXPANDED = 6;
+import { SUGGESTION_LIMIT, SuggestionSection } from './SuggestionSection';
+import styles from './SuggestionSection.module.css';
 
 function SuggestedGroupCard({ item: { group, fit, reasons } }: { item: SuggestedGroup }) {
   return (
-    <li className={styles.card}>
+    <li className={`${styles.card} ${styles.cardLink}`}>
       <div className={styles.cardHead}>
         <Badge variant={fit === 'HIGH' ? 'success' : 'neutral'}>{FIT_LABELS[fit]}</Badge>
         <span className={styles.meta}>{group.kind === 'PROJECT' ? 'Dự án' : 'Nhóm học'}</span>
@@ -53,60 +50,19 @@ function CompleteProfile({ missing }: { missing: MissingInfo[] }) {
 
 /** Mục "Gợi ý cho bạn" trên Bảng tin. Tự tải riêng, nên lỗi ở đây không ảnh hưởng danh sách bài (AC-F16-11). */
 export function SuggestedGroups() {
-  const { state, retry } = useSuggestedGroups(EXPANDED);
-  const [isExpanded, setIsExpanded] = useState(false);
-  const titleId = useId();
-  const listId = useId();
+  const { state, retry } = useSuggestedGroups(SUGGESTION_LIMIT);
+  const missing = state.status === 'success' ? state.data.missing : [];
 
   // Hồ sơ đủ mà không có nhóm hợp thì ẩn cả mục
-  if (state.status === 'success' && state.data.items.length === 0 && state.data.missing.length === 0) return null;
+  if (state.status === 'success' && state.data.items.length === 0 && missing.length === 0) return null;
 
-  const items = state.status === 'success' ? state.data.items : [];
   return (
-    <section className={styles.section} aria-labelledby={titleId}>
-      <div className={styles.header}>
-        <h2 id={titleId} className={styles.title}>
-          Gợi ý cho bạn
-        </h2>
-        {items.length > COLLAPSED && (
-          <Button
-            variant="ghost"
-            aria-expanded={isExpanded}
-            aria-controls={listId}
-            onClick={() => setIsExpanded((value) => !value)}
-          >
-            {isExpanded ? 'Thu gọn' : 'Xem thêm'}
-          </Button>
-        )}
-      </div>
-
-      {state.status === 'loading' && (
-        <div className={styles.grid} role="status" aria-label="Đang tải gợi ý">
-          {[0, 1, 2].map((key) => (
-            <div key={key} className={styles.card}>
-              <Skeleton width="50%" />
-              <Skeleton width="80%" />
-              <Skeleton height="40px" />
-            </div>
-          ))}
-        </div>
-      )}
-      {state.status === 'error' && (
-        <div className={styles.panel} role="alert">
-          <p className={styles.panelText}>Không tải được gợi ý. {state.message}</p>
-          <Button variant="secondary" onClick={retry}>
-            Thử lại
-          </Button>
-        </div>
-      )}
-      {state.status === 'success' && items.length === 0 && <CompleteProfile missing={state.data.missing} />}
-      {items.length > 0 && (
-        <ul id={listId} className={styles.grid}>
-          {items.slice(0, isExpanded ? EXPANDED : COLLAPSED).map((item) => (
-            <SuggestedGroupCard key={item.group.id} item={item} />
-          ))}
-        </ul>
-      )}
-    </section>
+    <SuggestionSection
+      title="Gợi ý cho bạn"
+      state={state}
+      onRetry={retry}
+      renderItem={(item) => <SuggestedGroupCard key={item.group.id} item={item} />}
+      empty={<CompleteProfile missing={missing} />}
+    />
   );
 }

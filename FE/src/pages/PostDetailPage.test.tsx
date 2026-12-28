@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../features/auth';
+import { suggestionsApi } from '../features/suggestions/api';
 import { mockDb } from '../test/mock-db';
 import { PostDetailPage } from './PostDetailPage';
 
@@ -80,5 +81,52 @@ describe('PostDetailPage', () => {
 
     expect(await screen.findByText('Trang bảng tin')).toBeInTheDocument();
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+  });
+
+  describe('F16 — Đồng đội phù hợp', () => {
+    const recruit = async () =>
+      (await import('../features/posts/api/posts-api.mock')).createPost({
+        type: 'FIND_TEAMMATE',
+        content: 'Tìm Frontend cho nhóm mình',
+        tags: [],
+        attachmentIds: [],
+        mentionIds: [],
+        project: { projectName: 'Web bán sách', techStack: ['React'], roles: [{ role: 'Frontend', count: 2 }], levels: [], duration: null },
+      });
+
+    it('chủ bài thấy người phù hợp kèm lý do; mời xong thẻ chuyển "Đã mời"', async () => {
+      const post = await recruit();
+      const { user } = renderAt(`/posts/${post.id}`);
+      const section = await screen.findByRole('region', { name: 'Đồng đội phù hợp' });
+      expect(await within(section).findByRole('link', { name: 'Đỗ Quang Khải' })).toHaveAttribute('href', '/users/u-khai');
+      expect(within(section).getByText('Khớp 1/1 kỹ năng: React')).toBeInTheDocument();
+      expect(within(section).getByText('Đang tìm project')).toBeInTheDocument();
+
+      await user.click(within(section).getByRole('button', { name: 'Mời Đỗ Quang Khải' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Mời Đỗ Quang Khải vào nhóm' });
+      expect(within(dialog).getByText('Web bán sách')).toBeInTheDocument();
+      await user.click(within(dialog).getByRole('button', { name: 'Gửi lời mời' }));
+      await user.click(await within(dialog).findByRole('button', { name: 'Xong' }));
+
+      expect(within(section).getByRole('button', { name: 'Đã mời Đỗ Quang Khải' })).toHaveAttribute('aria-disabled', 'true');
+      expect(within(section).getByRole('button', { name: 'Mời Trần Quốc Bảo' })).toBeInTheDocument();
+    });
+
+    it('không có ai phù hợp thì nói rõ và dẫn tới tìm người', async () => {
+      vi.spyOn(suggestionsApi, 'suggestedMembers').mockResolvedValue({ items: [] });
+      const post = await recruit();
+      renderAt(`/posts/${post.id}`);
+      expect(await screen.findByText(/Chưa có sinh viên nào khớp/)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Tìm người' })).toHaveAttribute('href', '/search?tab=people');
+    });
+
+    it('không phải chủ bài thì không có mục này và không gọi API', async () => {
+      const spy = vi.spyOn(suggestionsApi, 'suggestedMembers');
+      renderAt('/posts/post-on-thi-csdl');
+      await screen.findByText(/Cho mình 1 slot với/);
+      expect(screen.queryByRole('heading', { name: 'Đồng đội phù hợp' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Xem đồng đội phù hợp' })).not.toBeInTheDocument();
+      expect(spy).not.toHaveBeenCalled();
+    });
   });
 });

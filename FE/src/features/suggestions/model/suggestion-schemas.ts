@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { groupSchema } from '../../search';
+import { groupSchema, personSchema } from '../../search';
 
 /** Vì sao được gợi ý (BR-F16-06). */
 export const matchReasonSchema = z.discriminatedUnion('type', [
@@ -33,14 +33,28 @@ export const suggestedGroupsSchema = z.object({
 });
 export type SuggestedGroupsResult = z.infer<typeof suggestedGroupsSchema>;
 
-export function reasonText(reason: MatchReason): string {
+export const suggestedMemberSchema = z.object({
+  person: personSchema,
+  score: z.number(),
+  fit: matchFitSchema,
+  reasons: z.array(matchReasonSchema),
+  /** Có bài "Tìm project" mà chủ bài xem được. */
+  seekingProject: z.boolean(),
+});
+export type SuggestedMember = z.infer<typeof suggestedMemberSchema>;
+
+export const suggestedMembersSchema = z.object({ items: z.array(suggestedMemberSchema) });
+export type SuggestedMembersResult = z.infer<typeof suggestedMembersSchema>;
+
+/** `about`: gợi ý đang nói về nhóm (cho tôi) hay về người (cho nhóm tôi). */
+export function reasonText(reason: MatchReason, about: 'group' | 'person' = 'group'): string {
   switch (reason.type) {
     case 'SKILLS':
       return `Khớp ${reason.matched.length}/${reason.total} kỹ năng: ${reason.matched.join(', ')}`;
     case 'LEVEL':
       return 'Trình độ phù hợp';
     case 'SUBJECT':
-      return `Cùng môn ${reason.name}`;
+      return about === 'person' ? `Đang học ${reason.name}` : `Cùng môn ${reason.name}`;
     case 'UNIVERSITY':
       return `Cùng trường ${reason.name}`;
   }
