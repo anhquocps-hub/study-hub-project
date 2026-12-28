@@ -48,7 +48,8 @@ tags:
   - name: F13
     description: |
       Đang gõ và đã xem — specs/F13-dang-go-da-xem/spec.md. Client gửi `typing:start` / `typing:stop` `{ channelId }`
-      qua socket (kênh Space và tin nhắn riêng). Server kiểm tra quyền xem như `channel:join`, giới hạn số lần gửi,
+      qua socket (kênh Space, kênh cộng đồng và tin nhắn riêng). Server kiểm tra quyền xem như `channel:join`
+      (kênh cộng đồng: quyền gửi tin), giới hạn số lần gửi,
       ack báo lỗi nếu bị từ chối. Người khác trong phòng `channel:<id>` nhận `TYPING { channelId, userId, fullName, typing }`.
       Đã xem trong kênh Space: phòng `channel:<id>` nhận
       `CHANNEL_READ { channelId, userId, messageId }` khi mốc đọc của một người tăng. Tin nhắn riêng dùng

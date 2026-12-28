@@ -38,8 +38,15 @@ function typingAllowed(userId: string) {
   return allowed;
 }
 
-/** BR-F13-02: chuyển "đang gõ" cho người khác trong phòng kênh, không lưu lại. */
-async function relayTyping(userId: string, payload: unknown, typing: boolean, ack: unknown) {
+function emitTyping(channelId: string, userId: string, fullName: string, typing: boolean) {
+  io?.to(channelRoom(channelId)).except(userRoom(userId)).emit('TYPING', { channelId, userId, fullName, typing });
+}
+
+/**
+ * BR-F13-02: chuyển "đang gõ" cho người khác trong phòng kênh, không ghi database.
+ * `active`: các kênh kết nối này đang gõ (channelId → tên), để báo thôi gõ khi ngắt kết nối.
+ */
+async function relayTyping(active: Map<string, string>, userId: string, payload: unknown, typing: boolean, ack: unknown) {
   // Client gửi gì cũng được qua socket: chỉ gọi ack khi nó đúng là hàm, để không làm sập server.
   const reply: Ack = (result) => {
     if (typeof ack === 'function') ack(result);
@@ -55,7 +62,9 @@ async function relayTyping(userId: string, payload: unknown, typing: boolean, ac
     reply({ ok: false, error: { message: 'Không tìm thấy kênh.', code: 'NOT_FOUND' } });
     return;
   }
-  io?.to(channelRoom(channelId)).except(userRoom(userId)).emit('TYPING', { channelId, userId, fullName, typing });
+  if (typing) active.set(channelId, fullName);
+  else active.delete(channelId);
+  emitTyping(channelId, userId, fullName, typing);
   reply({ ok: true });
 }
 
@@ -163,13 +172,21 @@ export function initRealtime(server: HttpServer) {
 
     // Xử lý lần lượt: start và stop sát nhau không được tới người nhận sai thứ tự (kẹt "đang gõ").
     let typingQueue = Promise.resolve();
+    const typingIn = new Map<string, string>();
     const onTyping = (typing: boolean) => (payload: unknown, ack: unknown) => {
       typingQueue = typingQueue
-        .then(() => relayTyping(userId, payload, typing, ack))
+        .then(() => relayTyping(typingIn, userId, payload, typing, ack))
         .catch((error: unknown) => console.error('[typing] không chuyển được sự kiện', error));
     };
     socket.on('typing:start', onTyping(true));
     socket.on('typing:stop', onTyping(false));
+    // Đóng tab hoặc rớt mạng: báo thôi gõ ngay, không để người khác chờ 6 giây (BR-F13-03).
+    socket.on('disconnect', () => {
+      typingQueue = typingQueue.then(() => {
+        typingIn.forEach((fullName, channelId) => emitTyping(channelId, userId, fullName, false));
+        typingIn.clear();
+      });
+    });
   });
   return io;
 }
