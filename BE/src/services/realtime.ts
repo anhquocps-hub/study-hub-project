@@ -10,6 +10,8 @@ import { verifyAccessToken } from '../utils/jwt.js';
 let io: Server | null = null;
 
 type Ack = (result: { ok: true } | { ok: false; error: { message: string; code?: string } }) => void;
+/** Client gửi gì qua socket cũng được: chỉ gọi ack khi nó đúng là hàm, nếu không lỗi sẽ làm sập cả server. */
+const toAck = (ack: unknown): Ack => (typeof ack === 'function' ? (ack as Ack) : () => undefined);
 /** Kiểm tra quyền đọc kênh; gán từ message.service để tránh import vòng. */
 type ReadCheck = (channelId: string, userId: string) => Promise<boolean>;
 let canReadChannel: ReadCheck = async () => false;
@@ -102,20 +104,20 @@ export function initRealtime(server: HttpServer) {
     connected(userId);
     socket.on('disconnect', () => disconnected(userId));
 
-    socket.on('channel:join', async (payload: { channelId?: unknown }, ack?: Ack) => {
+    socket.on('channel:join', async (payload: { channelId?: unknown }, ack?: unknown) => {
       const channelId = typeof payload?.channelId === 'string' ? payload.channelId : '';
       const allowed = channelId ? await canReadChannel(channelId, userId).catch(() => false) : false;
       if (!allowed) {
-        ack?.({ ok: false, error: { message: 'Không tìm thấy kênh.', code: 'NOT_FOUND' } });
+        toAck(ack)({ ok: false, error: { message: 'Không tìm thấy kênh.', code: 'NOT_FOUND' } });
         return;
       }
       await socket.join(channelRoom(channelId));
-      ack?.({ ok: true });
+      toAck(ack)({ ok: true });
     });
 
-    socket.on('channel:leave', async (payload: { channelId?: unknown }, ack?: Ack) => {
+    socket.on('channel:leave', async (payload: { channelId?: unknown }, ack?: unknown) => {
       if (typeof payload?.channelId === 'string') await socket.leave(channelRoom(payload.channelId));
-      ack?.({ ok: true });
+      toAck(ack)({ ok: true });
     });
   });
   return io;
