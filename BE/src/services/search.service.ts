@@ -79,7 +79,7 @@ function postWhere(viewer: Viewer, words: string[], f: SearchFilters): Prisma.Po
 /** Nhóm = bài tuyển (FIND_TEAMMATE, FIND_STUDY_GROUP) cùng Space của nó (PRD mục 21–22). */
 const groupWhere: Prisma.PostWhereInput = { recruitment: { isNot: null } };
 
-function toGroupView(row: PostRow, viewerId: string) {
+export function toGroupView(row: PostRow, viewerId: string) {
   const post = toPostView(row, viewerId);
   const r = post.recruitment!;
   const sg = r.studyGroup;

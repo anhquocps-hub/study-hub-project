@@ -16,6 +16,7 @@ import { postRouter } from './routes/post.routes.js';
 import { profileRouter } from './routes/profile.routes.js';
 import { schoolVerificationRouter } from './routes/school-verification.routes.js';
 import { spaceRouter } from './routes/space.routes.js';
+import { suggestionRouter } from './routes/suggestion.routes.js';
 import { userRouter } from './routes/user.routes.js';
 
 export const app = express();
@@ -49,6 +50,7 @@ app.use(postRouter);
 app.use(membershipRouter);
 app.use(messageRouter);
 app.use(searchRouter);
+app.use(suggestionRouter);
 app.use(notificationRouter);
 app.use(reportRouter);
 app.use(adminRouter);
