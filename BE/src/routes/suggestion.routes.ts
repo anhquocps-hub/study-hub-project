@@ -6,3 +6,4 @@ import { authenticate } from '../middlewares/auth.middleware.js';
 export const suggestionRouter = Router();
 
 suggestionRouter.get('/suggestions/groups', authenticate, SuggestionController.groups);
+suggestionRouter.get('/posts/:postId/suggested-members', authenticate, SuggestionController.members);

@@ -169,3 +169,116 @@ test('AC-F16-10: hồ sơ trống thì trả missing; limit sai trả 400; chưa
   }
   assert.equal((await send('GET', '/suggestions/groups')).status, 401);
 });
+
+// ---------- Đồng đội cho nhóm tôi ----------
+
+type Member = { person: { id: string }; score: number; fit: string; reasons: { type: string }[]; seekingProject: boolean };
+
+async function members(owner: User, postId: string) {
+  const res = await owner.call('GET', `/posts/${postId}/suggested-members?limit=20`);
+  assert.equal(res.status, 200, res.text);
+  return res.json.items as Member[];
+}
+
+test('BR-F16-04: đồng đội điểm cao trước, bằng điểm thì đang tìm project, rồi cùng ngành với chủ bài', async () => {
+  const names = ['ddchu', 'ddnganh', 'ddtim', 'ddkhac', 'ddthap'];
+  const [owner, major, seeker, plain, low] = await Promise.all(names.map((n) => signUp(n, 'hcmute')));
+  const [a, b] = [`${KEY}dd`, `${KEY}ddb`];
+  for (const u of [major, seeker, plain]) await setSkills(u, a, b);
+  await setSkills(low, a);
+  await setSkills(owner, a, b);
+  await prisma.profile.updateMany({ where: { userId: { in: [owner.id, major.id] } }, data: { majorId: 'hcmute_se' } });
+  await ok(seeker, 'POST', '/posts', {
+    type: 'FIND_PROJECT', content: `Tìm project ${KEY}`,
+    seeking: { skills: [{ name: a, level: 'INTERMEDIATE' }], desiredRole: 'Backend' },
+  });
+  const id = await projectPost(owner, [a, b]);
+
+  const items = await members(owner, id);
+  assert.deepEqual(items.map((i) => i.person.id), [seeker.id, major.id, plain.id, low.id]);
+  assert.deepEqual(items.map((i) => i.seekingProject), [true, false, false, false]);
+  assert.deepEqual(items.map((i) => i.score), [100, 100, 100, 65]);
+  // Cùng một cặp thì hai hướng ra cùng điểm và lý do
+  const reverse = (await suggest(low)).items.find((i) => i.group.postId === id);
+  assert.equal(reverse?.score, items[3].score);
+  assert.deepEqual(reverse?.reasons, items[3].reasons);
+});
+
+test('AC-F16-08: bỏ người đang xin, bị từ chối, đang được mời, đã từ chối, đã vào, bị chặn, bị khóa', async () => {
+  const [owner, me] = [await signUp('mlchu', 'hcmute'), await signUp('mltoi', 'hcmute')];
+  const tech = `${KEY}ml`;
+  await setSkills(me, tech);
+  await setSkills(owner, tech);
+  const id = await projectPost(owner, [tech]);
+  const seen = async (postId: string) => {
+    const found = (await members(owner, postId)).map((i) => i.person.id);
+    assert.ok(!found.includes(owner.id), 'không gợi ý chính chủ bài');
+    return found.includes(me.id);
+  };
+  assert.ok(await seen(id));
+
+  const request = await ok(me, 'POST', `/posts/${id}/join-requests`, {});
+  assert.ok(!(await seen(id)), 'đang xin vào');
+  await ok(owner, 'POST', `/join-requests/${request.id}/reject`);
+  assert.ok(!(await seen(id)), 'từng bị từ chối');
+
+  const second = await projectPost(owner, [tech]);
+  const first = await ok(owner, 'POST', `/posts/${second}/invitations`, { inviteeId: me.id });
+  assert.ok(!(await seen(second)), 'đang được mời');
+  await ok(owner, 'DELETE', `/invitations/${first.id}`);
+  assert.ok(await seen(second), 'chủ bài đã rút lời mời thì gợi ý lại');
+  const again = await ok(owner, 'POST', `/posts/${second}/invitations`, { inviteeId: me.id });
+  await ok(me, 'POST', `/invitations/${again.id}/decline`);
+  assert.ok(!(await seen(second)), 'đã từ chối lời mời');
+
+  const third = await projectPost(owner, [tech]);
+  const accepted = await ok(owner, 'POST', `/posts/${third}/invitations`, { inviteeId: me.id });
+  await ok(me, 'POST', `/invitations/${accepted.id}/accept`);
+  assert.ok(!(await seen(third)), 'đã là thành viên');
+  const space = await prisma.space.findFirstOrThrow({ where: { recruitment: { postId: third } } });
+  await ok(owner, 'POST', `/spaces/${space.id}/members/${me.id}/ban`);
+  assert.ok(!(await seen(third)), 'bị chặn khỏi nhóm');
+
+  const fourth = await projectPost(owner, [tech]);
+  assert.ok(await seen(fourth));
+  await prisma.user.update({ where: { id: me.id }, data: { status: 'BANNED' } });
+  assert.ok(!(await seen(fourth)), 'tài khoản bị khóa');
+  await prisma.user.update({ where: { id: me.id }, data: { status: 'ACTIVE' } });
+  await prisma.recruitment.update({ where: { postId: fourth }, data: { status: 'FULL' } });
+  assert.deepEqual(await members(owner, fourth), [], 'bài đã đủ người');
+});
+
+test('AC-F16-08 / BR-F16-10: bài trong cộng đồng chỉ gợi ý thành viên cộng đồng', async () => {
+  const [owner, me] = [await signUp('mcchu', 'hcmute'), await signUp('mctoi', 'hcmute')];
+  const tech = `${KEY}mc`;
+  await setSkills(me, tech);
+  const communityId = await newCommunity('Đồng đội');
+  await ok(owner, 'POST', `/communities/${communityId}/join`);
+  const id = await projectPost(owner, [tech], { communityId });
+  assert.deepEqual(await members(owner, id), []);
+  await ok(me, 'POST', `/communities/${communityId}/join`);
+  assert.deepEqual((await members(owner, id)).map((i) => i.person.id), [me.id]);
+});
+
+test('AC-F16-09: chỉ chủ bài xem được; không trả email, MSSV hay danh sách môn', async () => {
+  const [owner, me] = [await signUp('qcchu', 'hcmute'), await signUp('qctoi', 'uit')];
+  await prisma.user.update({ where: { id: me.id }, data: { studentId: `SV${KEY}` } });
+  await prisma.userSubject.create({ data: { userId: me.id, subjectId: subject.id } });
+  const id = await studyPost(owner);
+  const path = `/posts/${id}/suggested-members`;
+
+  assert.equal((await me.call('GET', path)).status, 403);
+  assert.equal((await send('GET', path)).status, 401);
+  assert.equal((await owner.call('GET', `${path}?limit=21`)).status, 400);
+  assert.equal((await owner.call('GET', '/posts/khong-co/suggested-members')).status, 404);
+  const general = await ok(owner, 'POST', '/posts', { type: 'GENERAL', content: `Bài thường ${KEY}` });
+  assert.equal((await owner.call('GET', `/posts/${general.id}/suggested-members`)).status, 404);
+
+  const res = await owner.call('GET', path);
+  const item = (res.json.items as Member[]).find((i) => i.person.id === me.id);
+  assert.equal(item?.score, 75);
+  assert.deepEqual(item?.reasons, [{ type: 'SUBJECT', name: subject.name }]);
+  assert.ok(!res.text.includes(me.email));
+  assert.ok(!res.text.includes(`SV${KEY}`));
+  assert.ok(!('subjects' in item!.person));
+});

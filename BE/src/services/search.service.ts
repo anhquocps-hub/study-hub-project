@@ -107,7 +107,7 @@ export function toGroupView(row: PostRow, viewerId: string) {
 
 // ---------- Người ----------
 
-const personInclude = {
+export const personInclude = {
   university: { select: { id: true } },
   ...verificationSelect,
   profile: { select: { avatarUrl: true, cohort: true, bio: true, skills: true, major: { select: { name: true } } } },
@@ -127,7 +127,7 @@ function personWhere(words: string[], f: SearchFilters): Prisma.UserWhereInput[]
   return where;
 }
 
-function toPersonView(row: PersonRow) {
+export function toPersonView(row: PersonRow) {
   const skills = Array.isArray(row.profile?.skills)
     ? row.profile.skills
         .map((s) => (typeof s === 'string' ? s : s && typeof s === 'object' && !Array.isArray(s) ? String(s.name ?? '') : ''))

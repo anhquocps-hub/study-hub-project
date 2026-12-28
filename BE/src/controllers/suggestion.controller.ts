@@ -9,4 +9,10 @@ export const SuggestionController = {
       .then((result) => res.status(200).json(result))
       .catch(next);
   },
+
+  members: (req: Request, res: Response, next: NextFunction) => {
+    SuggestionService.membersFor(String(req.params.postId), requireUser(req), suggestionQuery.parse(req.query))
+      .then((result) => res.status(200).json(result))
+      .catch(next);
+  },
 };
