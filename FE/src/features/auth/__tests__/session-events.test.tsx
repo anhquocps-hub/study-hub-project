@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LoginPage } from '../../../pages/LoginPage';
-import { request } from '../../../services/http-client';
+import { ApiError, request } from '../../../services/http-client';
 import { mockDb } from '../../../test/mock-db';
 import * as mockAuthApi from '../api/auth-api.mock';
 import { AuthProvider, GuestOnly, RequireAuth, useAuth } from '..';
@@ -135,6 +135,33 @@ describe('AuthProvider — hết phiên / bị khóa giữa chừng', () => {
     renderApp();
     expect(await screen.findByRole('heading', { name: 'Đăng nhập tài khoản' })).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('Tài khoản của bạn đã bị khóa do vi phạm tiêu chuẩn.');
+  });
+
+  it.each([
+    [0, 'Không kết nối được máy chủ. Vui lòng thử lại.'],
+    [500, 'Đã có lỗi xảy ra. Vui lòng thử lại.'],
+    [429, 'Bạn thao tác quá nhanh.'],
+  ])('tải lại trang gặp lỗi tạm thời (%i) thì báo lỗi, thử lại thì vào được trang', async (status, message) => {
+    vi.spyOn(mockAuthApi, 'getMe').mockRejectedValueOnce(new ApiError(status, message));
+    renderApp();
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(screen.queryByRole('heading', { name: 'Đăng nhập tài khoản' })).not.toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Thử lại' }));
+    expect(await screen.findByText('Trang bảng tin')).toBeInTheDocument();
+  });
+
+  it('thử lại vẫn lỗi thì báo lỗi tiếp; thử lại mà hết phiên thì về trang đăng nhập', async () => {
+    mockDb.session.end();
+    const error = new ApiError(0, 'Không kết nối được máy chủ. Vui lòng thử lại.');
+    const getMe = vi.spyOn(mockAuthApi, 'getMe').mockRejectedValueOnce(error).mockRejectedValueOnce(error);
+    renderApp();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Thử lại' }));
+    await user.click(await screen.findByRole('button', { name: 'Thử lại' }));
+
+    expect(await screen.findByRole('heading', { name: 'Đăng nhập tài khoản' })).toBeInTheDocument();
+    expect(getMe).toHaveBeenCalledTimes(3);
   });
 
   it('khách chưa đăng nhập gặp 401 thì không hiện thông báo hết phiên', async () => {
