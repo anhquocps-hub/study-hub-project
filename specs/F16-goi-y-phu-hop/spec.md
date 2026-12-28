@@ -140,3 +140,4 @@ Không có câu hỏi chặn. Trọng số ở mục 4.1 do nhóm tự đặt, s
 | Ngày | Thay đổi | Người |
 |---|---|---|
 | 28/12/2026 | Tạo bản đầu kèm OpenAPI; luật chấm điểm `match.policy.ts` | Như Quỳnh |
+| 28/12/2026 | Xong API, giao diện và E2E (kịch bản J). Đo với 300 bài, 1.000 tài khoản trên máy local: p95 dưới 50 ms | Như Quỳnh |

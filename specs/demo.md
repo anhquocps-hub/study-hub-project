@@ -1,7 +1,7 @@
 # Kịch bản demo MVP
 
 > Hai kịch bản ở PRD mục 43. Chạy được hai kịch bản này là chứng minh được giá trị cốt lõi của sản phẩm: tìm đúng người → vào nhóm → làm việc cùng nhau ngay.
-> Thời lượng: khoảng 21 phút (mở đầu C: 4 phút, A: 5 phút, B: 5 phút, D quản trị: 5 phút, phần thêm: 2 phút). Mỗi bảng có cột **Màn hình phải thấy** để người bấm biết thao tác đã đúng chưa trước khi nói tiếp. Hết giờ thì bỏ phần thêm trước, rồi rút C còn bước 1–3, rồi rút D còn D2 và D4. Không bỏ hẳn D: đây là phần duy nhất cho thấy vai trò admin.
+> Thời lượng: khoảng 23 phút (mở đầu C: 4 phút, A: 5 phút, B: 5 phút, D quản trị: 5 phút, phần thêm: 4 phút). Mỗi bảng có cột **Màn hình phải thấy** để người bấm biết thao tác đã đúng chưa trước khi nói tiếp. Hết giờ thì bỏ phần thêm trước, rồi rút C còn bước 1–3, rồi rút D còn D2 và D4. Không bỏ hẳn D: đây là phần duy nhất cho thấy vai trò admin.
 
 ## 1. Chuẩn bị (trước buổi demo một ngày)
 
@@ -182,7 +182,22 @@ Trước khi bắt đầu, thanh bên admin phải hiện **1 mới** ở mục 
 - **Nếu số trên thanh bên không đổi:** bấm sang mục khác rồi quay lại. Số tải lại theo mỗi thao tác, F5 cũng được.
 - **Tập lại:** các bước 4, 11, 14, 17, 20, 22 thay đổi dữ liệu (bước 29–34 tự trả lại nếu làm đủ bước mở khóa). Chạy `cd BE && npm run db:reset` rồi `npm run db:seed:extra`, sau đó kiểm tra thanh bên hiện **1 mới** và **5**.
 
-## 6. Phần thêm, nếu còn thời gian (khoảng 2 phút)
+## 6. Phần thêm, nếu còn thời gian (khoảng 4 phút)
+
+### Gợi ý phù hợp (F16, 2 phút)
+
+Ưu tiên phần này nếu chỉ còn thời gian cho một mục. Mật khẩu `demo1234`. Số liệu dưới đây là của dữ liệu ở bước chuẩn bị 1.8.
+
+| # | Cửa sổ | Thao tác | Màn hình phải thấy | Nói |
+|---|---|---|---|---|
+| 1 | B | Đăng nhập `demo@studyhub.vn` → **Bảng tin**, chỉ vào mục **Gợi ý cho bạn** | 3 thẻ, trong đó Expense Tracker ghi **Rất phù hợp**, "Khớp 2/3 kỹ năng: React, PostgreSQL", "Trình độ phù hợp", "Cùng trường HCMUTE" | "Không cần tìm hay lọc, nhóm phù hợp hiện sẵn, và luôn nói rõ vì sao. Điểm tính theo luật cố định, không dùng AI." |
+| 2 | A | Đăng nhập `minh@studyhub.vn` → bài Expense Tracker trên Bảng tin → **Xem đồng đội phù hợp** | Mục **Đồng đội phù hợp**, Sinh viên Demo đứng đầu, cùng các lý do như ở cửa sổ B | "Chủ nhóm cũng không phải ngồi chờ người xin vào." |
+| 3 | A | Bấm **Mời** ở Sinh viên Demo → **Gửi lời mời** → **Xong** | Nút đổi thành **Đã mời**. Chuông bên B hiện số | |
+| 4 | B | Bấm chuông → thông báo "Trần Quang Minh mời bạn vào Expense Tracker" → **Chấp nhận** | Vào thẳng Space Expense Tracker | "Từ gợi ý đến làm việc cùng nhau chỉ vài lần bấm." |
+
+Nếu đã chạy kịch bản B bằng tài khoản Demo, thẻ nhóm học vừa vào sẽ không còn trong gợi ý. Đó là đúng.
+
+### Khác (2 phút)
 
 - **Trong chat:** trả lời một tin, sửa tin, gửi `**in đậm**` và `` `code` ``, đính kèm ảnh. Chủ nhóm xóa tin của thành viên.
 - **Mất mạng:** tắt Wi-Fi ở cửa sổ B → banner "Đang kết nối lại…". Bên A gửi 2 tin. Bật Wi-Fi lại → B tự có đủ 2 tin, không trùng.
