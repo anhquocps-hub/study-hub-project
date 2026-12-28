@@ -146,6 +146,9 @@ export async function seed() {
   const subjectIds = await seedSubjects();
   console.log('✓ Seed môn học theo ngành');
 
+  // Có môn học để tài khoản này thấy cả gợi ý nhóm học, không chỉ dự án (F16)
+  await linkSubjects(demoUser.id, 'hcmute', ['IT204', 'SE347'], subjectIds);
+
   const demoUsers = await seedScenarioUsers(defaultPasswordHash, subjectIds);
   console.log(`✓ Seed tài khoản kịch bản demo (${DEMO_USERS.map((u) => u.email).join(', ')} / demo1234)`);
 
@@ -269,6 +272,18 @@ const DEMO_USERS = [
   },
 ];
 
+async function linkSubjects(userId: string, universityId: string, codes: string[], subjectIds: Map<string, string>) {
+  for (const code of codes) {
+    const subjectId = subjectIds.get(`${universityId}:${code}`);
+    if (!subjectId) continue;
+    await prisma.userSubject.upsert({
+      where: { userId_subjectId: { userId, subjectId } },
+      update: {},
+      create: { userId, subjectId },
+    });
+  }
+}
+
 async function seedScenarioUsers(passwordHash: string, subjectIds: Map<string, string>): Promise<string[]> {
   const ids: string[] = [];
   for (const u of DEMO_USERS) {
@@ -292,15 +307,7 @@ async function seedScenarioUsers(passwordHash: string, subjectIds: Map<string, s
         profile: { create: profile },
       },
     });
-    for (const code of u.subjects) {
-      const subjectId = subjectIds.get(`${u.universityId}:${code}`);
-      if (!subjectId) continue;
-      await prisma.userSubject.upsert({
-        where: { userId_subjectId: { userId: user.id, subjectId } },
-        update: {},
-        create: { userId: user.id, subjectId },
-      });
-    }
+    await linkSubjects(user.id, u.universityId, u.subjects, subjectIds);
     ids.push(user.id);
   }
   return ids;

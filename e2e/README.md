@@ -6,6 +6,7 @@ Playwright chạy hai kịch bản ở PRD mục 43 trên BE thật, chỉ thao 
 |---|---|
 | `tests/scenario-a.spec.ts` | A đăng ký → thêm kỹ năng React → đăng Find Teammate → B tìm "React" → xin vào → A chấp nhận → Space → chat realtime → F5 vẫn còn tin |
 | `tests/scenario-b.spec.ts` | A đăng Find Study Group (HCMUTE, Cơ sở dữ liệu, HK1, Teacher A, lớp DB01-…) → B lọc đúng môn / lớp / giảng viên / học kỳ → xin vào → chấp nhận → Space → chat |
+| `tests/scenario-j.spec.ts` | F16: B được mời bổ sung hồ sơ → thêm kỹ năng → Bảng tin gợi ý bài của A kèm lý do → A thấy B trong "Đồng đội phù hợp", mời → B chấp nhận → Space |
 
 Test cũng fail nếu trang có lỗi JS hoặc API trả 5xx.
 
