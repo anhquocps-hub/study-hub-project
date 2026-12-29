@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Trạng thái** | Đã code BE, FE, test trên nhánh `feature/f13-dang-go-da-xem`; chờ nhóm chốt Q-F13-02 và Q-F13-04 trước khi merge |
+| **Trạng thái** | Đã triển khai (29/12) |
 | **Ưu tiên** | P2 |
 | **Ước lượng** | 2–3 ngày cho 1 BE + 1 FE |
 | **Phụ thuộc** | F09 (chat realtime), F10 (nhắn tin riêng). Đã có: danh sách online / offline (`presence.service.ts`) |
@@ -93,9 +93,9 @@ Ghi các mục trên vào [`openapi.yaml`](../api/openapi.yaml), tag `F13`. Sự
 ## 11. Câu hỏi còn mở
 
 - **Q-F13-01:** Kênh đông (trên 50 người) có nên ẩn danh sách đã xem cho đỡ rối không? — *Đề xuất:* chỉ hiện số "Đã xem 37" khi trên 20 người. — *Chặn:* không. — Đã làm theo đề xuất.
-- **Q-F13-02:** Kênh của cộng đồng có làm "đang gõ" và "đã xem" không? Mục 2 chỉ nói kênh Space và tin nhắn riêng, nhưng cộng đồng dùng chung khung chat và chung API kênh. — *Đề xuất:* không làm; server từ chối ở kênh cộng đồng. — *Đề xuất mới (28/12, chờ nhóm chốt):* làm "đang gõ" cho cộng đồng, không làm "đã xem" vì quá đông. — *Chặn:* có.
+- **Q-F13-02:** Kênh của cộng đồng có làm "đang gõ" và "đã xem" không? Mục 2 chỉ nói kênh Space và tin nhắn riêng, nhưng cộng đồng dùng chung khung chat và chung API kênh. — *Quyết định (29/12, trưởng nhóm):* làm "đang gõ" cho cộng đồng, chỉ người có quyền gửi tin mới phát được (BR-F13-02). Không làm "đã xem" vì cộng đồng quá đông.
 - **Q-F13-03:** BR-F13-02 cho gửi sự kiện gõ khi có quyền **xem** kênh. Space đã đóng hoặc hai người đã hủy kết bạn thì vẫn xem được nhưng không gửi tin được. — *Quyết định (27/12, Huy Tuấn):* giữ BR-F13-02, kiểm tra quyền xem như `channel:join`. FE ẩn ô nhập khi không gửi được nên người dùng bình thường không phát sự kiện gõ.
-- **Q-F13-04:** Tin nhắn riêng: A cần biết mốc đọc của B, cả sau khi F5, nhưng API cuộc trò chuyện hiện chỉ trả `unread` của chính người xem. Mốc đang có là thời gian (`readAtA` / `readAtB`), không phải mã tin như `CHANNEL_READ`. — *Đề xuất:* thêm trường `otherReadAt` vào cuộc trò chuyện, và phát sự kiện riêng `DIRECT_READ` `{ conversationId, userId, readAt }` cho cả hai người. Hai API `read` / `reads` của kênh chỉ dùng cho kênh Space. — *Chặn:* có.
+- **Q-F13-04:** Tin nhắn riêng: A cần biết mốc đọc của B, cả sau khi F5, nhưng API cuộc trò chuyện hiện chỉ trả `unread` của chính người xem. Mốc đang có là thời gian (`readAtA` / `readAtB`), không phải mã tin như `CHANNEL_READ`. — *Quyết định (29/12, trưởng nhóm):* thêm trường `otherReadAt` vào cuộc trò chuyện, và phát sự kiện riêng `DIRECT_READ` `{ conversationId, userId, readAt }` cho cả hai người. Hai API `read` / `reads` của kênh chỉ dùng cho kênh Space.
 
 ## Lịch sử
 
@@ -106,3 +106,4 @@ Ghi các mục trên vào [`openapi.yaml`](../api/openapi.yaml), tag `F13`. Sự
 | 27/12/2026 | Khai báo API "đã xem" và sự kiện "đang gõ" trong `openapi.yaml` theo đề xuất ở Q-F13-02 và Q-F13-04 (chờ nhóm chốt); chốt Q-F13-03 | Huy Tuấn |
 | 27/12/2026 | BE: bảng `channel_reads`, API `read` / `reads`, `otherReadAt`, sự kiện `CHANNEL_READ`, `DIRECT_READ`, `typing:*`, `TYPING`; test `read-typing.api.test.ts`. sau đó FE (`useTyping`, `useReadReceipts`, `ChatWorkspace`, `DirectChat`, `MessagesPage`), test `TypingAndRead.test.tsx` và E2E trong kịch bản A | Huy Tuấn |
 | 28/12/2026 | Thêm "đang gõ" ở kênh cộng đồng (cần quyền gửi tin); server tự phát thôi gõ khi ngắt kết nối | Như Quỳnh |
+| 29/12/2026 | Chốt Q-F13-02 và Q-F13-04; đã merge vào `dev` (#52, gồm #54) | Trưởng nhóm |
