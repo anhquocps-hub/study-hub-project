@@ -110,7 +110,7 @@ export async function confirmSignup(signupId: string, code: string): Promise<Use
       avatarUrl: null,
       coverUrl: null,
       schoolVerified: true,
-      studentId: input.studentId === '' ? null : input.studentId,
+      studentId: /^(\d{6,12})@/.exec(input.email)?.[1] ?? null, // giống BE (BR-F14b-22)
       university,
       major: null, // chưa có ngành → profileCompleted = false → chuyển sang trang hoàn thiện hồ sơ
       cohort: null,

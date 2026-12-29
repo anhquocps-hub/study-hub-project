@@ -46,11 +46,12 @@ describe('Đăng ký bằng email trường (F14b)', () => {
     vi.spyOn(mockDb, 'delay').mockResolvedValue(undefined);
   });
 
-  it('AC-F14b-01: nhận ra trường từ đuôi email, nhập đúng mã thì có tài khoản đã xác minh', async () => {
+  it('AC-F14b-01, 16: không hỏi MSSV, nhận ra trường từ đuôi email, nhập đúng mã thì có tài khoản đã xác minh', async () => {
     const user = renderPage();
     await fillForm(user, '22520001@gm.uit.edu.vn');
     expect(await screen.findByText(/Công nghệ Thông tin.*\(UIT\)/)).toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: /Mã số SV|MSSV/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
 
     expect(await screen.findByRole('heading', { name: 'Nhập mã xác minh' })).toBeInTheDocument();
@@ -64,6 +65,7 @@ describe('Đăng ký bằng email trường (F14b)', () => {
     expect(await screen.findByText('Bước chọn ngành')).toBeInTheDocument();
     const created = mockDb.findUserByEmail('22520001@gm.uit.edu.vn');
     expect(mockDb.getProfile(created!.id)?.university?.id).toBe('uit');
+    expect(mockDb.getProfile(created!.id)?.studentId).toBe('22520001');
     expect(mockSchool.isVerified(created!.id, 'uit')).toBe(true);
   });
 

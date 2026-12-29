@@ -5,6 +5,7 @@ import { AppError, BadRequestError, ConflictError, TooManyRequestsError } from '
 import { hashPassword } from '../utils/hash.js';
 import { hashToken } from '../utils/jwt.js';
 import { sendSignupCodeEmail } from '../utils/mailer.js';
+import { studentIdFromEmail } from '../utils/student-id.js';
 import type { RegisterDto } from '../validations/auth.validation.js';
 import { AuthService, type AuthResult } from './auth.service.js';
 import { reindexUser } from './search-index.js';
@@ -120,7 +121,7 @@ export class SignupService {
           email,
           fullName: dto.fullName,
           passwordHash,
-          studentId: dto.studentId ?? null,
+          studentId: studentIdFromEmail(email),
           codeHash,
           expiresAt: new Date(now.getTime() + CODE_TTL_MS),
           sentAt: [now],

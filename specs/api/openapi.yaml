@@ -69,7 +69,7 @@ paths:
       summary: Gửi form đăng ký, nhận mã qua email trường (BR-F14b-01 → 05)
       description: |
         Chưa tạo tài khoản: BE lưu một đăng ký chờ và gửi mã 6 số tới email. Trường lấy từ đuôi email, `universityId` nếu có gửi thì bị bỏ qua.
-        Mật khẩu 8–72 ký tự, có chữ cái và chữ số. MSSV tối đa 20 ký tự, chỉ chữ không dấu và số; chuỗi rỗng lưu `null`.
+        Mật khẩu 8–72 ký tự, có chữ cái và chữ số. MSSV lấy từ email khi phần trước @ toàn chữ số, `studentId` nếu có gửi thì bị bỏ qua (BR-F14b-22).
       security: []
       requestBody:
         required: true
@@ -82,7 +82,6 @@ paths:
                 fullName: { type: string, minLength: 2, maxLength: 50 }
                 email: { type: string, format: email, description: 'Email trường. Không phân biệt hoa thường, được cắt khoảng trắng', examples: [22520001@gm.uit.edu.vn] }
                 password: { type: string, minLength: 8, maxLength: 72, description: Có ít nhất một chữ cái và một chữ số }
-                studentId: { type: [string, 'null'], maxLength: 20, pattern: '^[A-Za-z0-9]*$' }
                 acceptTerms: { type: boolean, const: true }
       responses:
         '202':

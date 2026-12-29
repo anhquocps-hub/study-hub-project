@@ -25,7 +25,6 @@ export async function register(input: RegisterInput): Promise<PendingSignup> {
       fullName: input.fullName,
       email: input.email,
       password: input.password,
-      studentId: input.studentId === '' ? null : input.studentId,
       acceptTerms: input.acceptTerms,
     }),
   });

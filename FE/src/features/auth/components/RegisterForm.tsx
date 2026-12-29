@@ -7,7 +7,6 @@ import {
   Button,
   Checkbox,
   IconArrowRight,
-  IconHash,
   IconIdCard,
   IconLock,
   IconMail,
@@ -21,12 +20,11 @@ import styles from './AuthForm.module.css';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
 
 /** Các ô mà BE có thể trả lỗi riêng (fieldErrors) để hiện ngay dưới ô đó. */
-const SERVER_FIELDS = ['fullName', 'email', 'studentId', 'password'] as const;
+const SERVER_FIELDS = ['fullName', 'email', 'password'] as const;
 
 const EMPTY: RegisterInput = {
   fullName: '',
   email: '',
-  studentId: '',
   password: '',
   confirmPassword: '',
   acceptTerms: false,
@@ -95,25 +93,15 @@ export function RegisterForm({ initialValues = EMPTY, onCodeSent }: RegisterForm
     <form className={styles.form} onSubmit={handleRegister} noValidate>
       {errors.root?.server && <Alert>{errors.root.server.message}</Alert>}
 
-      <div className={`${styles.row} ${styles.rowName}`}>
-        <TextField
-          label="Họ và tên đầy đủ"
-          autoComplete="name"
-          placeholder="vd: Nguyễn Minh Tuấn"
-          required
-          leadingIcon={<IconIdCard />}
-          error={errors.fullName?.message}
-          {...register('fullName')}
-        />
-        <TextField
-          label="Mã số SV (tùy chọn)"
-          autoComplete="off"
-          placeholder="vd: 21110034"
-          leadingIcon={<IconHash />}
-          error={errors.studentId?.message}
-          {...register('studentId')}
-        />
-      </div>
+      <TextField
+        label="Họ và tên đầy đủ"
+        autoComplete="name"
+        placeholder="vd: Nguyễn Minh Tuấn"
+        required
+        leadingIcon={<IconIdCard />}
+        error={errors.fullName?.message}
+        {...register('fullName')}
+      />
 
       <TextField
         label="Email trường"

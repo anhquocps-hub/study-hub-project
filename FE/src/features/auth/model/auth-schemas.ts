@@ -51,12 +51,6 @@ export const passwordField = z
 const registerFields = z.object({
   fullName: z.string().trim().min(2, 'Họ tên cần ít nhất 2 ký tự.').max(50, 'Họ tên tối đa 50 ký tự.'),
   email: emailField,
-  /** MSSV không bắt buộc; để trống thì gửi null. */
-  studentId: z
-    .string()
-    .trim()
-    .max(20, 'MSSV tối đa 20 ký tự.')
-    .regex(/^[A-Za-z0-9]*$/, 'MSSV chỉ gồm chữ không dấu và số.'),
   password: passwordField,
   confirmPassword: z.string().min(1, 'Vui lòng nhập lại mật khẩu.'),
   acceptTerms: z.boolean().refine((accepted) => accepted, 'Bạn cần đồng ý với điều khoản để tạo tài khoản.'),
