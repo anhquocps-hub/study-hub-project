@@ -124,7 +124,11 @@ export function RegisterForm({ initialValues = EMPTY, onCodeSent }: RegisterForm
         required
         leadingIcon={<IconMail />}
         hint={
-          school ? <span className={styles.school}>{school.name}</span> : 'Mã xác minh sẽ được gửi tới email này.'
+          school ? (
+            <span className={styles.school}>{school.name}</span>
+          ) : isUnsupported ? undefined : (
+            'Mã xác minh sẽ được gửi tới email này.'
+          )
         }
         error={errors.email?.message ?? (isUnsupported ? UNSUPPORTED : undefined)}
         {...register('email')}

@@ -57,7 +57,7 @@ Mặc định `BE/.env` để trống SMTP nên mã OTP chỉ in ra terminal BE.
    SMTP_FROM="UniSpace <no-reply@unispace.local>"
    ```
 
-3. Mở `http://localhost:8025`. Mail quên mật khẩu và mã xác minh trường đều vào đây, kể cả gửi tới địa chỉ không có thật như `demo@studyhub.vn`. Không có mail nào ra ngoài Internet.
+3. Mở `http://localhost:8025`. Mail quên mật khẩu và mã đăng ký đều vào đây, kể cả gửi tới địa chỉ không có thật như `22520001@gm.uit.edu.vn`. Không có mail nào ra ngoài Internet.
 
 Đã điền SMTP mà Mailpit chưa chạy thì mail không gửi được: trang quên mật khẩu vẫn báo đã gửi, lỗi chỉ hiện ở terminal BE. Muốn quay lại in mã ra terminal, để trống các dòng `SMTP_*`. Mail trong Mailpit mất khi container bị xóa hoặc khởi động lại.
 
@@ -108,7 +108,7 @@ Kịch bản demo và cách chuẩn bị trước buổi demo: [specs/demo.md](s
 | `npm run db:reset` | **Xóa sạch** database, chạy lại migration và seed — dùng trước buổi demo |
 | `npm run db:demo` | **Xóa sạch** database rồi chạy `db:reset` và `db:seed:extra`: dữ liệu đầy đủ cho mọi kịch bản demo. Khác với `db:seed:demo` (chỉ dựng dữ liệu quay video chặn thành viên) |
 | `npm run db:reindex` | Dựng lại chỉ mục tìm kiếm (F06) |
-| `npm run db:cleanup-e2e` | Xóa tài khoản và dữ liệu do E2E tạo (`e2e-*@example.com`) |
+| `npm run db:cleanup-e2e` | Xóa tài khoản và dữ liệu do E2E tạo (email bắt đầu bằng `e2e-`) |
 
 ## Kiểm thử
 

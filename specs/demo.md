@@ -6,10 +6,10 @@
 ## 1. Chuẩn bị (trước buổi demo một ngày)
 
 1. Lấy bản mới nhất: `git checkout main && git pull`.
-2. Bật database: `docker compose up -d db`.
+2. Bật database và hộp thư giả: `docker compose up -d db mailpit`. Điền các dòng `SMTP_*` trong `BE/.env` theo mục "Xem mail trên máy (Mailpit)" ở README. Kịch bản A lấy mã đăng ký từ `http://localhost:8025`.
 3. Đưa dữ liệu về trạng thái sạch: `cd BE && npm run db:reset` (xóa hết, chạy migration và seed).
 4. Bật BE (`cd BE && npm run dev`) và FE (`cd FE && npm run dev`). FE dùng `VITE_REAL_API_FEATURES` như `.env.example`.
-5. Chạy E2E một lần để chắc mọi thứ ổn: `cd e2e && npm test`. Phải thấy `2 passed`.
+5. Chạy E2E một lần để chắc mọi thứ ổn: `cd e2e && npm test`. Mọi test phải `passed`.
 6. Quay video dự phòng: `E2E_VIDEO=1 E2E_SLOWMO=300 npm test`. Lấy file `test-results/**/video.webm`, đổi tên theo kịch bản rồi để sẵn trên máy.
 7. Chạy lại `cd BE && npm run db:reset` để xóa dữ liệu vừa tạo khi quay video.
 8. Nạp dữ liệu đông người dùng cho kịch bản C: `cd BE && npm run db:seed:extra` (khoảng 30 người dùng, 85 bài, 12 nhóm có chat). Kịch bản A và B vẫn chạy được trên dữ liệu này. Bước 7 và 8 gộp được thành một lệnh: `cd BE && npm run db:demo`.
@@ -17,6 +17,7 @@
 **Ngay trước khi demo:**
 
 - Mở 2 cửa sổ trình duyệt cạnh nhau: một cửa sổ thường (người A) và một cửa sổ InPrivate / Ẩn danh (người B). Hai cửa sổ dùng cookie riêng, đăng nhập 2 tài khoản cùng lúc được.
+- Mở sẵn một tab Mailpit `http://localhost:8025` để lấy mã đăng ký ở kịch bản A.
 - Tắt thông báo hệ điều hành, phóng to chữ trình duyệt 110–125% cho người xem dễ đọc.
 - Để sẵn video dự phòng.
 
@@ -64,11 +65,12 @@ Tên project dùng `StudyBuddy` (dữ liệu mẫu đã có bài "Expense Tracke
 
 | # | Cửa sổ | Thao tác | Màn hình phải thấy | Nói |
 |---|---|---|---|---|
-| 1 | A | Vào `/register`. Điền **Họ và tên đầy đủ**, **Email trường / Email cá nhân**, bỏ trống **Mã số SV**, **Trường đại học** chọn HCMUTE, **Mật khẩu** và **Xác nhận mật khẩu**, tích ô đồng ý điều khoản → **Tạo tài khoản** | Chuyển sang trang onboarding | "Sinh viên đăng ký bằng email trường và chọn trường của mình." |
+| 1 | A | Vào `/register`. Điền **Họ và tên đầy đủ**, bỏ trống **Mã số SV**, **Email trường**, **Mật khẩu** và **Xác nhận mật khẩu**, tích ô đồng ý điều khoản → **Tạo tài khoản** | Gõ xong email thì bên dưới hiện tên trường HCMUTE. Bấm nút thì sang màn **Nhập mã xác minh** | "Chỉ sinh viên có email trường mới đăng ký được. Hệ thống nhận ra trường từ đuôi email." |
+| 1b | A | Mở tab Mailpit `http://localhost:8025`, chép mã 6 số trong thư mới nhất → dán vào ô mã → **Xác nhận** | Chuyển sang trang onboarding, trường HCMUTE hiện sẵn và không sửa được | "Nhập đúng mã mới có tài khoản, nên ai trên UniSpace cũng là sinh viên thật của trường họ ghi." |
 | 2 | A | Onboarding: **Ngành học** chọn Kỹ thuật phần mềm → **Hoàn tất** | Về **Bảng tin** | "Chọn ngành để hệ thống gợi ý đúng môn, đúng nhóm." |
 | 3 | A | Avatar góc phải → **Hồ sơ của tôi** → **Chỉnh sửa hồ sơ**. Ô kỹ năng (gợi ý "vd: React, Figma, PostgreSQL") gõ `React` → **Thêm** → **Lưu** | "React" hiện trong danh sách kỹ năng đã thêm, lưu thành công | "Hồ sơ có kỹ năng để người khác tìm thấy mình." |
 | 4 | A | **Bảng tin** → khung **Tạo bài viết nhanh** → hộp đăng bài. **Loại bài viết**: Tìm đồng đội / Project. Nội dung "Tìm teammate làm StudyBuddy, cần 1 bạn Frontend React". **Tên project** `StudyBuddy`. **Thêm công nghệ** gõ `React` → Enter. **Vai trò 1** gõ `Frontend` → **Đăng** | Thẻ bài mới ở đầu bảng tin, có tên project, công nghệ React, vai trò Frontend × 1, trạng thái Đang tuyển | "Bài tìm teammate có cấu trúc: project, công nghệ, vai trò, số người, không chỉ là một đoạn chữ." |
-| 5 | B | Đăng ký và onboarding như bước 1–2 (tên "Lê Thanh Bình") | Về **Bảng tin** | |
+| 5 | B | Đăng ký và onboarding như bước 1–2, mã của B là thư mới nhất trong Mailpit (tên "Lê Thanh Bình") | Về **Bảng tin** | |
 | 6 | B | Ô tìm kiếm trên đầu trang gõ `react` → Enter | Trang tìm kiếm có 4 tab kèm số: **Bài viết**, **Người**, **Cộng đồng**, **Nhóm**. Tab Bài viết có bài StudyBuddy (nếu không thấy ngay thì gõ `StudyBuddy`) | "Tìm một lần ra cả bài viết, người, cộng đồng, nhóm. Không phân biệt hoa thường hay dấu." |
 | 7 | B | Tab **Người** → tìm Trần Minh An → quay về tab **Bài viết** | Thẻ người của An có kỹ năng React | "Tìm theo kỹ năng ra đúng người vừa thêm React vào hồ sơ." |
 | 8 | B | Trên thẻ StudyBuddy: **Xin tham gia** → lời nhắn "Mình làm React được 1 năm" → **Gửi yêu cầu** | Thẻ hiện **Đang chờ duyệt** | |
@@ -210,6 +212,8 @@ Nếu đã chạy kịch bản B bằng tài khoản Demo, thẻ nhóm học v�
 | Trang báo lỗi tải dữ liệu, không đăng nhập được | Kiểm tra Docker đang chạy (`docker compose up -d db`), BE còn chạy (`http://localhost:3000/health`) |
 | Tin nhắn không hiện realtime | F5 cửa sổ bên nhận. Tin đã lưu nên vẫn hiện. Nói tiếp, rồi kiểm tra lại BE sau buổi demo |
 | Email đã dùng khi đăng ký | Đổi số trong email (`an.demo2@…`) |
+| Không thấy thư chứa mã | Kiểm tra Mailpit đang chạy (`docker compose up -d mailpit`) và `BE/.env` có đủ các dòng `SMTP_*`. Nếu để trống `SMTP_*` thì mã in ở terminal BE |
+| Báo phải chờ khi gửi lại mã | Mỗi email cách nhau 60 giây, tối đa 5 mã mỗi giờ. Dùng email khác cho nhanh (`an.demo2@…`) |
 | Không kịp thời gian / máy hỏng | Chiếu video dự phòng ở bước 1.6 |
 
 ## 8. Sau buổi demo

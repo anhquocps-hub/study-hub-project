@@ -164,4 +164,9 @@
   .row > :last-child {
     width: 100%;
   }
+
+  /* Nút luôn nằm dưới tên ngành, không tùy tên dài hay ngắn */
+  .major > .info {
+    flex-basis: 100%;
+  }
 }

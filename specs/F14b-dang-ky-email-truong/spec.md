@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Trạng thái** | Approved (29/12, trưởng nhóm) |
+| **Trạng thái** | Đã triển khai (29/12) |
 | **Ưu tiên** | P1 |
 | **Người viết** | Trưởng nhóm |
 | **Phụ trách** | Trưởng nhóm |
@@ -113,7 +113,7 @@ Tài khoản tự đăng ký trước F14b bằng email ngoài trường vẫn �
 
 ## 8. API
 
-Cập nhật [`openapi.yaml`](../api/openapi.yaml) khi spec được duyệt:
+Chi tiết ở [`openapi.yaml`](../api/openapi.yaml):
 
 | Method | Đường dẫn | Mô tả |
 |---|---|---|
@@ -140,6 +140,8 @@ Cập nhật [`openapi.yaml`](../api/openapi.yaml) khi spec được duyệt:
 - E2E kịch bản H (xác minh trường) đổi thành kịch bản đăng ký bằng email trường.
 - `demo.md` kịch bản A: thêm bước lấy mã ở Mailpit, chuẩn bị thêm `docker compose up -d mailpit`. Kịch bản B, C, D dùng tài khoản mẫu, không đổi.
 
+Test: `BE/src/test/api/signup.api.test.ts` (AC-F14b-01 → 05, 07, 08, 10), `university.api.test.ts` (07, 11 → 15), `school-verification.api.test.ts` (06), `FE/src/pages/RegisterPage.test.tsx`, `OnboardingPage.test.tsx`, `AdminUniversitiesPage.test.tsx`, `recruitment.test.tsx` (14), e2e `scenario-h.spec.ts`.
+
 ## 11. Câu hỏi còn mở
 
 Không có câu hỏi chặn.
@@ -149,3 +151,4 @@ Không có câu hỏi chặn.
 | Ngày | Thay đổi | Người |
 |---|---|---|
 | 29/12/2026 | Tạo bản nháp: chỉ nhận email trường, Admin thêm trường và quản lý danh sách ngành | Trưởng nhóm |
+| 29/12/2026 | Triển khai đủ BE, FE, test, E2E; `signup_challenges` không lưu `university_id`, dùng `sent_at` để đếm lần gửi | Trưởng nhóm |

@@ -169,6 +169,14 @@ describe('F05 — form đăng bài tuyển', () => {
     expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('studyGroup');
   });
 
+  it('bài nhóm học mới điền sẵn trường và ngành theo hồ sơ, kèm danh sách môn', async () => {
+    const { user } = renderForm();
+    await choosePostType(user, 'FIND_STUDY_GROUP');
+    expect(await screen.findByRole('option', { name: 'IT204 – Cơ sở dữ liệu' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /^Trường/ })).toHaveValue('hcmute');
+    expect(screen.getByRole('combobox', { name: /Ngành/ })).toHaveValue('se');
+  });
+
   it('AC-F14b-14: người đang ở ngành cũ thì ô ngành để trống, danh sách không có ngành cũ', async () => {
     const major = MOCK_MAJORS.hcmute.find((m) => m.id === 'se')!;
     major.archived = true;
