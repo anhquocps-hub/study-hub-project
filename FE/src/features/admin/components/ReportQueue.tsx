@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { getErrorMessage } from '../../../services/http-client';
 import { Avatar, Button, ConfirmDialog, useStackedTable } from '../../../shared/ui';
@@ -194,6 +194,12 @@ function ReportDetail({ report, onChanged, onClose }: { report: AdminReport; onC
 
   useEffect(() => setError(null), [report.id]);
 
+  // Màn hẹp: chi tiết nằm dưới danh sách, phải cuộn tới thì mới thấy là đã mở
+  const detailRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (window.innerWidth < 1024) detailRef.current?.scrollIntoView?.({ block: 'start' });
+  }, []);
+
   const run = async (task: () => Promise<AdminReport>) => {
     setBusy(true);
     setError(null);
@@ -218,7 +224,7 @@ function ReportDetail({ report, onChanged, onClose }: { report: AdminReport; onC
       : CONFIRM[pending.kind === 'reject' ? 'reject' : pending.action]);
 
   return (
-    <aside className={styles.detail} aria-labelledby="report-detail-title">
+    <aside ref={detailRef} className={styles.detail} aria-labelledby="report-detail-title">
       <div className={styles.detailHead}>
         <div>
           <p className={styles.muted}>

@@ -1,7 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import iconFilter from '../assets/figma/feed-filter.svg';
-import iconSearchBtn from '../assets/figma/feed-search-btn.svg';
 import iconSearch from '../assets/figma/feed-search.svg';
 import { majorLabel, useMajors, useUniversities } from '../features/academic';
 import { CommunityCard, type Community } from '../features/communities';
@@ -27,7 +26,7 @@ import {
   type SearchTab,
 } from '../features/search';
 import { ApiError, GENERIC_ERROR } from '../services/http-client';
-import { ErrorState, IconX, Skeleton } from '../shared/ui';
+import { ErrorState, IconSearch, IconX, Skeleton } from '../shared/ui';
 import styles from './SearchPage.module.css';
 
 const TABS = searchTabSchema.options;
@@ -216,7 +215,7 @@ export function SearchPage() {
             />
           </label>
           <button type="submit" className={styles.primaryBtn} aria-label="Tìm kiếm">
-            <img src={iconSearchBtn} alt="" />
+            <IconSearch size={16} />
             <span className={styles.btnText}>Tìm kiếm</span>
           </button>
         </form>

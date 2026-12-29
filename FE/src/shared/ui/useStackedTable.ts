@@ -2,7 +2,8 @@ import { useCallback, useRef } from 'react';
 import './stacked-table.css';
 
 /**
- * Bảng dữ liệu trên màn hẹp (< 768px): mỗi dòng thành một khối, mỗi ô có nhãn là tên cột.
+ * Bảng dữ liệu trong khung hẹp (< 740px): mỗi dòng thành một khối, mỗi ô có nhãn là tên cột.
+ * Thẻ bọc bảng phải có `container-type: inline-size`.
  * Gắn ref trả về vào <table>. Hook tự chép tên cột (chữ trong <th>, hoặc data-label của <th> nếu cần
  * nhãn khác / để trống) sang data-label của từng ô, và chép lại khi dòng thay đổi.
  * Ô có colSpan (ví dụ dòng "không có kết quả") không có nhãn.

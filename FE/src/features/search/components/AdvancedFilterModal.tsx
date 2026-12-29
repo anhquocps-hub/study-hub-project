@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react';
-import iconApply from '../../../assets/figma/filter-apply.svg';
 import iconClose from '../../../assets/figma/filter-close.svg';
 import iconHeader from '../../../assets/figma/filter-header.svg';
 import iconMajor from '../../../assets/figma/filter-major.svg';
@@ -7,7 +6,7 @@ import iconReset from '../../../assets/figma/filter-reset.svg';
 import iconArrows from '../../../assets/figma/filter-select-arrows.svg';
 import iconSubject from '../../../assets/figma/filter-subject.svg';
 import iconUniversity from '../../../assets/figma/filter-university.svg';
-import { DialogFrame, DialogFrameTitle } from '../../../shared/ui';
+import { DialogFrame, DialogFrameTitle, IconArrowRight } from '../../../shared/ui';
 import { majorLabel, useMajors, useUniversities } from '../../academic';
 import { postTypeSchema } from '../../posts/model/post-schemas';
 import {
@@ -279,7 +278,7 @@ export function AdvancedFilterModal({ tab, value, onApply, onClose }: AdvancedFi
             </button>
             <button type="submit" className={styles.apply}>
               Áp dụng bộ lọc
-              <img src={iconApply} alt="" />
+              <IconArrowRight size={16} />
             </button>
           </div>
         </footer>

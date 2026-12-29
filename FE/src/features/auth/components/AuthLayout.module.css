@@ -80,3 +80,10 @@
 .footer a:hover {
   text-decoration: underline;
 }
+
+/* Chừa chỗ cho nút sáng/tối ở góc trên phải (StandaloneLayout) */
+@media (max-width: 767px) {
+  .page {
+    padding: 72px var(--space-3) var(--space-6);
+  }
+}

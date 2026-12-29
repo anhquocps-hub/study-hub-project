@@ -1,6 +1,6 @@
 # UniSpace — Quy chuẩn thiết kế và cấu trúc Frontend
 
-> Phiên bản: 1.8  
+> Phiên bản: 1.9  
 > Phạm vi: thư mục `FE/`  
 > Công nghệ hiện tại: React 19, TypeScript, Vite, CSS Modules, shadcn/ui (Tailwind v4 tiền tố `tw:`)  
 > Trạng thái: tài liệu chuẩn áp dụng cho mọi màn hình và thay đổi Frontend mới
@@ -168,9 +168,11 @@ Breakpoint tham chiếu:
 | Desktop | `1024px` | Sidebar cố định + vùng nội dung |
 | Wide | `1280px` | Có thể mở member/resource panel |
 
-**Bảng dữ liệu:** dưới `768px` mỗi dòng thành một khối, mỗi ô có nhãn tên cột: gắn `ref={useStackedTable()}` vào `<table>` (`shared/ui`); cột thao tác đặt `data-label=""` để không có nhãn. Từ `768px` trở lên, bảng rộng hơn khung thì cuộn ngang và cột cuối (thao tác) được ghim ở mép phải (`position: sticky`). Không đặt `min-width` cố định cho bảng.
+**Bảng dữ liệu:** khi khung chứa bảng hẹp hơn `740px`, mỗi dòng thành một khối, mỗi ô có nhãn tên cột: gắn `ref={useStackedTable()}` vào `<table>` (`shared/ui`) và đặt `container-type: inline-size` cho thẻ bọc bảng; cột thao tác đặt `data-label=""` để không có nhãn. Đo theo khung chứ không theo màn hình vì thanh trái cũng chiếm chỗ. Khung rộng hơn thì bảng rộng hơn khung thì cuộn ngang và cột cuối (thao tác) được ghim ở mép phải (`position: sticky`). Không đặt `min-width` cố định cho bảng.
 
 Chỉ dùng 4 mốc trên trong `@media`: `max-width: 640px` (mobile), `min-width: 768px` / `max-width: 767px`, `min-width: 1024px` / `max-width: 1023px`, `max-width: 1279px`. Biến CSS không dùng được trong `@media` nên mốc được viết số trực tiếp.
+
+**Màn hẹp:** nhóm thẻ phụ (gợi ý) và tab lọc nằm một hàng, vuốt ngang trong vùng riêng; ô số liệu xếp hai cột. Nút nổi (sáng/tối) không được đè lên nội dung. Phần mở ra bên dưới danh sách phải tự cuộn tới.
 
 Component phải kiểm tra tối thiểu ở các độ rộng `360px`, `768px`, `1024px` và `1440px`. Không tạo horizontal scroll ngoài các vùng chủ đích như bảng hoặc code block.
 

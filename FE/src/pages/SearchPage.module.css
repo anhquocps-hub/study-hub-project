@@ -345,8 +345,20 @@
   }
 
   .tab {
+    flex: 1 0 auto;
+    justify-content: center;
     gap: 4px;
-    padding: 10px 8px;
+    padding: 10px 4px;
+  }
+
+  .count,
+  .tabActive .count {
+    padding: 0;
+    background: none;
+  }
+
+  .count.countUnfiltered {
+    padding: 0 4px;
   }
 
   .controls {
