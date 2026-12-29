@@ -6,6 +6,10 @@ export interface AuthContextValue {
   user: User | null;
   /** true trong lúc mở trang và đang hỏi BE về danh tính; guard chờ xong mới quyết định chuyển trang. */
   isRestoring: boolean;
+  /** Lý do chưa hỏi được BE khi mở trang (mất mạng, BE lỗi); null nếu đã biết rõ là khách hay người dùng. */
+  restoreError: string | null;
+  /** Khôi phục phiên lại từ đầu, dùng cho nút "Thử lại" khi có restoreError. */
+  retryRestore: () => void;
   login: (input: LoginInput) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
