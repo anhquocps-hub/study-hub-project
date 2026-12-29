@@ -4678,8 +4678,8 @@ components:
         status: { type: string, enum: [RECRUITING, FULL, CLOSED] }
         memberCount:
           type: integer
-          description: Số người đã nhận, không tính owner (như Recruitment.acceptedCount)
-        maxMembers: { type: integer }
+          description: Số người đang có trong nhóm, tính cả owner = `acceptedCount + 1` (BR-F05-12)
+        maxMembers: { type: integer, description: "Tổng số người của nhóm, tính cả owner = `Recruitment.maxMembers + 1`" }
         subject: { type: [string, 'null'] }
         university: { type: [string, 'null'] }
         lookingFor:
