@@ -156,8 +156,8 @@
   color: var(--ui-green);
 }
 
-.stat_purple {
-  color: var(--ui-purple);
+.stat_neutral {
+  color: var(--ui-neutral);
 }
 
 .stat_red {
@@ -176,12 +176,12 @@
   color: var(--ui-green);
 }
 
-.statAside_purple {
+.statAside_neutral {
   padding: 0 6px;
   border-radius: var(--ui-radius-xs);
-  background: var(--ui-purple-strong);
+  background: var(--ui-neutral-strong);
   font-size: var(--font-size-xs);
-  color: var(--ui-purple-text);
+  color: var(--ui-neutral-text);
 }
 
 .statAside_red {
@@ -219,8 +219,8 @@
   background: var(--ui-green);
 }
 
-.bar_purple {
-  background: var(--ui-purple);
+.bar_neutral {
+  background: var(--ui-neutral);
 }
 
 .bar_red {
@@ -577,7 +577,7 @@
 
 .chipRole {
   background: var(--ui-bg-lowest);
-  color: var(--ui-purple);
+  color: var(--ui-neutral);
 }
 
 .date {

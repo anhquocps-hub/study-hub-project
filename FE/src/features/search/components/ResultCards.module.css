@@ -62,8 +62,8 @@
 }
 
 .role {
-  background: var(--ui-purple-dim);
-  color: var(--ui-purple);
+  background: var(--ui-neutral-dim);
+  color: var(--ui-neutral);
 }
 
 .recruiting {
@@ -135,8 +135,8 @@
 }
 
 .study {
-  background: var(--ui-purple-dim);
-  color: var(--ui-purple);
+  background: var(--ui-neutral-dim);
+  color: var(--ui-neutral);
 }
 
 .slots {

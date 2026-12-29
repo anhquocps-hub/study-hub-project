@@ -25,8 +25,8 @@
 }
 
 .typeSubject {
-  background: var(--ui-purple-dim);
-  color: var(--ui-purple);
+  background: var(--ui-neutral-dim);
+  color: var(--ui-neutral);
 }
 
 .typeInterest {
@@ -139,8 +139,8 @@
 }
 
 .visibilityPRIVATE {
-  background: var(--ui-purple-dim);
-  color: var(--ui-purple);
+  background: var(--ui-neutral-dim);
+  color: var(--ui-neutral);
 }
 
 .members {

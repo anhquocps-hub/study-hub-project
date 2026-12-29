@@ -342,9 +342,9 @@
   color: var(--ui-green);
 }
 
-.purple {
-  background: var(--ui-purple-dim);
-  color: var(--ui-purple);
+.neutral {
+  background: var(--ui-neutral-dim);
+  color: var(--ui-neutral);
 }
 
 .red {
@@ -988,9 +988,9 @@
   text-transform: none;
 }
 
-.community .role.purple {
-  background: var(--ui-purple-strong);
-  color: var(--ui-purple-text);
+.community .role.neutral {
+  background: var(--ui-neutral-strong);
+  color: var(--ui-neutral-text);
 }
 
 .time {
@@ -1097,7 +1097,7 @@
 }
 
 .codeDots i:nth-child(2) {
-  background: color-mix(in srgb, var(--ui-purple) 70%, transparent);
+  background: color-mix(in srgb, var(--ui-neutral) 70%, transparent);
 }
 
 .codeDots i:nth-child(3) {

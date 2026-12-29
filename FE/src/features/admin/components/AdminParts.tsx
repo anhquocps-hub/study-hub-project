@@ -85,7 +85,7 @@ export function LoadMoreRow({ hasMore, loading, error, onMore }: { hasMore: bool
   );
 }
 
-export function Pill({ tone, children }: { tone?: 'red' | 'green' | 'amber' | 'purple'; children: ReactNode }) {
+export function Pill({ tone, children }: { tone?: 'red' | 'green' | 'amber' | 'neutral'; children: ReactNode }) {
   return <span className={tone ? `${styles.pill} ${styles[`pill_${tone}`]}` : styles.pill}>{children}</span>;
 }
 

@@ -80,7 +80,7 @@
 .tone_accent { color: var(--ui-accent); }
 .tone_green { color: var(--ui-green); }
 .tone_red { color: var(--ui-red); }
-.tone_purple { color: var(--ui-purple); }
+.tone_neutral { color: var(--ui-neutral); }
 .tone_amber { color: var(--ui-amber); }
 
 /* ——— Khối nội dung ——— */
@@ -429,7 +429,7 @@
 .pill_red { background: color-mix(in srgb, var(--ui-red) 15%, transparent); color: var(--ui-red); }
 .pill_green { background: color-mix(in srgb, var(--ui-green) 15%, transparent); color: var(--ui-green); }
 .pill_amber { background: color-mix(in srgb, var(--ui-amber) 18%, transparent); color: var(--ui-amber); }
-.pill_purple { background: color-mix(in srgb, var(--ui-purple) 15%, transparent); color: var(--ui-purple); }
+.pill_neutral { background: color-mix(in srgb, var(--ui-neutral) 15%, transparent); color: var(--ui-neutral); }
 
 /* ——— Rỗng, xem thêm ——— */
 .empty {

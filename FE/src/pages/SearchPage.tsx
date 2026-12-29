@@ -196,7 +196,6 @@ export function SearchPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.glow} aria-hidden="true" />
       <header>
         <h1 className={styles.title}>{q ? <>Kết quả cho “{q}”</> : 'Khám phá'}</h1>
         <p className={styles.subtitle}>Tìm bài viết, bạn học, cộng đồng và nhóm theo trường, môn học hoặc kỹ năng.</p>

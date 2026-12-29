@@ -6,7 +6,7 @@ interface StatTileProps {
   label: string;
   value: string;
   aside?: string;
-  tone: 'text' | 'green' | 'purple' | 'red' | 'accent';
+  tone: 'text' | 'green' | 'neutral' | 'red' | 'accent';
   /** Tỉ lệ thanh dưới (0–1). */
   fill: number;
   live?: boolean;
@@ -49,7 +49,7 @@ export function DirectoryStatsGrid({ stats }: { stats: DirectoryStats | null }) 
         label="Bị báo cáo (≥2)"
         value={show(stats?.warned.value)}
         aside={stats ? 'Theo dõi' : undefined}
-        tone="purple"
+        tone="neutral"
         fill={fill(stats?.warned.value)}
       />
       <StatTile label="Đã khóa" value={show(stats?.banned.value)} aside={stats?.banned.ratio} tone="red" fill={fill(stats?.banned.value)} />

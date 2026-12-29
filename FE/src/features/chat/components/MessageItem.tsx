@@ -20,7 +20,7 @@ export function formatTime(iso: string, kind: ChatRoom['kind']) {
 /** Trích đoạn hiển thị dạng chữ trơn: bỏ ký hiệu Markdown. */
 export const plainExcerpt = (text: string) => text.replace(/```|[*_~`]/g, '').replace(/\s+/g, ' ').trim();
 
-const ROLE_TONE = { OWNER: 'accent', MODERATOR: 'purple', MEMBER: 'muted' } as const;
+const ROLE_TONE = { OWNER: 'accent', MODERATOR: 'neutral', MEMBER: 'muted' } as const;
 
 function formatSize(bytes: number) {
   return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;

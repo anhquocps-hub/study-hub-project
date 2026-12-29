@@ -7,12 +7,6 @@
   color: var(--ui-text);
 }
 
-.glow {
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--ui-accent) 50%, transparent);
-  opacity: 0.4;
-}
-
 .title {
   overflow-wrap: anywhere;
   font-size: var(--font-size-3xl);

@@ -74,7 +74,7 @@ interface PostFormModalProps {
   searchCommunityMembers?: (communityId: string, query: string, signal: AbortSignal) => Promise<MentionCandidate[]>;
 }
 
-const TAG_TONES = ['accent', 'accent', 'green', 'purple'] as const;
+const TAG_TONES = ['accent', 'accent', 'green', 'neutral'] as const;
 
 function seekingValues(seeking: Seeking | null): PostFormInput['seeking'] {
   if (!seeking) return { skills: [{ name: '', level: '' }], desiredRole: '', availableTime: '' };

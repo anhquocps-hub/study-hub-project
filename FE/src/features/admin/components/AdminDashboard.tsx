@@ -5,7 +5,7 @@ import type { AdminStats } from '../model/admin-schemas';
 import styles from './Admin.module.css';
 import { AdminHeader, ListError } from './AdminParts';
 
-type Tone = 'accent' | 'green' | 'red' | 'purple' | 'amber';
+type Tone = 'accent' | 'green' | 'red' | 'neutral' | 'amber';
 
 function Stat({ label, value, hint, tone = 'accent' }: { label: string; value: number; hint: string; tone?: Tone }) {
   return (
@@ -94,8 +94,8 @@ function DashboardBody({ stats }: { stats: AdminStats }) {
         <Stat label="Hoạt động 7 ngày" value={users.active7d} hint="Có đăng nhập trong 7 ngày" tone="green" />
         <Stat label="Tài khoản bị khóa" value={users.banned} hint={`${users.reported} người đang bị báo cáo nhiều lần`} tone="red" />
         <Stat label="Bài viết" value={posts.total} hint={`+${posts.new7d} trong 7 ngày • ${posts.removed} đã gỡ`} />
-        <Stat label="Cộng đồng" value={communities.total} hint={`${communities.pending} đang chờ duyệt`} tone="purple" />
-        <Stat label="Nhóm (Space)" value={spaces.total} hint="Đang hoạt động" tone="purple" />
+        <Stat label="Cộng đồng" value={communities.total} hint={`${communities.pending} đang chờ duyệt`} tone="neutral" />
+        <Stat label="Nhóm (Space)" value={spaces.total} hint="Đang hoạt động" tone="neutral" />
         <Stat label="Báo cáo chờ xử lý" value={reports.pending} hint={`${reports.open} báo cáo đang mở`} tone={reports.pending ? 'red' : 'green'} />
         <Stat label="Quản trị viên" value={users.admins} hint="Tài khoản có quyền ADMIN" tone="amber" />
       </section>
