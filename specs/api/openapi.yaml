@@ -36,6 +36,8 @@ tags:
     description: Space, kênh, thành viên — specs/F08-space-channel-member/spec.md
   - name: F06
     description: Tìm kiếm bài viết, người, cộng đồng, nhóm — specs/F06-search/spec.md
+  - name: F16
+    description: Gợi ý nhóm và đồng đội phù hợp, chấm điểm theo luật cố định — specs/F16-goi-y-phu-hop/spec.md
   - name: F11
     description: Thông báo (bản tối thiểu, sự kiện F07; socket `NOTIFICATION_CREATED`) — specs/F11-notifications/spec.md
   - name: F09
@@ -1036,6 +1038,33 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /posts/{postId}/suggested-members:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    get:
+      tags: [F16]
+      operationId: listSuggestedMembers
+      summary: Người phù hợp với bài tuyển, chỉ chủ bài xem
+      description: |
+        Trừ các trường hợp ở BR-F16-09, BR-F16-10. Bài `FULL` hoặc `CLOSED` trả `items` rỗng. Bài không phải bài tuyển trả 404.
+      parameters:
+        - $ref: '#/components/parameters/SuggestionLimit'
+      responses:
+        '200':
+          description: Danh sách gợi ý, phù hợp nhất trước
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuggestedMembers'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /posts/{postId}/join-requests:
     parameters:
       - $ref: '#/components/parameters/PostId'
@@ -1650,6 +1679,27 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+
+  /suggestions/groups:
+    get:
+      tags: [F16]
+      operationId: listSuggestedGroups
+      summary: Nhóm đang tuyển phù hợp với tôi
+      description: |
+        Chỉ bài đang tuyển mà người gọi xem được, trừ các trường hợp ở BR-F16-08. Không phân trang.
+      parameters:
+        - $ref: '#/components/parameters/SuggestionLimit'
+      responses:
+        '200':
+          description: Danh sách gợi ý, phù hợp nhất trước
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuggestedGroups'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /search:
     get:
@@ -3569,6 +3619,16 @@ components:
       description: Giá trị `nextCursor` của trang trước. Bỏ trống để lấy trang đầu.
       schema:
         type: string
+    SuggestionLimit:
+      name: limit
+      in: query
+      required: false
+      description: Số gợi ý tối đa (F16)
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 20
+        default: 6
     Limit:
       name: limit
       in: query
@@ -4326,6 +4386,79 @@ components:
         memberCount: { type: integer }
         membership: { type: string, enum: [NONE, PENDING, MEMBER] }
         canJoin: { type: boolean }
+
+    MatchFit:
+      type: string
+      description: HIGH = "Rất phù hợp" (từ 70 điểm), MEDIUM = "Phù hợp" (BR-F16-03)
+      enum: [HIGH, MEDIUM]
+
+    MatchReason:
+      description: Lý do được gợi ý; FE tự ghép thành câu (F16)
+      oneOf:
+        - type: object
+          required: [type, matched, total]
+          properties:
+            type: { type: string, const: SKILLS }
+            matched:
+              type: array
+              description: Kỹ năng khớp, theo cách viết trong bài tuyển
+              items: { type: string }
+              minItems: 1
+            total: { type: integer, minimum: 1, description: Số kỹ năng bài cần }
+        - type: object
+          description: Mọi kỹ năng đã khớp đều đạt trình độ
+          required: [type]
+          properties:
+            type: { type: string, const: LEVEL }
+        - type: object
+          required: [type, name]
+          properties:
+            type: { type: string, const: SUBJECT }
+            name: { type: string, examples: [Cơ sở dữ liệu] }
+        - type: object
+          required: [type, name]
+          properties:
+            type: { type: string, const: UNIVERSITY }
+            name: { type: string, description: Tên viết tắt, examples: [HCMUTE] }
+
+    SuggestedGroups:
+      type: object
+      required: [items, missing]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [group, score, fit, reasons]
+            properties:
+              group: { $ref: '#/components/schemas/SearchGroup' }
+              score: { type: integer, minimum: 25, maximum: 100, description: 'Chỉ để xếp hạng, không hiện cho người dùng' }
+              fit: { $ref: '#/components/schemas/MatchFit' }
+              reasons:
+                type: array
+                items: { $ref: '#/components/schemas/MatchReason' }
+        missing:
+          type: array
+          description: Phần hồ sơ còn trống, bổ sung thì gợi ý tốt hơn
+          items: { type: string, enum: [SKILLS, SUBJECTS] }
+
+    SuggestedMembers:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [person, score, fit, reasons, seekingProject]
+            properties:
+              person: { $ref: '#/components/schemas/SearchPerson' }
+              score: { type: integer, minimum: 25, maximum: 100, description: 'Chỉ để xếp hạng, không hiện cho người dùng' }
+              fit: { $ref: '#/components/schemas/MatchFit' }
+              reasons:
+                type: array
+                items: { $ref: '#/components/schemas/MatchReason' }
+              seekingProject: { type: boolean, description: Có bài "Tìm project" mà chủ bài xem được }
 
     SearchGroup:
       type: object

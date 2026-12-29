@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../features/auth';
+import { suggestionsApi } from '../features/suggestions/api';
+import { ApiError } from '../services/http-client';
 import { mockDb } from '../test/mock-db';
 import { FeedPage } from './FeedPage';
 
@@ -50,5 +52,12 @@ describe('FeedPage', () => {
     renderFeed();
     const article = await screen.findByRole('article', { name: /Docker Compose báo lỗi/ });
     expect(within(article).getByRole('link', { name: /giờ trước/ })).toHaveAttribute('href', '/posts/post-hoi-docker');
+  });
+
+  it('AC-F16-11: gợi ý lỗi thì danh sách bài vẫn hiện bình thường', async () => {
+    vi.spyOn(suggestionsApi, 'suggestedGroups').mockRejectedValue(new ApiError(500, 'Máy chủ gặp lỗi.'));
+    renderFeed();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không tải được gợi ý');
+    expect(await screen.findAllByRole('article')).toHaveLength(5);
   });
 });

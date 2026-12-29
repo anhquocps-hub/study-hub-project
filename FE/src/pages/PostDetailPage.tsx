@@ -2,6 +2,7 @@ import { Lock } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { lockedCommunityOf, PostCard, PostFormModal, usePost, useViewer } from '../features/posts';
+import { SuggestedMembers } from '../features/suggestions';
 import { EmptyState, ErrorState, Skeleton, toast } from '../shared/ui';
 import styles from './PostDetailPage.module.css';
 
@@ -70,6 +71,8 @@ export function PostDetailPage() {
             onCommentCountChange={(_, delta) => adjustCommentCount(delta)}
           />
       )}
+
+      {post?.recruitment?.viewer.isOwner && post.recruitment.status === 'RECRUITING' && <SuggestedMembers key={`goi-y-${post.id}`} post={post} />}
 
       {post && isEditing && (
         <PostFormModal post={post} author={composerAuthor} onSubmit={async (input) => {

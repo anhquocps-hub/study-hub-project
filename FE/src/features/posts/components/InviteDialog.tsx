@@ -26,10 +26,12 @@ interface InviteDialogProps {
   invitee: { id: string; fullName: string };
   posts: Post[];
   onClose: () => void;
+  /** Gửi xong, hộp thoại vẫn mở để hiện lời báo thành công. */
+  onSent?: () => void;
 }
 
 /** "Mời vào nhóm": chọn bài tuyển đang mở của mình, lời nhắn tùy chọn (US-F07-04). */
-export function InviteDialog({ invitee, posts, onClose }: InviteDialogProps) {
+export function InviteDialog({ invitee, posts, onClose, onSent }: InviteDialogProps) {
   const [postId, setPostId] = useState(posts[0]?.id ?? '');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -42,6 +44,7 @@ export function InviteDialog({ invitee, posts, onClose }: InviteDialogProps) {
     try {
       await membershipApi.createInvitation(postId, invitee.id, message);
       setSent(true);
+      onSent?.();
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {

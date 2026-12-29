@@ -23,7 +23,7 @@ specs/
 │   └── tasks.md
 ├── api/
 │   └── openapi.yaml       # hợp đồng API (OpenAPI 3.1), CI lint ở mỗi PR
-└── F05-recruitment-posts/ # một thư mục cho mỗi feature (F01–F09, F11, F12, F14 đã có)
+└── F05-recruitment-posts/ # một thư mục cho mỗi feature (F01–F09, F11, F12, F14, F16 đã có)
     ├── spec.md
     ├── plan.md            # tạo khi spec đã Approved
     └── tasks.md
@@ -67,7 +67,7 @@ Sửa spec **trước**, qua một PR riêng, rồi mới sửa code. Không s�
 
 ## Mã định danh
 
-- Feature: `F00`–`F14`, theo kế hoạch MVP.
+- Feature: `F00`–`F14`, theo kế hoạch MVP. Từ `F15` là phần làm thêm.
 - Tiêu chí nghiệm thu: `AC-Fxx-nn` (ví dụ `AC-F05-03`).
 - Luật nghiệp vụ: `BR-Fxx-nn` (ví dụ `BR-F07-02`).
 - Câu hỏi còn mở: `Q-Fxx-nn`. Spec không được `Approved` khi còn câu hỏi chặn chưa trả lời.
@@ -89,6 +89,7 @@ Sửa spec **trước**, qua một PR riêng, rồi mới sửa code. Không s�
 | [F11](F11-notifications/spec.md) | Notification (bản tối thiểu) | P2 | Đã triển khai (tuần 7) |
 | [F12](F12-report-admin/spec.md) | Report và Admin | P2 | Đã triển khai (tuần 8) |
 | [F14](F14-school-verification/spec.md) | Xác minh trường học (email trường) | P1 | Đã triển khai (24/12) |
+| [F16](F16-goi-y-phu-hop/spec.md) | Gợi ý nhóm và đồng đội phù hợp | P2 | Review (28/12) |
 | [F13](F13-dang-go-da-xem/spec.md) | Online, Typing, Read receipt | P2–P3 | Một phần: danh sách thành viên online / offline trong phòng chat (`presence.service`). Đang gõ và đã xem: đã code, chờ nhóm chốt Q-F13-02, Q-F13-04 |
 
 Spec F01, F02, F03 được viết bù sau khi đã có code nên mô tả **đúng hành vi hiện tại**. Chỗ code lệch PRD hoặc còn thiếu được ghi ở mục "Câu hỏi còn mở" của từng spec.

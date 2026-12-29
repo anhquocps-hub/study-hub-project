@@ -60,7 +60,7 @@ export function searchWords(q: string | undefined): string[] {
 }
 
 /** Skill trong profile / seeking lưu dạng [{ name, level }] hoặc ["React"] (dữ liệu cũ). */
-function skillsOf(json: Prisma.JsonValue | null | undefined): { name: string; level: string | null }[] {
+export function skillsOf(json: Prisma.JsonValue | null | undefined): { name: string; level: string | null }[] {
   if (!Array.isArray(json)) return [];
   return json
     .map((s) =>
