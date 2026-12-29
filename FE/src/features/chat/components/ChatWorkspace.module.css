@@ -2238,3 +2238,45 @@ a.sharedPost:focus-visible {
   color: var(--text-accent);
   font-weight: 600;
 }
+
+/* F13: dòng "đang gõ" cao cố định để khung chat không giật. */
+.typingRow {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  padding: 0 16px;
+  background: var(--ui-card-low);
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.typingText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* F13: "Đã xem" căn phải dưới tin cuối. */
+.readReceipts {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: -8px;
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.readAvatarWrap {
+  display: inline-flex;
+}
+
+.readAvatarWrap .readAvatar {
+  width: 16px;
+  height: 16px;
+  font-size: var(--font-size-xs);
+  line-height: 16px;
+}

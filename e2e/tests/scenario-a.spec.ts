@@ -3,6 +3,7 @@ import {
   acceptRequest,
   choosePostType,
   message,
+  messageBox,
   openComposer,
   openSpaceFromSidebar,
   registerStudent,
@@ -92,6 +93,21 @@ test('Kịch bản A — tìm teammate qua tìm kiếm, vào Space và chat real
   await test.step('A và B chat realtime hai chiều', async () => {
     await sendAndReceive(a.page, b.page, `Chào bạn, mình là chủ nhóm ${id}`);
     await sendAndReceive(b.page, a.page, `Chào anh, em vào rồi ${id}`);
+  });
+
+  await test.step('AC-F13-07: B thấy A đang gõ, A xóa hết chữ thì dòng đó biến mất', async () => {
+    const typing = b.page.getByText(`${a.name} đang gõ…`);
+    await messageBox(a.page).pressSequentially('Mình đang');
+    await expect(typing).toBeVisible();
+    await expect(a.page.getByText('đang gõ…')).toHaveCount(0);
+    await messageBox(a.page).fill('');
+    // Nhanh hơn 6 giây tự ẩn: chứng tỏ nhờ typing:stop
+    await expect(typing).toHaveCount(0, { timeout: 3_000 });
+  });
+
+  await test.step('AC-F13-07: A gửi tin thì thấy B đã xem, không cần tải lại', async () => {
+    await sendAndReceive(a.page, b.page, `B xem tin này nhé ${id}`);
+    await expect(a.page.getByRole('group', { name: `Đã xem: ${b.name}` })).toBeVisible();
   });
 
   await test.step('Tải lại trang vẫn còn tin nhắn', async () => {

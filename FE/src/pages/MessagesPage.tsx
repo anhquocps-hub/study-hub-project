@@ -12,6 +12,7 @@ import {
 } from '../features/friends';
 import { timeAgo } from '../features/posts';
 import { getErrorMessage } from '../services/http-client';
+import { useDocumentVisible } from '../shared/hooks/use-document-visible';
 import { Avatar, Button, ButtonLink, EmptyState, ErrorState, Modal, Skeleton, toast } from '../shared/ui';
 import styles from './MessagesPage.module.css';
 
@@ -147,6 +148,7 @@ function ActiveConversation({ conversationId }: { conversationId: string }) {
       channelId={conversation.channelId}
       partner={conversation.user}
       canMessage={conversation.canMessage}
+      otherReadAt={conversation.otherReadAt}
       backTo="/messages"
     />
   );
@@ -159,13 +161,15 @@ export function MessagesPage() {
   const conversations = useLast(state);
   const [composing, setComposing] = useState(false);
 
-  // Đang mở cuộc nào thì đánh dấu đã đọc cuộc đó (kể cả khi có tin mới tới lúc đang xem)
+  // Đang mở cuộc nào thì đánh dấu đã đọc cuộc đó (kể cả khi có tin mới tới lúc đang xem).
+  // Đang ở tab khác thì chưa, chờ tới lúc quay lại (AC-F13-06).
+  const isVisible = useDocumentVisible();
   const activeUnread = conversations?.some((item) => item.id === conversationId && item.unread) ?? false;
   useEffect(() => {
-    if (!conversationId || !activeUnread) return;
+    if (!conversationId || !activeUnread || !isVisible) return;
     // Đọc xong thì báo để số tin chưa đọc ở thanh trái tải lại
     friendsApi.markConversationRead(conversationId).then(notifyFriendsChanged, () => undefined);
-  }, [conversationId, activeUnread, conversations]);
+  }, [conversationId, activeUnread, conversations, isVisible]);
 
   const items = conversations?.map((item) => (item.id === conversationId ? { ...item, unread: false } : item)) ?? [];
 

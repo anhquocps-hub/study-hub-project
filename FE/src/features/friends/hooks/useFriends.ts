@@ -46,8 +46,9 @@ export function useConversations() {
   return useAsyncData(`conversations:${version}`, (signal) => friendsApi.listConversations(signal));
 }
 
+/** Tải lại khi người kia vừa đọc (DIRECT_READ) hoặc vừa kết nối lại, để "Đã xem" luôn đúng (AC-F13-04). */
 export function useConversation(conversationId: string) {
-  const version = useVersion(['FRIENDSHIP_CHANGED']);
+  const version = useVersion(['FRIENDSHIP_CHANGED', 'DIRECT_READ', 'connect']);
   return useAsyncData(`conversation:${conversationId}:${version}`, (signal) =>
     friendsApi.getConversation(conversationId, signal),
   );

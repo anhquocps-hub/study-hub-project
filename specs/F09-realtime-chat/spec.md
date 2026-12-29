@@ -154,6 +154,7 @@ Thư viện: **Socket.IO** (chốt Q-F09-01).
 |---|---|---|
 | `channel:join` | `{ channelId }` | Bắt đầu nhận sự kiện của kênh. Server kiểm tra quyền đọc (BR-F09-01) |
 | `channel:leave` | `{ channelId }` | Ngừng nhận sự kiện của kênh |
+| `typing:start` / `typing:stop` | `{ channelId }` | F13: báo đang gõ / thôi gõ. Kiểm tra quyền như `channel:join`, tối đa 20 lần / 10 giây mỗi người, không ghi database. Kênh cộng đồng cần quyền gửi tin |
 
 **Server đẩy xuống** (tới mọi kết nối đã `channel:join` kênh đó):
 
@@ -163,6 +164,8 @@ Thư viện: **Socket.IO** (chốt Q-F09-01).
 | `MESSAGE_UPDATED` | `{ message }` | Tin được sửa | MESSAGE_EDITED |
 | `MESSAGE_DELETED` | `{ channelId, messageId }` | Tin bị xóa | MESSAGE_DELETED |
 | `CHANNEL_ACCESS_REVOKED` | `{ channelId, reason: "KICKED" \| "BANNED" \| "LEFT" \| "CHANNEL_DELETED" }` | User mất quyền đọc kênh (BR-F09-05) | — |
+| `TYPING` | `{ channelId, userId, fullName, typing }` | F13: có người gõ / thôi gõ. Không gửi cho chính người gõ | TYPING_START, TYPING_STOP |
+| `CHANNEL_READ` | `{ channelId, userId, messageId }` | F13: mốc đã đọc của một người trong kênh Space tăng | — |
 
 PRD tách `MESSAGE_SENT` (phía người gửi) và `MESSAGE_RECEIVED` (phía người nhận). Ở đây người gửi đã có tin trong response REST, nên một sự kiện `MESSAGE_CREATED` cho mọi người là đủ; FE bỏ qua sự kiện trùng `clientId` với tin của chính mình. `USER_ONLINE`, `USER_OFFLINE`, `TYPING_START`, `TYPING_STOP` thuộc F13.
 
@@ -222,3 +225,4 @@ Còn lại, có chủ đích:
 |---|---|---|
 | 21/12/2026 | Tạo bản nháp từ PRD v1.0, FE `features/chat` và `group.policy.ts` của PR #16 | Trưởng nhóm |
 | 21/12/2026 | Triển khai BE + FE, thêm mục 11 trạng thái triển khai | Trưởng nhóm |
+| 27/12/2026 | Thêm sự kiện socket của F13 (đang gõ, đã xem) vào mục 8.2 | Huy Tuấn |

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { getErrorMessage } from '../../../services/http-client';
 import { ConfirmDialog, ErrorState, Skeleton } from '../../../shared/ui';
@@ -7,7 +7,7 @@ import { adminUsersApi } from '../api';
 import { useDirectoryStats } from '../hooks/useDirectoryStats';
 import { useUserList } from '../hooks/useUserList';
 import { useUserListQuery } from '../hooks/useUserListQuery';
-import { TEMP_BAN_DAYS, type AdminUser, type UserListQuery, type UserPatchResult } from '../model/admin-user-schemas';
+import { TEMP_BAN_DAYS, type AdminUser, type UserListQuery } from '../model/admin-user-schemas';
 import { usersToCsv } from '../model/csv';
 import { formatDateTime } from '../model/format';
 import { BulkActionBar } from './BulkActionBar';
@@ -93,25 +93,37 @@ export function UserDirectory() {
   const [params, setParams] = useSearchParams();
   const detailUserId = params.get('user');
 
-  // Kết quả PATCH gộp vào hàng đang hiển thị (không tải lại cả trang).
-  const [patches, setPatches] = useState<Record<string, UserPatchResult>>({});
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+  const [changeSaved, setChangeSaved] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [bulkResult, setBulkResult] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
 
-  // Đổi trang hoặc bộ lọc: bỏ chọn và bỏ bản vá cũ (dữ liệu mới đã có thay đổi).
+  // Giữ thông báo hàng loạt khi lần tải sau lưu phải tự điều chỉnh trang.
+  const clearBulkResultOnQueryChange = useEffectEvent(() => {
+    if (!changeSaved) setBulkResult(null);
+  });
   const queryKey = JSON.stringify(query);
   useEffect(() => {
     setSelectedIds(new Set());
-    setPatches({});
-    setBulkResult(null);
+    clearBulkResultOnQueryChange();
   }, [queryKey]);
 
-  const users = state.status === 'success' ? state.data.items.map((user) => ({ ...user, ...patches[user.id] })) : [];
+  useEffect(() => {
+    if (!changeSaved || state.status !== 'success') return;
+    const { total, totalPages } = state.data.pagination;
+    const page = total === 0 ? 1 : Math.min(query.page, totalPages);
+    if (page !== query.page) {
+      setQuery({ page });
+      return;
+    }
+    setChangeSaved(false);
+  }, [changeSaved, query.page, setQuery, state]);
+
+  const users = state.status === 'success' ? state.data.items : [];
 
   const toggleOne = useCallback((id: string) => {
     setSelectedIds((current) => {
@@ -147,6 +159,12 @@ export function UserDirectory() {
     setActionError(null);
   };
 
+  const reloadAfterSave = () => {
+    setSelectedIds(new Set());
+    setChangeSaved(true);
+    retry();
+  };
+
   /** BR-F12-18: khóa lần lượt từng người, bỏ qua chính mình, báo lại số đã khóa / bỏ qua / lỗi. */
   const runBulkTempBan = async (targets: AdminUser[]) => {
     let done = 0;
@@ -155,8 +173,7 @@ export function UserDirectory() {
     for (const target of targets) {
       if (target.id === me?.id) continue;
       try {
-        const result = await adminUsersApi.updateUserStatus(target.id, 'BANNED', TEMP_BAN_DAYS);
-        setPatches((current) => ({ ...current, [target.id]: result }));
+        await adminUsersApi.updateUserStatus(target.id, 'BANNED', TEMP_BAN_DAYS);
         done += 1;
       } catch {
         failed += 1;
@@ -166,7 +183,8 @@ export function UserDirectory() {
     if (skipped) parts.push(`bỏ qua ${skipped} (tài khoản của bạn)`);
     if (failed) parts.push(`${failed} lỗi, thử lại sau`);
     setBulkResult(`${parts.join(', ')}.`);
-    setSelectedIds(new Set());
+    if (done > 0) reloadAfterSave();
+    else setSelectedIds(new Set());
   };
 
   const confirmAction = async () => {
@@ -178,13 +196,14 @@ export function UserDirectory() {
         await runBulkTempBan(pending.users);
       } else {
         const { kind, user } = pending;
-        const result =
-          kind === 'tempBan'
-            ? await adminUsersApi.updateUserStatus(user.id, 'BANNED', TEMP_BAN_DAYS)
-            : kind === 'status'
-              ? await adminUsersApi.updateUserStatus(user.id, user.status === 'BANNED' ? 'ACTIVE' : 'BANNED')
-              : await adminUsersApi.updateUserRole(user.id, user.role === 'ADMIN' ? 'USER' : 'ADMIN');
-        setPatches((current) => ({ ...current, [user.id]: result }));
+        if (kind === 'tempBan') {
+          await adminUsersApi.updateUserStatus(user.id, 'BANNED', TEMP_BAN_DAYS);
+        } else if (kind === 'status') {
+          await adminUsersApi.updateUserStatus(user.id, user.status === 'BANNED' ? 'ACTIVE' : 'BANNED');
+        } else {
+          await adminUsersApi.updateUserRole(user.id, user.role === 'ADMIN' ? 'USER' : 'ADMIN');
+        }
+        reloadAfterSave();
       }
       setPending(null);
     } catch (error) {
@@ -244,7 +263,11 @@ export function UserDirectory() {
       <section className={styles.tableCard}>
         {state.status === 'loading' && <TableSkeleton />}
         {state.status === 'error' && (
-          <ErrorState title="Không tải được danh sách người dùng" message={state.message} onRetry={retry} />
+          <ErrorState
+            title={changeSaved ? 'Đã lưu thay đổi. Không tải lại được danh sách người dùng.' : 'Không tải được danh sách người dùng'}
+            message={state.message}
+            onRetry={retry}
+          />
         )}
         {state.status === 'success' &&
           (users.length === 0 ? (

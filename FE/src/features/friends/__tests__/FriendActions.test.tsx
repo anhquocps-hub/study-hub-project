@@ -53,7 +53,7 @@ describe('Nút kết bạn trên hồ sơ', () => {
       channelId: 'ch1',
       user: { ...lan, avatarUrl: null, universityName: null },
       lastMessage: null,
-      unread: false,
+      unread: false, otherReadAt: null,
       canMessage: true,
     });
     const user = renderActions();

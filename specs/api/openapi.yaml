@@ -47,8 +47,17 @@ tags:
       `PRESENCE_CHANGED { userId, online }` (trạng thái giữ trong bộ nhớ, trễ 15 giây trước khi báo offline);
       phòng `user:<id>` nhận `GROUP_MESSAGE { kind, groupId, groupName, channelId, channelName, messageId, authorName, excerpt, mentioned }`
       khi có tin mới trong nhóm mà cài đặt thông báo cho phép báo.
+  - name: F13
+    description: |
+      Đang gõ và đã xem — specs/F13-dang-go-da-xem/spec.md. Client gửi `typing:start` / `typing:stop` `{ channelId }`
+      qua socket (kênh Space, kênh cộng đồng và tin nhắn riêng). Server kiểm tra quyền xem như `channel:join`
+      (kênh cộng đồng: quyền gửi tin), giới hạn số lần gửi,
+      ack báo lỗi nếu bị từ chối. Người khác trong phòng `channel:<id>` nhận `TYPING { channelId, userId, fullName, typing }`.
+      Đã xem trong kênh Space: phòng `channel:<id>` nhận
+      `CHANNEL_READ { channelId, userId, messageId }` khi mốc đọc của một người tăng. Tin nhắn riêng dùng
+      `otherReadAt` và `DIRECT_READ` (tag SOCIAL).
   - name: SOCIAL
-    description: Kết bạn và nhắn tin riêng 1-1 (chỉ giữa bạn bè). Tin nhắn đọc / gửi qua Chat API F09 bằng `channelId` của cuộc trò chuyện. Socket `user:<id>` nhận `FRIENDSHIP_CHANGED { userId }` và `DIRECT_UPDATED { conversationId }`.
+    description: Kết bạn và nhắn tin riêng 1-1 (chỉ giữa bạn bè). Tin nhắn đọc / gửi qua Chat API F09 bằng `channelId` của cuộc trò chuyện. Socket `user:<id>` nhận `FRIENDSHIP_CHANGED { userId }` và `DIRECT_UPDATED { conversationId }`; cả hai người nhận `DIRECT_READ { conversationId, userId, readAt }` khi một bên đọc tới tin mới (F13).
   - name: F12
     description: Báo cáo vi phạm và khu quản trị (thống kê, báo cáo, kiểm duyệt bài, cộng đồng). `/admin/*` chỉ cho ADMIN — specs/F12-report-admin/spec.md
 
@@ -1525,6 +1534,66 @@ paths:
                 $ref: '#/components/schemas/ChannelMembers'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /channels/{channelId}/read:
+    parameters:
+      - $ref: '#/components/parameters/ChannelId'
+    post:
+      tags: [F13]
+      operationId: markChannelRead
+      summary: Báo tôi đã đọc kênh Space tới một tin (BR-F13-05)
+      description: |
+        Mốc chỉ tăng: gửi tin cũ hơn mốc hiện tại thì giữ nguyên mốc và vẫn trả 200. Mốc tăng thì phát `CHANNEL_READ`.
+        `messageId` phải là tin trong kênh này, không thì nhận 400. Không đọc được kênh thì nhận 404.
+        Kênh cộng đồng và tin nhắn riêng nhận 403 (Q-F13-02, Q-F13-04).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkChannelReadRequest'
+      responses:
+        '200':
+          description: Mốc đọc hiện tại của tôi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelReadMark'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /channels/{channelId}/reads:
+    parameters:
+      - $ref: '#/components/parameters/ChannelId'
+    get:
+      tags: [F13]
+      operationId: listChannelReads
+      summary: Mỗi người đã đọc kênh Space tới tin nào
+      description: |
+        Chỉ gồm thành viên ACTIVE của Space (BR-F13-07) đã có mốc đọc, kể cả chính người gọi.
+        FE cập nhật tiếp bằng socket `CHANNEL_READ`; gặp `userId` chưa có trong danh sách thì tải lại.
+        Không đọc được kênh thì nhận 404. Kênh cộng đồng và tin nhắn riêng nhận 403.
+      responses:
+        '200':
+          description: Danh sách mốc đọc
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChannelReader'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -3442,6 +3511,7 @@ paths:
       tags: [SOCIAL]
       operationId: markConversationRead
       summary: Đánh dấu đã đọc tới thời điểm hiện tại
+      description: Có tin mới được đọc thì phát `DIRECT_READ` cho cả hai người, để bên kia thấy "Đã xem" ngay (AC-F13-04).
       responses:
         '204':
           description: Đã đánh dấu
@@ -4685,7 +4755,7 @@ components:
         createdAt: { type: string, format: date-time }
     Conversation:
       type: object
-      required: [id, channelId, user, lastMessage, unread, canMessage]
+      required: [id, channelId, user, lastMessage, unread, otherReadAt, canMessage]
       properties:
         id: { type: string, format: uuid }
         channelId:
@@ -4701,6 +4771,12 @@ components:
             fromMe: { type: boolean }
             createdAt: { type: string, format: date-time }
         unread: { type: boolean }
+        otherReadAt:
+          type: [string, 'null']
+          format: date-time
+          description: |
+            Lần cuối người kia đọc cuộc trò chuyện; null = chưa đọc lần nào (F13). FE chỉ dùng để biết tin cuối
+            của mình đã được xem chưa, không hiện giờ xem.
         canMessage:
           type: boolean
           description: false khi hai người không còn là bạn bè (chỉ đọc lại tin cũ)
@@ -5159,6 +5235,46 @@ components:
           maxItems: 50
           items:
             $ref: '#/components/schemas/ChannelMember'
+
+    MarkChannelReadRequest:
+      type: object
+      required: [messageId]
+      properties:
+        messageId:
+          type: string
+          format: uuid
+          description: Tin mới nhất đang thấy trong kênh
+
+    ChannelReadMark:
+      type: object
+      required: [channelId, userId, messageId]
+      properties:
+        channelId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        messageId:
+          type: string
+          format: uuid
+          description: Tin mới nhất người này đã đọc tới
+
+    ChannelReader:
+      type: object
+      required: [userId, fullName, avatarUrl, messageId]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        avatarUrl:
+          type: [string, 'null']
+        messageId:
+          type: string
+          format: uuid
+          description: Tin mới nhất người này đã đọc tới
 
     NotifyLevel:
       type: string
