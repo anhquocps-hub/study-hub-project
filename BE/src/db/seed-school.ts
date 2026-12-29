@@ -10,6 +10,7 @@ export const SCHOOL_EMAIL_DOMAINS: Record<string, string[]> = {
   hcmut: ['hcmut.edu.vn'],
   hcmute: ['student.hcmute.edu.vn'],
   ueh: ['st.ueh.edu.vn'],
+  ussh: ['hcmussh.edu.vn'],
 };
 
 export async function seedSchoolDomains() {

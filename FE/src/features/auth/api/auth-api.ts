@@ -1,5 +1,12 @@
 import { ApiError, request } from '../../../services/http-client';
-import { userSchema, type LoginInput, type RegisterInput, type User } from '../model/auth-schemas';
+import {
+  pendingSignupSchema,
+  userSchema,
+  type LoginInput,
+  type PendingSignup,
+  type RegisterInput,
+  type User,
+} from '../model/auth-schemas';
 
 export async function login(input: LoginInput): Promise<User> {
   const data = await request('/auth/login', {
@@ -9,7 +16,8 @@ export async function login(input: LoginInput): Promise<User> {
   return userSchema.parse(data);
 }
 
-export async function register(input: RegisterInput): Promise<User> {
+/** Gửi form đăng ký: BE gửi mã tới email trường, chưa tạo tài khoản. */
+export async function register(input: RegisterInput): Promise<PendingSignup> {
   // Không gửi confirmPassword: ô đó chỉ để người dùng tự kiểm tra lại.
   const data = await request('/auth/register', {
     method: 'POST',
@@ -17,12 +25,22 @@ export async function register(input: RegisterInput): Promise<User> {
       fullName: input.fullName,
       email: input.email,
       password: input.password,
-      universityId: input.universityId,
       studentId: input.studentId === '' ? null : input.studentId,
       acceptTerms: input.acceptTerms,
     }),
   });
-  return userSchema.parse(data);
+  return pendingSignupSchema.parse(data);
+}
+
+export async function resendSignupCode(signupId: string): Promise<void> {
+  await request('/auth/register/resend', { method: 'POST', body: JSON.stringify({ signupId }) });
+}
+
+/** Nhập đúng mã thì BE tạo tài khoản và đặt cookie phiên. */
+export async function confirmSignup(signupId: string, code: string): Promise<User> {
+  return userSchema.parse(
+    await request('/auth/register/confirm', { method: 'POST', body: JSON.stringify({ signupId, code }) }),
+  );
 }
 
 export async function logout(): Promise<void> {

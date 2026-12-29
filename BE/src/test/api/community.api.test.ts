@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {an,binh,lan,newCommunity,newSchoolCommunity,verifySchool} from './helpers.js';
+import {an,binh,lan,newCommunity,newSchoolCommunity,unverifySchool,verifySchool} from './helpers.js';
 
 test('tham gia ->200, tham gia lần 2 -> 409 và số thành viên giữ nguyên',async ()=>
 {
@@ -21,6 +21,7 @@ test('SCHOOL_ONLY: trường khác -> 403, cùng trường chưa xác minh -> 40
     assert.equal((await binh.call('POST',`/communities/${id}/join`)).status,403);
     assert.equal((await binh.call('GET',`/communities/${id}`)).json.joinBlocker,'OTHER_SCHOOL');
 
+    await unverifySchool(an);
     const notYet = await an.call('POST',`/communities/${id}/join`);
     assert.equal(notYet.status,403);
     assert.equal(notYet.json.code,'SCHOOL_NOT_VERIFIED');
@@ -44,7 +45,7 @@ test('danh sách thành viên không lộ email và mật khẩu', async () => {
   const id = await newCommunity('Privacy');
   const res = await lan.call('GET', `/communities/${id}/members`);
   assert.equal(res.status, 200);
-  assert.equal(res.text.includes('@example.com'), false);
+  assert.equal(res.text.includes('.edu.vn'), false);
   assert.equal(res.text.toLowerCase().includes('password'), false);
 });
 test('tạo kênh cộng đồng: chủ → 201, thành viên thường → 403, tên trùng → 409', async () => {

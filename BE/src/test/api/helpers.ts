@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { prisma } from '../../db/client.js';
+import { signupCodeHash } from '../../services/signup.service.js';
 import { UPLOAD_DIR } from '../../services/upload.service.js';
 
 // Cần database đã seed (`npm run db:seed`) và server đang chạy (`npm run dev`).
@@ -22,14 +23,27 @@ export async function send(method: string, path: string, body?: object, cookie =
   return { status: res.status, text, json: text ? JSON.parse(text) : null, cookies: res.headers.getSetCookie() };
 }
 
-/** Đăng ký một người dùng mới và trả về hàm gửi request bằng phiên đăng nhập của người đó. */
-export async function signUp(name: string, universityId: string) {
-  const email = `${name}-${RUN}-${userIds.length}@example.com`;
-  const res = await send('POST', '/auth/register', {
-    fullName: `Test ${name} ${RUN}`, email, password: 'demo1234', universityId, acceptTerms: true,
-  });
+const CODE = '246810';
+const { emailDomains: hcmuteDomains } = await prisma.university.findUniqueOrThrow({ where: { id: 'hcmute' } });
+export const HCMUTE_MAIL = hcmuteDomains[0];
+
+/** Gửi form đăng ký rồi nhập mã. Mã thật chỉ có trong email, nên đặt mã đã biết cho lần gửi mới nhất. */
+export async function registerAccount(form: { email: string; fullName: string; password: string; [key: string]: unknown }) {
+  const started = await send('POST', '/auth/register', { acceptTerms: true, ...form });
+  assert.equal(started.status, 202, started.text);
+  const { id } = await prisma.signupChallenge.findFirstOrThrow({ where: { email: form.email }, orderBy: { createdAt: 'desc' } });
+  await prisma.signupChallenge.update({ where: { id }, data: { codeHash: signupCodeHash(id, CODE) } });
+  const res = await send('POST', '/auth/register/confirm', { signupId: started.json.signupId, code: CODE });
   assert.equal(res.status, 201, res.text);
   userIds.push(res.json.id);
+  return res;
+}
+
+/** Đăng ký một người dùng mới bằng email của trường (nên đã xác minh trường) và trả về hàm gửi request bằng phiên đăng nhập của người đó. */
+export async function signUp(name: string, universityId: string) {
+  const school = await prisma.university.findUniqueOrThrow({ where: { id: universityId } });
+  const email = `${name.toLowerCase()}-${RUN}-${userIds.length}@${school.emailDomains[0]}`;
+  const res = await registerAccount({ fullName: `Test ${name} ${RUN}`, email, password: 'demo1234' });
   const cookie = res.cookies.map((c) => c.split(';')[0]).join('; ');
   return {
     id: res.json.id as string,
@@ -59,6 +73,9 @@ export async function newCommunity(name: string, extra: object = {}) {
   assert.equal(res.status, 201, res.text);
   return res.json.id as string;
 }
+
+/** Người có tài khoản từ trước F14b: chưa xác minh trường. */
+export const unverifySchool = (user: { id: string }) => prisma.schoolVerification.deleteMany({ where: { userId: user.id } });
 
 /** F14: đánh dấu đã xác minh trường đang chọn (bỏ qua bước gửi mã), cho test không kiểm tra luồng xác minh. */
 export async function verifySchool(user: { id: string }) {

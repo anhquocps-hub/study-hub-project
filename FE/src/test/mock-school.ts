@@ -3,24 +3,14 @@ import { mockSeedUniversityOf } from './mock-db';
 
 const KEY = 'study-hub-mock-school';
 
-/** Mã đúng của mock: mọi lần gửi đều là mã này. */
-export const MOCK_SCHOOL_CODE = '123456';
-
 export const MOCK_SCHOOL_DOMAINS: Record<string, string[]> = {
   uit: ['gm.uit.edu.vn'],
   hcmus: ['student.hcmus.edu.vn'],
   hcmut: ['hcmut.edu.vn'],
   hcmute: ['student.hcmute.edu.vn'],
   ueh: ['st.ueh.edu.vn'],
+  ussh: ['hcmussh.edu.vn'],
 };
-
-interface Challenge {
-  universityId: string;
-  email: string;
-  sentAt: number;
-  expiresAt: number;
-  attempts: number;
-}
 
 export interface MockVerification {
   universityId: string;
@@ -31,9 +21,8 @@ export interface MockVerification {
 interface Store {
   domains: Record<string, string[]>;
   verified: Record<string, MockVerification>;
-  /** Tài khoản mẫu đã gỡ / bị thu hồi xác minh mặc định. */
+  /** Tài khoản mẫu coi như chưa xác minh (test giả tài khoản có trước F14b). */
   removed: string[];
-  challenges: Record<string, Challenge>;
 }
 
 function load(): Store {
@@ -43,7 +32,7 @@ function load(): Store {
   } catch {
     // dữ liệu hỏng: dựng lại từ đầu
   }
-  return { domains: { ...MOCK_SCHOOL_DOMAINS }, verified: {}, removed: [], challenges: {} };
+  return { domains: { ...MOCK_SCHOOL_DOMAINS }, verified: {}, removed: [] };
 }
 
 export const mockSchool = {

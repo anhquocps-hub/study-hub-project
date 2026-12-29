@@ -6,9 +6,62 @@
 }
 
 .header {
-  display: grid;
-  gap: var(--space-1);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.header > :first-child {
+  flex: 1 1 280px;
   max-width: 760px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.addMajor {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2);
+  align-items: start;
+}
+
+/* Nút thẳng hàng với ô nhập, dưới nhãn của ô */
+.addMajor > button {
+  margin-top: 26px;
+}
+
+.majors {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.major {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--ui-border);
+}
+
+.majorName {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.renameForm {
+  display: grid;
+  flex: 1;
+  gap: var(--space-3);
 }
 
 .title {
@@ -110,5 +163,10 @@
 
   .row > :last-child {
     width: 100%;
+  }
+
+  /* Nút luôn nằm dưới tên ngành, không tùy tên dài hay ngắn */
+  .major > .info {
+    flex-basis: 100%;
   }
 }

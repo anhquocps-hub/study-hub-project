@@ -135,7 +135,7 @@ export class CommunityService {
       throw rule.blocker === 'UNIVERSITY_ADMIN_ONLY'
         ? new ForbiddenError('Cộng đồng chung của trường do quản trị viên tạo.').withCode('UNIVERSITY_ADMIN_ONLY')
         : new ForbiddenError(
-            'Bạn cần xác minh là sinh viên của trường này để tạo cộng đồng gắn với trường.',
+            'Chỉ tài khoản đã xác minh là sinh viên của trường này mới tạo được cộng đồng gắn với trường.',
           ).withCode('SCHOOL_NOT_VERIFIED');
     }
     const community = await prisma.community.create({
@@ -240,7 +240,7 @@ export class CommunityService {
     if (blocker === 'BANNED') throw new ForbiddenError('Bạn đã bị chặn khỏi cộng đồng này.');
     if (blocker === 'OTHER_SCHOOL') throw new ForbiddenError('Cộng đồng này chỉ dành cho sinh viên của trường.');
     if (blocker === 'NOT_VERIFIED') {
-      throw new ForbiddenError('Hãy xác minh bạn là sinh viên của trường để tham gia cộng đồng này.').withCode(
+      throw new ForbiddenError('Cộng đồng này chỉ dành cho tài khoản đã xác minh là sinh viên của trường.').withCode(
         'SCHOOL_NOT_VERIFIED',
       );
     }

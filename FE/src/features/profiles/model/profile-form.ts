@@ -11,10 +11,9 @@ const optionalUrl = z
   .trim()
   .refine((value) => value === '' || /^https?:\/\/\S+$/i.test(value), 'Liên kết phải bắt đầu bằng http:// hoặc https://');
 
-/** Dữ liệu của form sửa hồ sơ; khác Profile ở chỗ ô trống là chuỗi rỗng và chỉ lưu id của trường, ngành. */
+/** Dữ liệu của form sửa hồ sơ; khác Profile ở chỗ ô trống là chuỗi rỗng và chỉ lưu id của ngành. */
 export const profileFormSchema = z.object({
   fullName: z.string().trim().min(2, 'Họ tên cần ít nhất 2 ký tự.').max(50, 'Họ tên tối đa 50 ký tự.'),
-  universityId: z.string().min(1, 'Vui lòng chọn trường.'),
   majorId: z.string().min(1, 'Vui lòng chọn ngành.'),
   cohort: z.string().trim().max(10, 'Khóa tối đa 10 ký tự, ví dụ K21.'),
   studentId: z
@@ -36,7 +35,6 @@ export type ProfileFormValues = z.infer<typeof profileFormSchema>;
 export function toFormValues(profile: Profile): ProfileFormValues {
   return {
     fullName: profile.fullName,
-    universityId: profile.university?.id ?? '',
     majorId: profile.major?.id ?? '',
     cohort: profile.cohort ?? '',
     studentId: profile.studentId ?? '',
@@ -54,7 +52,6 @@ export function toProfileUpdate(values: ProfileFormValues) {
   const orNull = (value: string) => (value === '' ? null : value);
   return {
     fullName: values.fullName,
-    universityId: values.universityId,
     majorId: values.majorId,
     cohort: orNull(values.cohort),
     studentId: orNull(values.studentId),
@@ -73,7 +70,6 @@ export type ProfileUpdate = ReturnType<typeof toProfileUpdate>;
 /** Tên lỗi BE có thể trả (theo đường dẫn trong ProfileUpdate) → tên ô tương ứng trong form. */
 export const SERVER_FIELD_TO_FORM_FIELD: Record<string, keyof ProfileFormValues> = {
   fullName: 'fullName',
-  universityId: 'universityId',
   majorId: 'majorId',
   cohort: 'cohort',
   studentId: 'studentId',

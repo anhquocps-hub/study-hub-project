@@ -16,7 +16,6 @@ import { ForgotPasswordPage } from '../../pages/ForgotPasswordPage';
 import { LoginPage } from '../../pages/LoginPage';
 import { MessagesPage } from '../../pages/MessagesPage';
 import { MyProfilePage } from '../../pages/MyProfilePage';
-import { SchoolVerificationPage } from '../../pages/SchoolVerificationPage';
 import { AdminUniversitiesPage } from '../../pages/AdminUniversitiesPage';
 import { MyRequestsPage } from '../../pages/MyRequestsPage';
 import { NotFoundPage } from '../../pages/NotFoundPage';
@@ -91,7 +90,6 @@ export const router = createBrowserRouter([
         children: [
           { path: '/onboarding', element: <OnboardingPage /> },
           { path: '/profile/me', element: <MyProfilePage /> },
-          { path: '/profile/verify-school', element: <SchoolVerificationPage /> },
           { path: '/profile/edit', element: <EditProfilePage /> },
           { path: '/users/:userId', element: <UserProfilePage /> },
         ],

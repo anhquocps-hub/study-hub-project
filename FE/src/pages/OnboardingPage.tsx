@@ -4,7 +4,7 @@ import { AuthLayout, useAuth } from '../features/auth';
 import { ErrorState } from '../shared/ui';
 import styles from './OnboardingPage.module.css';
 
-/** Bước sau đăng ký: chọn trường, ngành và các môn đang học. Hồ sơ đủ trường + ngành mới vào được app. */
+/** Bước sau đăng ký: chọn ngành và các môn đang học. Hồ sơ đủ trường + ngành mới vào được app. */
 export function OnboardingPage() {
   const { refreshUser, logout } = useAuth();
   const navigate = useNavigate();
@@ -19,8 +19,8 @@ export function OnboardingPage() {
     <AuthLayout
       width="wide"
       eyebrow="Hồ sơ học thuật"
-      title="Bạn đang học ở đâu?"
-      description="Chọn trường và ngành để UniSpace gợi ý cộng đồng, bài viết và đồng đội phù hợp với bạn. Có thể đổi lại trong Hồ sơ cá nhân."
+      title="Bạn đang học ngành gì?"
+      description="Chọn ngành để UniSpace gợi ý cộng đồng, bài viết và đồng đội phù hợp với bạn. Có thể đổi lại ngành trong Hồ sơ cá nhân."
       footer={
         <>
           <span>Không phải tài khoản của bạn?</span>

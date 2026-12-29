@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';
 import { getErrorMessage } from '../../../services/http-client';
@@ -16,6 +16,7 @@ import {
   TextField,
 } from '../../../shared/ui';
 import { authApi } from '../api';
+import { formatClock, useCountdown } from '../hooks/useCountdown';
 import {
   forgotPasswordSchema,
   resetPasswordSchema,
@@ -29,30 +30,6 @@ import styles from './ForgotPasswordFlow.module.css';
 export const OTP_VALIDITY_SECONDS = 300;
 /** Sau mỗi lần gửi mã phải chờ 60 giây mới được gửi lại. */
 export const RESEND_COOLDOWN_SECONDS = 60;
-
-function formatClock(totalSeconds: number) {
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-}
-
-/** Đếm lùi từng giây từ `seconds`; đổi `resetKey` thì đếm lại từ đầu. */
-function useCountdown(seconds: number, resetKey: number) {
-  const [remaining, setRemaining] = useState(seconds);
-
-  useEffect(() => {
-    setRemaining(seconds);
-    const startedAt = Date.now();
-    const timer = setInterval(() => {
-      const left = Math.max(0, seconds - Math.floor((Date.now() - startedAt) / 1000));
-      setRemaining(left);
-      if (left === 0) clearInterval(timer);
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [seconds, resetKey]);
-
-  return remaining;
-}
 
 function EmailStep({ defaultEmail, onSent }: { defaultEmail: string; onSent: (email: string) => void }) {
   const {

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { fileUrl, getErrorMessage } from '../../../services/http-client';
 import { Avatar, ConfirmDialog, DialogFrame, DialogFrameTitle, IconX, Skeleton, toast } from '../../../shared/ui';
-import { schoolVerificationApi, VerifiedBadge } from '../../school-verification';
+import { VerifiedBadge } from '../../school-verification';
 import { adminUsersApi } from '../api';
 import { useAdminUserDetail } from '../hooks/useAdminUserDetail';
 import type { AdminUserDetail, ProfileImageKind } from '../model/admin-user-schemas';
@@ -29,28 +29,9 @@ function Empty() {
 
 const TAG_TONE: Record<string, string> = { 'Đang tuyển': styles.tagGreen, 'Đang hoạt động': styles.tagGreen, Guild: styles.tagAccent };
 
-/** F14: trạng thái xác minh trường, admin thu hồi được (ví dụ khi có báo cáo gian lận). */
-function SchoolVerificationRow({ user, onChanged }: { user: AdminUserDetail; onChanged: () => void }) {
-  const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+/** F14: email trường mà người dùng đã đăng ký (F14b). */
+function SchoolVerificationRow({ user }: { user: AdminUserDetail }) {
   const verification = user.schoolVerification ?? null;
-
-  const revoke = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await schoolVerificationApi.revokeUserVerification(user.id);
-      toast.success(`Đã thu hồi xác minh trường của ${user.fullName}.`);
-      setConfirming(false);
-      onChanged();
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <div className={styles.verifyRow}>
       <div>
@@ -64,22 +45,6 @@ function SchoolVerificationRow({ user, onChanged }: { user: AdminUserDetail; onC
           <p className={styles.verifyValue}>Chưa xác minh</p>
         )}
       </div>
-      {verification && (
-        <button type="button" className={styles.action} onClick={() => setConfirming(true)}>
-          Thu hồi xác minh
-        </button>
-      )}
-      {confirming && (
-        <ConfirmDialog
-          title="Thu hồi xác minh trường?"
-          message={`${user.fullName} sẽ mất huy hiệu và không tham gia thêm được cộng đồng nội bộ của trường cho tới khi xác minh lại. Email trường được giải phóng.`}
-          confirmLabel="Thu hồi xác minh"
-          isBusy={busy}
-          error={error}
-          onConfirm={() => void revoke()}
-          onCancel={() => setConfirming(false)}
-        />
-      )}
     </div>
   );
 }
@@ -203,7 +168,7 @@ function DetailBody({ user, onChanged }: { user: AdminUserDetail; onChanged: () 
             </div>
           ))}
         </dl>
-        <SchoolVerificationRow user={user} onChanged={onChanged} />
+        <SchoolVerificationRow user={user} />
       </Section>
 
       <Section

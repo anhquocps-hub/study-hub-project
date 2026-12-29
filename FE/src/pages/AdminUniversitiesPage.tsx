@@ -1,5 +1,5 @@
-import { UniversityDomainsManager } from '../features/school-verification';
+import { UniversityManager } from '../features/universities';
 
 export function AdminUniversitiesPage() {
-  return <UniversityDomainsManager />;
+  return <UniversityManager />;
 }

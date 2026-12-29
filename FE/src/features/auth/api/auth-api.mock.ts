@@ -3,9 +3,11 @@
  * Có cùng tên hàm và kiểu trả về với auth-api.ts nên component không cần biết đang dùng bản nào.
  * Dữ liệu nằm ở src/test/mock-db.ts. Tài khoản demo: demo@unispace.vn và admin@unispace.vn, mật khẩu demo1234.
  */
-import { MOCK_UNIVERSITIES, mockDb } from '../../../test/mock-db';
+import { MOCK_MAJORS, MOCK_UNIVERSITIES, mockDb } from '../../../test/mock-db';
+import { mockSchool } from '../../../test/mock-school';
 import { ApiError } from '../../../services/http-client';
-import type { LoginInput, RegisterInput, User } from '../model/auth-schemas';
+import type { University } from '../../academic';
+import type { LoginInput, PendingSignup, RegisterInput, User } from '../model/auth-schemas';
 
 /** Giống BE (BR-F01-11): sai 5 lần thì khóa 15 phút; còn ≤ 2 lần thì báo trước. Đếm theo email, trong bộ nhớ. */
 const MAX_FAILS = 5;
@@ -47,21 +49,67 @@ export async function login(input: LoginInput): Promise<User> {
   return user;
 }
 
-export async function register(input: RegisterInput): Promise<User> {
+/** Mock: mã đăng ký đúng luôn là 123456. */
+export const MOCK_SIGNUP_CODE = '123456';
+const MAX_CODE_ATTEMPTS = 5;
+const pendingSignups = new Map<string, { input: RegisterInput; university: University; attempts: number }>();
+
+export async function register(input: RegisterInput): Promise<PendingSignup> {
   await mockDb.delay(500);
-  if (mockDb.findUserByEmail(input.email)) {
-    throw new ApiError(409, 'Email đã được sử dụng.', { email: 'Email này đã có tài khoản.' });
+  const domain = input.email.slice(input.email.lastIndexOf('@') + 1);
+  const [universityId] = Object.entries(mockSchool.read().domains).find(([, domains]) => domains.includes(domain)) ?? [];
+  const university = MOCK_UNIVERSITIES.find((item) => item.id === universityId);
+  // Giống BE (BR-F14b-01, 15): trường chưa có ngành thì chưa mở đăng ký
+  if (!university || !MOCK_MAJORS[university.id]?.some((major) => !major.archived)) {
+    const message = 'Chỉ nhận email sinh viên của các trường được hỗ trợ.';
+    throw new ApiError(400, message, { email: message }, { code: 'SCHOOL_EMAIL_REQUIRED' });
   }
-  const university = MOCK_UNIVERSITIES.find((item) => item.id === input.universityId) ?? null;
+  if (mockDb.findUserByEmail(input.email)) {
+    throw new ApiError(409, 'Email này đã được sử dụng.', { email: 'Email này đã có tài khoản.' });
+  }
+  const signupId = crypto.randomUUID();
+  pendingSignups.set(signupId, { input, university, attempts: 0 });
+  return { signupId, email: `${input.email.slice(0, 1)}***@${domain}` };
+}
+
+function requirePending(signupId: string) {
+  const pending = pendingSignups.get(signupId);
+  if (pending) return pending;
+  const message = 'Đăng ký này không còn hiệu lực. Hãy điền lại form đăng ký.';
+  throw new ApiError(400, message, {}, { code: 'SIGNUP_EXPIRED' });
+}
+
+export async function resendSignupCode(signupId: string): Promise<void> {
+  await mockDb.delay(400);
+  requirePending(signupId).attempts = 0;
+}
+
+export async function confirmSignup(signupId: string, code: string): Promise<User> {
+  await mockDb.delay(500);
+  const pending = requirePending(signupId);
+  if (pending.attempts >= MAX_CODE_ATTEMPTS) {
+    throw new ApiError(400, 'Mã đã hết hiệu lực. Hãy gửi lại mã mới.', {}, { code: 'CODE_EXPIRED' });
+  }
+  if (code !== MOCK_SIGNUP_CODE) {
+    pending.attempts += 1;
+    const left = MAX_CODE_ATTEMPTS - pending.attempts;
+    if (left === 0) {
+      throw new ApiError(400, 'Bạn đã nhập sai quá nhiều lần. Hãy gửi lại mã mới.', {}, { code: 'CODE_EXPIRED' });
+    }
+    const message = `Mã không đúng. Còn ${left} lần thử.`;
+    throw new ApiError(400, message, { code: message });
+  }
+  const { input, university } = pending;
+  const userId = crypto.randomUUID();
   const user = mockDb.createAccount({
     email: input.email,
     password: input.password,
     profile: {
-      userId: crypto.randomUUID(),
+      userId,
       fullName: input.fullName,
       avatarUrl: null,
       coverUrl: null,
-      schoolVerified: false,
+      schoolVerified: true,
       studentId: input.studentId === '' ? null : input.studentId,
       university,
       major: null, // chưa có ngành → profileCompleted = false → chuyển sang trang hoàn thiện hồ sơ
@@ -73,6 +121,10 @@ export async function register(input: RegisterInput): Promise<User> {
       projects: [],
     },
   });
+  mockSchool.update((store) => {
+    store.verified[userId] = { universityId: university.id, email: input.email, verifiedAt: new Date().toISOString() };
+  });
+  pendingSignups.delete(signupId);
   mockDb.session.start(user.id);
   return user;
 }

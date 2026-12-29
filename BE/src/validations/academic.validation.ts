@@ -7,9 +7,8 @@ export const listSubjectsQuery = z.object({
   majorId: z.string().trim().min(1, 'Vui lòng chọn ngành.'),
 });
 
-/** Bước onboarding: trường, ngành và các môn đang học. Giống academicFormSchema của FE. */
+/** Bước onboarding: ngành và các môn đang học; trường lấy theo email lúc đăng ký (BR-F14b-11). Giống academicFormSchema của FE. */
 export const saveAcademicSchema = z.object({
-  universityId: z.string().trim().min(1, 'Vui lòng chọn trường.'),
   majorId: z.string().trim().min(1, 'Vui lòng chọn ngành.'),
   subjectIds: z
     .array(z.string().min(1))

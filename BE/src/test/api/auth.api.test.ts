@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { prisma } from '../../db/client.js';
 import { hashToken } from '../../utils/jwt.js';
-import { RUN, send, signUp } from './helpers.js';
+import { HCMUTE_MAIL, RUN, registerAccount, send, signUp } from './helpers.js';
 
 const PASSWORD = 'demo1234';
 
@@ -13,7 +13,7 @@ const cookieOf = (cookies: string[], name: string) =>
 
 const login = (email: string, password = PASSWORD) => send('POST', '/auth/login', { email, password });
 
-test('AC-F01-01: đăng ký → 201, đặt cookie phiên, /auth/me trả đúng người, không lộ mật khẩu', async () => {
+test('AC-F01-01: đăng ký và nhập mã → 201, đặt cookie phiên, /auth/me trả đúng người, không lộ mật khẩu', async () => {
   const user = await signUp('dk', 'hcmute');
   const me = await send('GET', '/auth/me', undefined, user.cookie);
   assert.equal(me.status, 200, me.text);
@@ -23,26 +23,26 @@ test('AC-F01-01: đăng ký → 201, đặt cookie phiên, /auth/me trả đúng
   assert.equal(me.text.toLowerCase().includes('password'), false);
 });
 
-test('AC-F01-02: đăng ký sai — email trùng 409, chưa đồng ý điều khoản 400, mật khẩu ngắn 400, trường không tồn tại 400', async () => {
+test('AC-F01-02: đăng ký sai — email trùng 409, chưa đồng ý điều khoản 400, mật khẩu ngắn 400', async () => {
   const user = await signUp('trung', 'hcmute');
-  const base = { fullName: `Test trùng ${RUN}`, password: PASSWORD, universityId: 'hcmute', acceptTerms: true };
+  const base = { fullName: `Test trùng ${RUN}`, password: PASSWORD, acceptTerms: true };
 
   const dup = await send('POST', '/auth/register', { ...base, email: user.email.toUpperCase() });
   assert.equal(dup.status, 409, 'email so không phân biệt hoa thường');
   assert.ok(dup.json.fieldErrors.email);
 
-  const fresh = `moi-${RUN}@example.com`;
+  const fresh = `moi-${RUN}@${HCMUTE_MAIL}`;
   assert.equal((await send('POST', '/auth/register', { ...base, email: fresh, acceptTerms: false })).status, 400);
   const short = await send('POST', '/auth/register', { ...base, email: fresh, password: '123' });
   assert.equal(short.status, 400);
   assert.ok(short.json.fieldErrors.password);
-  assert.equal((await send('POST', '/auth/register', { ...base, email: fresh, universityId: 'khong-co' })).status, 400);
   assert.equal(await prisma.user.count({ where: { email: fresh } }), 0, 'không tạo tài khoản nào');
+  assert.equal(await prisma.signupChallenge.count({ where: { email: fresh } }), 0, 'không gửi mã');
 });
 
 test('AC-F01-14: BE kiểm luật mật khẩu và MSSV như FE — thiếu chữ số / chữ cái, MSSV có dấu hoặc quá dài → 400; MSSV rỗng lưu null', async () => {
-  const base = { fullName: `Test luật ${RUN}`, universityId: 'hcmute', acceptTerms: true };
-  const fresh = (tag: string) => `luat-${tag}-${RUN}@example.com`;
+  const base = { fullName: `Test luật ${RUN}`, acceptTerms: true };
+  const fresh = (tag: string) => `luat-${tag}-${RUN}@${HCMUTE_MAIL}`;
 
   for (const [tag, password] of [['so', 'chicochucai'], ['chu', '1234567890']] as const) {
     const res = await send('POST', '/auth/register', { ...base, email: fresh(tag), password });
@@ -54,10 +54,9 @@ test('AC-F01-14: BE kiểm luật mật khẩu và MSSV như FE — thiếu ch�
     assert.equal(res.status, 400, tag);
     assert.ok(res.json.fieldErrors.studentId, tag);
   }
-  assert.equal(await prisma.user.count({ where: { email: { startsWith: 'luat-', endsWith: `${RUN}@example.com` } } }), 0);
+  assert.equal(await prisma.signupChallenge.count({ where: { email: { startsWith: 'luat-', contains: String(RUN) } } }), 0);
 
-  const ok = await send('POST', '/auth/register', { ...base, email: fresh('ok'), password: PASSWORD, studentId: '  ' });
-  assert.equal(ok.status, 201, ok.text);
+  await registerAccount({ ...base, email: fresh('ok'), password: PASSWORD, studentId: '  ' });
   const saved = await prisma.user.findUnique({ where: { email: fresh('ok') }, select: { studentId: true } });
   assert.equal(saved?.studentId, null);
 });

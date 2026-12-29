@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Controller, useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 import iconBook from '../../../assets/figma/modal-book.svg';
 import iconCalendar from '../../../assets/figma/modal-calendar.svg';
@@ -6,7 +6,7 @@ import iconCap from '../../../assets/figma/modal-cap.svg';
 import iconHash from '../../../assets/figma/modal-hash.svg';
 import iconSchool from '../../../assets/figma/modal-school.svg';
 import iconUser from '../../../assets/figma/modal-user.svg';
-import { useMajors, useMyAcademic, useSubjects, useUniversities } from '../../academic';
+import { majorLabel, selectableMajors, useMajors, useMyAcademic, useSubjects, useUniversities } from '../../academic';
 import type { PostFormInput } from '../model/post-schemas';
 import {
   LEARNING_MODE_LABELS,
@@ -181,7 +181,7 @@ export function ProjectFields() {
 
 interface StudyGroupFieldsProps {
   /** Sửa bài: môn đã chọn có thể không nằm trong danh sách môn của ngành → vẫn hiện tên. */
-  current: { subjectId: string; subjectName: string } | null;
+  current: { subjectId: string; subjectName: string; majorId: string | null } | null;
   isEditing: boolean;
 }
 
@@ -195,16 +195,29 @@ export function StudyGroupFields({ current, isEditing }: StudyGroupFieldsProps) 
   });
   const academic = useMyAcademic();
   const universities = useUniversities();
-  const majors = useMajors(universityId);
+  const majors = useMajors(universityId, isEditing);
   const subjects = useSubjects(universityId, majorId);
 
-  // Bài mới: điền sẵn trường/ngành theo hồ sơ học thuật (nếu người dùng chưa chọn).
+  // Bài mới: điền sẵn trường theo hồ sơ học thuật (nếu người dùng chưa chọn).
+  const profile = !isEditing && academic.state.status === 'success' ? academic.state.data : null;
   useEffect(() => {
-    if (isEditing || academic.state.status !== 'success' || getValues('studyGroup.universityId')) return;
-    const { universityId: uni, majorId: major } = academic.state.data;
-    if (uni) setValue('studyGroup.universityId', uni);
-    if (major) setValue('studyGroup.majorId', major);
-  }, [academic.state, isEditing, getValues, setValue]);
+    if (profile?.universityId && !getValues('studyGroup.universityId')) {
+      setValue('studyGroup.universityId', profile.universityId);
+    }
+  }, [profile, getValues, setValue]);
+
+  const majorList = majors.state.status === 'success' ? selectableMajors(majors.state.data, isEditing ? current?.majorId : null) : null;
+  // Điền sẵn ngành một lần, chỉ khi ngành trong hồ sơ còn mở; ngành cũ thì để trống cho người dùng tự chọn (BR-F14b-21).
+  const majorPrefilled = useRef(false);
+  const openMajorId =
+    profile && profile.universityId === universityId && majorList?.some((m) => m.id === profile.majorId)
+      ? profile.majorId
+      : null;
+  useEffect(() => {
+    if (!openMajorId || majorPrefilled.current) return;
+    majorPrefilled.current = true;
+    if (!getValues('studyGroup.majorId')) setValue('studyGroup.majorId', openMajorId);
+  }, [openMajorId, getValues, setValue]);
 
   const subjectList = subjects.state.status === 'success' ? subjects.state.data : [];
   const showCurrent = current && !subjectList.some((s) => s.id === current.subjectId);
@@ -241,12 +254,11 @@ export function StudyGroupFields({ current, isEditing }: StudyGroupFieldsProps) 
             <img src={iconCap} alt="" className={styles.inputIcon} />
             <select className={styles.input} value={majorId} {...register('studyGroup.majorId', { onChange: () => setValue('studyGroup.subjectId', '') })}>
               <option value="">Chọn ngành</option>
-              {majors.state.status === 'success' &&
-                majors.state.data.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
+              {majorList?.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {majorLabel(m)}
+                </option>
+              ))}
             </select>
           </span>
         </Field>

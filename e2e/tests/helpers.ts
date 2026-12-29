@@ -1,3 +1,6 @@
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, type Browser, type Locator, type Page } from '@playwright/test';
 
 /** Mỗi lần chạy một mã riêng: tên, email, project, mã lớp không trùng giữa các lần chạy. */
@@ -18,22 +21,35 @@ function watch(page: Page, label: string, errors: string[]) {
   });
 }
 
-/** Đăng ký tài khoản mới qua giao diện rồi làm onboarding (trường HCMUTE, ngành Kỹ thuật phần mềm). */
+const BE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../BE');
+const SIGNUP_CODE = '246810';
+
+/** Mã đăng ký thật chỉ nằm trong email: đặt mã đã biết cho lần gửi gần nhất (BE/src/db/e2e-signup-code.ts). */
+function setKnownCode(email: string) {
+  execFileSync('npx', ['tsx', 'src/db/e2e-signup-code.ts', email, SIGNUP_CODE], { cwd: BE_DIR, stdio: 'inherit', shell: true });
+}
+
+/** Đăng ký tài khoản mới bằng email HCMUTE qua giao diện, nhập mã, rồi làm onboarding (ngành Kỹ thuật phần mềm). */
 export async function registerStudent(browser: Browser, label: string, id: string, errors: string[]): Promise<Student> {
   const context = await browser.newContext();
   const page = await context.newPage();
   watch(page, label, errors);
   const name = `SV ${label} ${id}`;
-  const email = `e2e-${label.toLowerCase()}-${id}@example.com`;
+  const email = `e2e-${label.toLowerCase()}-${id}@student.hcmute.edu.vn`;
 
   await page.goto('/register');
   await page.locator('input[name=fullName]').fill(name);
   await page.locator('input[name=email]').fill(email);
-  await page.locator('select[name=universityId]').selectOption('hcmute');
   await page.locator('input[name=password]').fill('Demo@12345');
   await page.locator('input[name=confirmPassword]').fill('Demo@12345');
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Nhập mã xác minh' })).toBeVisible();
+  setKnownCode(email);
+  await page.getByLabel('Chữ số thứ 1').click();
+  await page.keyboard.type(SIGNUP_CODE);
+  await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
 
   await expect(page).toHaveURL(/\/onboarding/);
   await page.getByLabel('Ngành học').selectOption('hcmute_se');
