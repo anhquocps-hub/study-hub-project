@@ -26,10 +26,10 @@ export async function getUniversities(signal?: AbortSignal): Promise<University[
   return MOCK_UNIVERSITIES;
 }
 
-export async function getMajors(universityId: string, signal?: AbortSignal): Promise<Major[]> {
+export async function getMajors(universityId: string, signal?: AbortSignal, includeArchived = false): Promise<Major[]> {
   await mockDb.delay(300);
   signal?.throwIfAborted();
-  return MOCK_MAJORS[universityId] ?? [];
+  return (MOCK_MAJORS[universityId] ?? []).filter((major) => includeArchived || !major.archived);
 }
 
 export async function getSubjects(universityId: string, majorId: string, signal?: AbortSignal): Promise<Subject[]> {
@@ -60,7 +60,9 @@ export async function saveMyAcademic(input: AcademicFormValues): Promise<MyAcade
   // Kiểm tra giống BE: dữ liệu phải thuộc đúng trường/ngành
   const university = MOCK_UNIVERSITIES.find((item) => item.id === input.universityId);
   if (!university) throw new ApiError(400, 'Dữ liệu không hợp lệ.', { universityId: 'Trường không tồn tại.' });
-  const major = (MOCK_MAJORS[input.universityId] ?? []).find((item) => item.id === input.majorId);
+  const major = (MOCK_MAJORS[input.universityId] ?? []).find(
+    (item) => item.id === input.majorId && (!item.archived || item.id === profile.major?.id),
+  );
   if (!major) throw new ApiError(400, 'Dữ liệu không hợp lệ.', { majorId: 'Ngành không thuộc trường đã chọn.' });
   const validIds = new Set((MOCK_SUBJECTS[input.majorId] ?? []).map((subject) => subject.id));
   if (input.subjectIds.some((id) => !validIds.has(id)))

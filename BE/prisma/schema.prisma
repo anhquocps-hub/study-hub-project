@@ -42,6 +42,8 @@ model Major {
   name         String
   universityId String             @map("university_id")
   university   University         @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  /// F14b: có giá trị = đã ẩn khỏi danh sách chọn; hồ sơ và bài đang dùng giữ nguyên.
+  archivedAt   DateTime?          @map("archived_at")
   profiles     Profile[]
   studyGroups  StudyGroupDetail[]
   subjects     MajorSubject[]

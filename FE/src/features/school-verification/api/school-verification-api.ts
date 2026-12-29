@@ -1,9 +1,7 @@
 // Gọi API xác minh trường (F14).
 import { request } from '../../../services/http-client';
 import {
-  adminUniversitySchema,
   schoolVerificationSchema,
-  type AdminUniversity,
   type SchoolVerification,
 } from '../model/school-verification-schemas';
 
@@ -27,16 +25,6 @@ export async function confirmCode(code: string): Promise<SchoolVerification> {
 
 export async function removeVerification(): Promise<void> {
   await request('/me/school-verification', { method: 'DELETE' });
-}
-
-export async function listUniversities(signal?: AbortSignal): Promise<AdminUniversity[]> {
-  return adminUniversitySchema.array().parse(await request('/admin/universities', { signal }));
-}
-
-export async function setUniversityDomains(id: string, emailDomains: string[]): Promise<AdminUniversity> {
-  return adminUniversitySchema.parse(
-    await request(`/admin/universities/${encodeURIComponent(id)}`, { method: 'PATCH', body: json({ emailDomains }) }),
-  );
 }
 
 export async function revokeUserVerification(userId: string): Promise<void> {

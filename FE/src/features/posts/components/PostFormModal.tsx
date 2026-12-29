@@ -210,7 +210,11 @@ export function PostFormModal({
 
   const type = watch('type');
   const currentSubject = post?.recruitment?.studyGroup
-    ? { subjectId: post.recruitment.studyGroup.subjectId, subjectName: post.recruitment.studyGroup.subjectName }
+    ? {
+        subjectId: post.recruitment.studyGroup.subjectId,
+        subjectName: post.recruitment.studyGroup.subjectName,
+        majorId: post.recruitment.studyGroup.majorId,
+      }
     : null;
 
   const submit = handleSubmit(async (values) => {

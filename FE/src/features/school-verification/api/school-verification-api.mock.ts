@@ -1,10 +1,9 @@
 // Mock API xác minh trường (F14). Mã đúng luôn là MOCK_SCHOOL_CODE.
 import { ApiError } from '../../../services/http-client';
-import { mockDb, MOCK_UNIVERSITIES } from '../../../test/mock-db';
+import { mockDb } from '../../../test/mock-db';
 import { MOCK_SCHOOL_CODE, mockSchool } from '../../../test/mock-school';
 import {
   schoolEmailError,
-  type AdminUniversity,
   type SchoolVerification,
 } from '../model/school-verification-schemas';
 
@@ -111,35 +110,6 @@ export async function removeVerification(): Promise<void> {
     mockSchool.remove(s, userId);
     delete s.challenges[userId];
   });
-}
-
-export async function listUniversities(): Promise<AdminUniversity[]> {
-  await mockDb.delay(300);
-  const store = mockSchool.read();
-  return MOCK_UNIVERSITIES.map((u) => ({
-    id: u.id,
-    name: u.name,
-    emailDomains: store.domains[u.id] ?? [],
-    verifiedCount: Object.values(store.verified).filter((v) => v.universityId === u.id).length,
-  }));
-}
-
-export async function setUniversityDomains(id: string, emailDomains: string[]): Promise<AdminUniversity> {
-  await mockDb.delay(300);
-  const university = MOCK_UNIVERSITIES.find((u) => u.id === id);
-  if (!university) throw new ApiError(404, 'Không tìm thấy trường.');
-  const clean = [...new Set(emailDomains.map((d) => d.trim().toLowerCase().replace(/^@/, '')))];
-  const bad = clean.find((d) => !/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(d));
-  if (bad) throw new ApiError(400, 'Dữ liệu không hợp lệ.', { emailDomains: `Tên miền không hợp lệ: ${bad}` });
-  const store = mockSchool.update((s) => {
-    s.domains[id] = clean;
-  });
-  return {
-    id,
-    name: university.name,
-    emailDomains: clean,
-    verifiedCount: Object.values(store.verified).filter((v) => v.universityId === id).length,
-  };
 }
 
 export async function revokeUserVerification(userId: string): Promise<void> {

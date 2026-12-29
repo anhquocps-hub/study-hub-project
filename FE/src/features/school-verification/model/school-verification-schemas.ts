@@ -15,14 +15,6 @@ export const schoolVerificationSchema = z.object({
 });
 export type SchoolVerification = z.infer<typeof schoolVerificationSchema>;
 
-export const adminUniversitySchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  emailDomains: z.array(z.string()),
-  verifiedCount: z.number(),
-});
-export type AdminUniversity = z.infer<typeof adminUniversitySchema>;
-
 /** Email trường: đúng một trong các tên miền, không nhận tên miền con (BR-F14-02). */
 export function schoolEmailError(email: string, domains: string[]): string | null {
   const value = email.trim().toLowerCase();

@@ -6,7 +6,7 @@ import iconCap from '../../../assets/figma/modal-cap.svg';
 import iconHash from '../../../assets/figma/modal-hash.svg';
 import iconSchool from '../../../assets/figma/modal-school.svg';
 import iconUser from '../../../assets/figma/modal-user.svg';
-import { useMajors, useMyAcademic, useSubjects, useUniversities } from '../../academic';
+import { majorLabel, selectableMajors, useMajors, useMyAcademic, useSubjects, useUniversities } from '../../academic';
 import type { PostFormInput } from '../model/post-schemas';
 import {
   LEARNING_MODE_LABELS,
@@ -181,7 +181,7 @@ export function ProjectFields() {
 
 interface StudyGroupFieldsProps {
   /** Sửa bài: môn đã chọn có thể không nằm trong danh sách môn của ngành → vẫn hiện tên. */
-  current: { subjectId: string; subjectName: string } | null;
+  current: { subjectId: string; subjectName: string; majorId: string | null } | null;
   isEditing: boolean;
 }
 
@@ -195,7 +195,7 @@ export function StudyGroupFields({ current, isEditing }: StudyGroupFieldsProps) 
   });
   const academic = useMyAcademic();
   const universities = useUniversities();
-  const majors = useMajors(universityId);
+  const majors = useMajors(universityId, isEditing);
   const subjects = useSubjects(universityId, majorId);
 
   // Bài mới: điền sẵn trường/ngành theo hồ sơ học thuật (nếu người dùng chưa chọn).
@@ -205,6 +205,13 @@ export function StudyGroupFields({ current, isEditing }: StudyGroupFieldsProps) 
     if (uni) setValue('studyGroup.universityId', uni);
     if (major) setValue('studyGroup.majorId', major);
   }, [academic.state, isEditing, getValues, setValue]);
+
+  const majorList = majors.state.status === 'success' ? selectableMajors(majors.state.data, isEditing ? current?.majorId : null) : null;
+  // Ngành điền sẵn từ hồ sơ có thể là ngành cũ: để trống cho người dùng tự chọn (BR-F14b-21).
+  const missingMajor = majorId !== '' && majorList !== null && !majorList.some((m) => m.id === majorId);
+  useEffect(() => {
+    if (missingMajor) setValue('studyGroup.majorId', '');
+  }, [missingMajor, setValue]);
 
   const subjectList = subjects.state.status === 'success' ? subjects.state.data : [];
   const showCurrent = current && !subjectList.some((s) => s.id === current.subjectId);
@@ -241,12 +248,11 @@ export function StudyGroupFields({ current, isEditing }: StudyGroupFieldsProps) 
             <img src={iconCap} alt="" className={styles.inputIcon} />
             <select className={styles.input} value={majorId} {...register('studyGroup.majorId', { onChange: () => setValue('studyGroup.subjectId', '') })}>
               <option value="">Chọn ngành</option>
-              {majors.state.status === 'success' &&
-                majors.state.data.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
+              {majorList?.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {majorLabel(m)}
+                </option>
+              ))}
             </select>
           </span>
         </Field>

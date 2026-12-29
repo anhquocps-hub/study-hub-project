@@ -8,7 +8,6 @@ import { getParamId } from '../utils/params.js';
 import {
   confirmSchoolCodeSchema,
   sendSchoolCodeSchema,
-  universityDomainsSchema,
 } from '../validations/school-verification.validation.js';
 
 /** F14 — xác minh trường. Express 5 tự chuyển lỗi của handler async sang error middleware. */
@@ -44,17 +43,6 @@ schoolVerificationRouter.delete('/me/school-verification', authenticate, async (
 });
 
 const admin = [authenticate, authorize(Role.ADMIN)];
-schoolVerificationRouter.get('/admin/universities', ...admin, async (_req, res) => {
-  res.json(await SchoolVerificationService.listUniversities());
-});
-schoolVerificationRouter.patch(
-  '/admin/universities/:id',
-  ...admin,
-  validateBody(universityDomainsSchema),
-  async (req, res) => {
-    res.json(await SchoolVerificationService.setDomains(getParamId(req.params.id), req.body.emailDomains));
-  },
-);
 schoolVerificationRouter.delete('/admin/users/:id/school-verification', ...admin, async (req, res) => {
   await SchoolVerificationService.adminRevoke(getParamId(req.params.id));
   res.status(204).send();

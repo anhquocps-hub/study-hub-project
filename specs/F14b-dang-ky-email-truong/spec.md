@@ -72,6 +72,7 @@ UniSpace chỉ dành cho sinh viên các trường được hỗ trợ. Hiện a
 - **BR-F14b-18:** Xóa ngành theo cùng nguyên tắc: ngành đang có người dùng thì chỉ bị ẩn khỏi danh sách chọn, sinh viên cũ giữ nguyên; ngành chưa ai dùng thì xóa hẳn. Không xóa được ngành đang mở cuối cùng của trường → 409 `LAST_MAJOR`.
 - **BR-F14b-19:** Sinh viên đang ở ngành đã ẩn sửa phần khác của hồ sơ thì ngành không đổi. Muốn đổi thì chọn một ngành đang mở, và không chọn lại được ngành đã ẩn.
 - **BR-F14b-20:** Ngành đã ẩn và ngành mới là hai ngành riêng khi tìm kiếm và gợi ý đồng đội. Bộ lọc vẫn hiện ngành đã ẩn, kèm chữ "(cũ)", chừng nào còn người dùng.
+- **BR-F14b-21:** Form đăng bài tìm nhóm học chỉ hiện và chỉ nhận ngành đang mở, không có ngoại lệ cho sinh viên đang ở ngành đã ẩn. Với người đó, ô ngành để trống để tự chọn. Bài đã đăng với ngành cũ thì giữ nguyên, sửa phần khác của bài không bắt đổi ngành.
 
 ## 5. Dữ liệu
 
@@ -107,6 +108,8 @@ Tài khoản tự đăng ký trước F14b bằng email ngoài trường vẫn �
 - **AC-F14b-11:** *Given* An học "Hệ thống thông tin" *When* Admin đổi tên thành "Hệ thống thông tin quản lý" *Then* hồ sơ của An vẫn ghi tên cũ; Bình đăng ký sau đó chỉ thấy tên mới trong danh sách.
 - **AC-F14b-12:** *When* xóa ngành đang có người học *Then* ngành không còn trong danh sách chọn, hồ sơ người đang học không đổi. Xóa ngành cuối cùng → 409. Thêm trùng tên → 409. Người dùng thường gọi API → 403.
 - **AC-F14b-13:** *Given* An đang ở ngành đã ẩn *When* An sửa phần giới thiệu *Then* lưu được và ngành giữ nguyên. Người khác gửi thẳng mã ngành đã ẩn → 400.
+- **AC-F14b-14:** *Given* An đang ở ngành đã ẩn *When* An mở form đăng bài tìm nhóm học *Then* ô ngành trống và danh sách không có ngành cũ. Gửi thẳng mã ngành cũ → 400.
+- **AC-F14b-15:** *Given* ngành cũ còn người dùng *Then* bộ lọc tìm kiếm có ngành đó kèm chữ "(cũ)", lọc ra đúng người của ngành cũ; onboarding và form hồ sơ không hiện.
 
 ## 8. API
 

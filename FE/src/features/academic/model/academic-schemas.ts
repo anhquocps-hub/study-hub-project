@@ -11,10 +11,20 @@ export const universityListSchema = z.array(universitySchema);
 export const majorSchema = z.object({
   id: z.string(),
   name: z.string(),
+  /** Ngành cũ, đã ẩn khỏi danh sách chọn; chỉ có khi xin kèm ngành cũ (F14b). */
+  archived: z.boolean().optional(),
 });
 export type Major = z.infer<typeof majorSchema>;
 
 export const majorListSchema = z.array(majorSchema);
+
+/** Ngành chọn được trong form: ngành đang mở, cộng ngành cũ mà hồ sơ hoặc bài đang dùng (BR-F14b-19, 21). */
+export function selectableMajors(majors: Major[], currentId?: string | null): Major[] {
+  return majors.filter((major) => !major.archived || major.id === currentId);
+}
+
+/** "Hệ thống thông tin (cũ)" */
+export const majorLabel = (major: Major) => (major.archived ? `${major.name} (cũ)` : major.name);
 
 export const subjectSchema = z.object({
   id: z.string(),

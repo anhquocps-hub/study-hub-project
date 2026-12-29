@@ -16,8 +16,8 @@ export async function getUniversities(signal?: AbortSignal): Promise<University[
   return universityListSchema.parse(await request('/universities', { signal }));
 }
 
-export async function getMajors(universityId: string, signal?: AbortSignal): Promise<Major[]> {
-  const query = new URLSearchParams({ universityId });
+export async function getMajors(universityId: string, signal?: AbortSignal, includeArchived = false): Promise<Major[]> {
+  const query = new URLSearchParams({ universityId, ...(includeArchived && { includeArchived: 'true' }) });
   return majorListSchema.parse(await request(`/majors?${query}`, { signal }));
 }
 

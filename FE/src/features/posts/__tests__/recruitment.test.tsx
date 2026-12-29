@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { choosePostType } from '../../../test/post-form';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { mockDb } from '../../../test/mock-db';
+import { MOCK_MAJORS, mockDb } from '../../../test/mock-db';
 import * as postsApi from '../api/posts-api.mock';
 import { PostCard } from '../components/PostCard';
 import { PostFormModal } from '../components/PostFormModal';
@@ -167,6 +167,22 @@ describe('F05 — form đăng bài tuyển', () => {
       },
     });
     expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('studyGroup');
+  });
+
+  it('AC-F14b-14: người đang ở ngành cũ thì ô ngành để trống, danh sách không có ngành cũ', async () => {
+    const major = MOCK_MAJORS.hcmute.find((m) => m.id === 'se')!;
+    major.archived = true;
+    try {
+      const { user } = renderForm();
+      await choosePostType(user, 'FIND_STUDY_GROUP');
+      const select = await screen.findByRole('combobox', { name: /Ngành/ });
+      await within(select).findByRole('option', { name: 'Khoa học máy tính' });
+      expect(screen.getByRole('combobox', { name: /^Trường/ })).toHaveValue('hcmute');
+      await waitFor(() => expect(select).toHaveValue(''));
+      expect(within(select).queryByRole('option', { name: /Kỹ thuật phần mềm/ })).not.toBeInTheDocument();
+    } finally {
+      delete major.archived;
+    }
   });
 
   it('Find Study Group: nhóm theo lớp bắt buộc giảng viên + mã lớp; không theo lớp thì bỏ (BR-F05-10)', async () => {

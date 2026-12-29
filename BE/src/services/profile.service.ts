@@ -1,5 +1,6 @@
 import { prisma } from '../db/client.js';
 import { NotFoundError } from '../utils/errors.js';
+import { assertMajor } from './academic.service.js';
 import { reindexUser } from './search-index.js';
 import { isSchoolVerified, verificationSelect } from './school-verification.service.js';
 
@@ -97,6 +98,9 @@ export class ProfileService {
     // Kiểm tra nếu đã có cả universityId và majorId thì đánh dấu profileCompleted = true
     const nextUniversityId = dto.universityId !== undefined ? dto.universityId : user.universityId;
     const nextMajorId = dto.majorId !== undefined ? dto.majorId : user.profile?.majorId;
+    if (dto.majorId !== undefined && dto.majorId !== user.profile?.majorId) {
+      await assertMajor(prisma, nextUniversityId ?? '', dto.majorId, user.profile?.majorId ?? null);
+    }
     if (nextUniversityId && nextMajorId) {
       userUpdateData.profileCompleted = true;
     }

@@ -32,12 +32,16 @@ const IT_MAJORS: Major[] = [
   { id: 'ns', name: 'An toàn thông tin' },
 ];
 
+/** Ngành của mock; `archived` là ngành đã ẩn khỏi danh sách chọn (F14b). */
+export type MockMajor = Major;
+
 /** Ngành theo từng trường (mã trường → danh sách ngành). */
-export const MOCK_MAJORS: Record<string, Major[]> = {
-  hcmute: IT_MAJORS,
-  uit: IT_MAJORS,
-  hcmut: IT_MAJORS,
-  hcmus: IT_MAJORS,
+export const MOCK_MAJORS: Record<string, MockMajor[]> = {
+  // Mỗi trường một bản sao: Admin sửa ngành của trường này không ảnh hưởng trường khác
+  hcmute: structuredClone(IT_MAJORS),
+  uit: structuredClone(IT_MAJORS),
+  hcmut: structuredClone(IT_MAJORS),
+  hcmus: structuredClone(IT_MAJORS),
   ueh: [
     { id: 'ba', name: 'Quản trị kinh doanh' },
     { id: 'mkt', name: 'Marketing' },

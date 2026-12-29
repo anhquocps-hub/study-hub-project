@@ -216,24 +216,4 @@ export class SchoolVerificationService {
     const { count } = await prisma.schoolVerification.deleteMany({ where: { userId } });
     if (count === 0) throw new NotFoundError('Người dùng này chưa xác minh trường.');
   }
-
-  static async listUniversities() {
-    const rows = await prisma.university.findMany({
-      orderBy: { name: 'asc' },
-      select: { id: true, name: true, emailDomains: true, _count: { select: { schoolVerifications: true } } },
-    });
-    return rows.map((u) => ({ id: u.id, name: u.name, emailDomains: u.emailDomains, verifiedCount: u._count.schoolVerifications }));
-  }
-
-  static async setDomains(universityId: string, domains: string[]) {
-    const exists = await prisma.university.findUnique({ where: { id: universityId }, select: { id: true } });
-    if (!exists) throw new NotFoundError('Không tìm thấy trường.');
-    const emailDomains = [...new Set(domains.map((d) => d.trim().toLowerCase().replace(/^@/, '')))];
-    const row = await prisma.university.update({
-      where: { id: universityId },
-      data: { emailDomains },
-      select: { id: true, name: true, emailDomains: true, _count: { select: { schoolVerifications: true } } },
-    });
-    return { id: row.id, name: row.name, emailDomains: row.emailDomains, verifiedCount: row._count.schoolVerifications };
-  }
 }

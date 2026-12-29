@@ -309,6 +309,32 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
 
+  /majors:
+    get:
+      tags: [F02]
+      operationId: listMajors
+      summary: Ngành đang mở của một trường
+      security: []
+      parameters:
+        - name: universityId
+          in: query
+          required: false
+          schema: { type: string }
+        - name: includeArchived
+          in: query
+          required: false
+          description: Kèm ngành cũ (đã ẩn) còn người dùng, cho bộ lọc tìm kiếm và form sửa (BR-F14b-20)
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Danh sách ngành, sắp theo tên
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Major'
+
   /subjects:
     get:
       tags: [F02]
@@ -2921,6 +2947,139 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+    post:
+      tags: [F14]
+      operationId: createUniversity
+      summary: Admin — thêm trường kèm cộng đồng chung (BR-F14b-12 → 14)
+      description: |
+        Lỗi có `code`: PUBLIC_EMAIL_DOMAIN (400), DOMAIN_TAKEN (409). Tên viết tắt đã dùng → 409 ở trường `shortName`.
+        Trường mới chưa có ngành nên chưa mở đăng ký.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, shortName, emailDomains]
+              properties:
+                name: { type: string, minLength: 5, maxLength: 120 }
+                shortName: { type: string, pattern: '^[A-Za-z0-9]{2,12}$', example: UIT }
+                emailDomains:
+                  type: array
+                  minItems: 1
+                  maxItems: 5
+                  items: { type: string, example: gm.uit.edu.vn }
+      responses:
+        '201':
+          description: Đã thêm
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUniversity'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /admin/universities/{universityId}/majors:
+    parameters:
+      - name: universityId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [F14]
+      operationId: listAdminMajors
+      summary: Admin — ngành của trường kèm số sinh viên, gồm cả ngành cũ còn người dùng
+      responses:
+        '200':
+          description: Danh sách ngành
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminMajor'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [F14]
+      operationId: addMajor
+      summary: Admin — thêm ngành (BR-F14b-16). Trùng tên ngành đang mở → 409 MAJOR_EXISTS
+      requestBody:
+        $ref: '#/components/requestBodies/MajorName'
+      responses:
+        '201':
+          description: Đã thêm
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminMajor'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /admin/majors/{majorId}:
+    parameters:
+      - name: majorId
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      tags: [F14]
+      operationId: renameMajor
+      summary: Admin — đổi tên ngành cho người chọn từ sau đó; người đang học giữ tên cũ (BR-F14b-17)
+      description: Ngành đang có người dùng thì trả về ngành mới với `id` khác. Trùng tên → 409 MAJOR_EXISTS.
+      requestBody:
+        $ref: '#/components/requestBodies/MajorName'
+      responses:
+        '200':
+          description: Ngành mang tên mới
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminMajor'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [F14]
+      operationId: removeMajor
+      summary: Admin — xóa ngành; đang có người dùng thì chỉ ẩn (BR-F14b-18). Ngành cuối cùng → 409 LAST_MAJOR
+      responses:
+        '204':
+          description: Đã xóa hoặc đã ẩn
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /admin/universities/{universityId}:
     parameters:
       - name: universityId
@@ -2930,7 +3089,7 @@ paths:
     patch:
       tags: [F14]
       operationId: setUniversityDomains
-      summary: Admin — sửa tên miền email sinh viên (tối đa 5; rỗng = tạm ngừng xác minh)
+      summary: Admin — sửa tên miền email sinh viên (tối đa 5; rỗng = ngừng nhận đăng ký). Lỗi như lúc thêm trường
       requestBody:
         required: true
         content:
@@ -2956,6 +3115,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -3685,6 +3846,17 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
 
+  requestBodies:
+    MajorName:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name]
+            properties:
+              name: { type: string, minLength: 2, maxLength: 80 }
+
   schemas:
     AuthUser:
       type: object
@@ -3702,6 +3874,13 @@ components:
       required: [message]
       properties:
         message: { type: string }
+    Major:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string, examples: [Kỹ thuật phần mềm] }
+        archived: { type: boolean, description: 'Chỉ có (và là true) khi xin `includeArchived`: ngành cũ đã ẩn' }
     Subject:
       type: object
       required: [id, code, name, credits]
@@ -5583,12 +5762,22 @@ components:
 
     AdminUniversity:
       type: object
-      required: [id, name, emailDomains, verifiedCount]
+      required: [id, name, emailDomains, verifiedCount, majorCount]
       properties:
         id: { type: string }
         name: { type: string }
         emailDomains: { type: array, items: { type: string } }
         verifiedCount: { type: integer }
+        majorCount: { type: integer, description: Số ngành đang mở; 0 = trường chưa mở đăng ký }
+
+    AdminMajor:
+      type: object
+      required: [id, name, studentCount, archived]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        studentCount: { type: integer }
+        archived: { type: boolean, description: Đã ẩn khỏi danh sách chọn nhưng còn người dùng }
 
     CommunityMemberPage:
       type: object

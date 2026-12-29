@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect } from 'react';
 import { FormProvider, useController, useForm, useWatch } from 'react-hook-form';
-import { useMajors, useUniversities } from '../../academic';
+import { selectableMajors, useMajors, useUniversities } from '../../academic';
 import { ApiError, GENERIC_ERROR } from '../../../services/http-client';
 import {
   Alert,
@@ -70,7 +70,7 @@ export function ProfileForm({ profile, email, isOnboarding }: ProfileFormProps) 
   const [bio, skills, interests] = useWatch({ control, name: ['bio', 'skills', 'interests'] });
 
   const { state: universities, retry: retryUniversities } = useUniversities();
-  const { state: majors, retry: retryMajors } = useMajors(universityField.value);
+  const { state: majors, retry: retryMajors } = useMajors(universityField.value, true);
 
   // Cảnh báo khi đóng tab hoặc tải lại trang lúc còn thay đổi chưa lưu
   useEffect(() => {
@@ -82,7 +82,8 @@ export function ProfileForm({ profile, email, isOnboarding }: ProfileFormProps) 
 
   const universityOptions =
     universities.status === 'success' ? universities.data.map((item) => ({ value: item.id, label: item.name })) : [];
-  const majorOptions = majors.status === 'success' ? majors.data.map((item) => ({ value: item.id, label: item.name })) : [];
+  const majorOptions = majors.status === 'success'
+      ? selectableMajors(majors.data, profile.major?.id).map((item) => ({ value: item.id, label: item.name })) : [];
   const majorPlaceholder =
     universityField.value === ''
       ? 'Chọn trường trước'
