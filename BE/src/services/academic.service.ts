@@ -7,6 +7,8 @@ import { reindexUser } from './search-index.js';
 export interface UniversityDto {
   id: string;
   name: string;
+  /** Đuôi email đăng ký được. Rỗng khi trường chưa có ngành (BR-F14b-15). */
+  emailDomains: string[];
 }
 
 export interface MajorDto {
@@ -47,10 +49,11 @@ export async function assertMajor(
 
 export class AcademicService {
   static async getUniversities(): Promise<UniversityDto[]> {
-    return prisma.university.findMany({
-      select: { id: true, name: true },
+    const rows = await prisma.university.findMany({
+      select: { id: true, name: true, emailDomains: true, _count: { select: { majors: { where: { archivedAt: null } } } } },
       orderBy: { name: 'asc' },
     });
+    return rows.map(({ _count, ...u }) => ({ ...u, emailDomains: _count.majors > 0 ? u.emailDomains : [] }));
   }
 
   /**

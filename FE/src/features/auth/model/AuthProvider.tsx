@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ApiError, getErrorMessage, onAuthEvent } from '../../../services/http-client';
 import { authApi } from '../api';
 import { AuthContext } from './auth-context';
-import type { LoginInput, RegisterInput, User } from './auth-schemas';
+import type { LoginInput, User } from './auth-schemas';
 
 /** BE đã trả lời và từ chối (vd 403 vì bị khóa). Mất mạng (0), 5xx và 429 chỉ là lỗi tạm thời, phiên có thể vẫn còn. */
 const isRejected = (error: unknown) =>
@@ -76,8 +76,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(await authApi.login(input));
   }, []);
 
-  const register = useCallback(async (input: RegisterInput) => {
-    setUser(await authApi.register(input));
+  const confirmSignup = useCallback(async (signupId: string, code: string) => {
+    setUser(await authApi.confirmSignup(signupId, code));
   }, []);
 
   const logout = useCallback(async () => {
@@ -96,12 +96,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       restoreError,
       retryRestore,
       login,
-      register,
+      confirmSignup,
       logout,
       refreshUser,
       sessionNotice,
     }),
-    [user, isRestoring, restoreError, retryRestore, login, register, logout, refreshUser, sessionNotice],
+    [user, isRestoring, restoreError, retryRestore, login, confirmSignup, logout, refreshUser, sessionNotice],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

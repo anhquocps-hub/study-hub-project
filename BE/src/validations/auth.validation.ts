@@ -27,9 +27,19 @@ export const registerSchema = z.object({
   fullName: z.string().trim().min(2, 'Họ tên cần ít nhất 2 ký tự.').max(50, 'Họ tên tối đa 50 ký tự.'),
   email: emailField,
   password: passwordField,
-  universityId: z.string().min(1, 'Vui lòng chọn trường đại học.'),
   studentId: studentIdField,
   acceptTerms: z.boolean().refine((val) => val === true, 'Bạn cần đồng ý với điều khoản để tạo tài khoản.'),
+});
+
+export type RegisterDto = z.infer<typeof registerSchema>;
+
+const signupIdField = z.string().regex(/^[a-f0-9]{64}$/, 'Mã đăng ký không hợp lệ.');
+
+export const resendSignupSchema = z.object({ signupId: signupIdField });
+
+export const confirmSignupSchema = z.object({
+  signupId: signupIdField,
+  code: z.string().trim().regex(/^\d{6}$/, 'Mã gồm 6 chữ số.'),
 });
 
 export const loginSchema = z.object({

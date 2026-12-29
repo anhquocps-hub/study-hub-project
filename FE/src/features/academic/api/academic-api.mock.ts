@@ -1,6 +1,7 @@
 // Dữ liệu học thuật mẫu, dùng khi VITE_USE_MOCK_API=true. Danh sách nằm ở src/test/mock-db.ts.
 import { ApiError } from '../../../services/http-client';
 import { MOCK_MAJORS, MOCK_SUBJECTS, MOCK_UNIVERSITIES, mockDb } from '../../../test/mock-db';
+import { mockSchool } from '../../../test/mock-school';
 import type { AcademicFormValues, Major, MyAcademic, Subject, University } from '../model/academic-schemas';
 
 /** Môn đang học của từng người (userId → mã môn), lưu riêng vì Profile chưa có trường này. */
@@ -23,7 +24,11 @@ function requireSession() {
 export async function getUniversities(signal?: AbortSignal): Promise<University[]> {
   await mockDb.delay(300);
   signal?.throwIfAborted();
-  return MOCK_UNIVERSITIES;
+  const { domains } = mockSchool.read();
+  return MOCK_UNIVERSITIES.map((university) => ({
+    ...university,
+    emailDomains: MOCK_MAJORS[university.id]?.some((major) => !major.archived) ? (domains[university.id] ?? []) : [],
+  }));
 }
 
 export async function getMajors(universityId: string, signal?: AbortSignal, includeArchived = false): Promise<Major[]> {

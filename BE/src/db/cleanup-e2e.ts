@@ -1,4 +1,4 @@
-// Xóa dữ liệu do E2E tạo: tài khoản e2e-*@example.com, kèm bài viết, yêu cầu, tin nhắn, kết bạn (cascade),
+// Xóa dữ liệu do E2E tạo: tài khoản có email e2e-* và đăng ký chờ của họ, kèm bài viết, yêu cầu, tin nhắn, kết bạn (cascade),
 // Space và cộng đồng họ tạo, kênh của các cuộc trò chuyện 1-1.
 import 'dotenv/config';
 import { unlink } from 'node:fs/promises';
@@ -6,8 +6,9 @@ import path from 'node:path';
 import { PROFILE_DIR } from '../services/profile-media.service.js';
 import { prisma } from './client.js';
 
+await prisma.signupChallenge.deleteMany({ where: { email: { startsWith: 'e2e-' } } });
 const users = await prisma.user.findMany({
-  where: { email: { startsWith: 'e2e-', endsWith: '@example.com' } },
+  where: { email: { startsWith: 'e2e-' } },
   select: { id: true },
 });
 const ids = users.map((u) => u.id);

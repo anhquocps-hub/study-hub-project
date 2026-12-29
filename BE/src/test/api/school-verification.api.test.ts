@@ -2,7 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { prisma } from '../../db/client.js';
 import { hashToken } from '../../utils/jwt.js';
-import { RUN, send, signUp } from './helpers.js';
+import { RUN, send, signUp as signUpVerified, unverifySchool } from './helpers.js';
+
+/** Đăng ký giờ xác minh trường luôn (F14b); test ở đây cần người chưa xác minh. */
+async function signUp(name: string, universityId: string) {
+  const user = await signUpVerified(name, universityId);
+  await unverifySchool(user);
+  return user;
+}
 
 type User = Awaited<ReturnType<typeof signUp>>;
 
@@ -70,9 +77,9 @@ test('AC-F14-02: email không thuộc trường đã chọn → 400; trường c
   }
 
   const saved = await prisma.university.findUniqueOrThrow({ where: { id: 'ueh' }, select: { emailDomains: true } });
+  const other = await signUp('ueh', 'ueh');
   await prisma.university.update({ where: { id: 'ueh' }, data: { emailDomains: [] } });
   try {
-    const other = await signUp('ueh', 'ueh');
     assert.equal((await other.call('GET', '/me/school-verification')).json.supported, false);
     const res = await other.call('POST', '/me/school-verification/email', { email: `b.${RUN}@st.ueh.edu.vn` });
     assert.equal(res.status, 400);

@@ -6,10 +6,11 @@ import { unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
 import { prisma } from './client.js';
-import { AuthService } from '../services/auth.service.js';
 import { CommunityService, slugFor } from '../services/community.service.js';
 import { PROFILE_DIR } from '../services/profile-media.service.js';
 import { ReportService } from '../services/report.service.js';
+import { reindexUser } from '../services/search-index.js';
+import { hashPassword } from '../utils/hash.js';
 
 const OWNER_EMAIL = 'demo@studyhub.vn';
 const PASSWORD = 'Demo12345';
@@ -82,16 +83,19 @@ await prisma.user.deleteMany({ where: { id: { in: old.map((u) => u.id) } } });
 // 2. Tài khoản B và C: HCMUTE, ngành Kỹ thuật phần mềm, hồ sơ đã hoàn tất.
 const users: Record<string, { id: string; role: typeof owner.role }> = {};
 for (const person of PEOPLE) {
-  const { user } = await AuthService.register({
-    fullName: person.fullName,
-    email: person.email,
-    password: PASSWORD,
-    universityId: 'hcmute',
-    studentId: person.studentId,
-    acceptTerms: true,
+  const user = await prisma.user.create({
+    data: {
+      fullName: person.fullName,
+      email: person.email,
+      passwordHash: await hashPassword(PASSWORD),
+      universityId: 'hcmute',
+      studentId: person.studentId,
+      profileCompleted: true,
+      profile: { create: { bio: '', skills: [], interests: [], majorId: 'hcmute_se', cohort: 'K22' } },
+      schoolVerification: { create: { universityId: 'hcmute', email: `${person.studentId}@student.hcmute.edu.vn`, verifiedAt: new Date() } },
+    },
   });
-  await prisma.user.update({ where: { id: user.id }, data: { profileCompleted: true } });
-  await prisma.profile.update({ where: { userId: user.id }, data: { majorId: 'hcmute_se', cohort: 'K22' } });
+  await reindexUser(user.id);
   users[person.key] = { id: user.id, role: user.role };
 }
 

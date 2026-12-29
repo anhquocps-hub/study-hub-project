@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { Prisma, ResetTokenType, Role, UserStatus } from '@prisma/client';
+import { Prisma, ResetTokenType, UserStatus, type User } from '@prisma/client';
 import { prisma } from '../db/client.js';
 import { TokenPayload, UserSummary } from '../types/auth.types.js';
 import {
@@ -15,19 +15,9 @@ import { comparePassword, hashPassword } from '../utils/hash.js';
 import { hashToken, signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/jwt.js';
 import { sendResetOtpEmail } from '../utils/mailer.js';
 import { liftIfExpired } from './ban.service.js';
-import { reindexUser } from './search-index.js';
 
 const formatVnDateTime = (date: Date) =>
   date.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
-
-export interface RegisterDto {
-  fullName: string;
-  email: string;
-  password: string;
-  universityId: string;
-  studentId?: string | null;
-  acceptTerms: boolean;
-}
 
 export interface LoginDto {
   email: string;
@@ -65,61 +55,8 @@ function lockedError(ms: number) {
 }
 
 export class AuthService {
-  static async register(dto: RegisterDto): Promise<AuthResult> {
-    if (!dto.acceptTerms) {
-      throw new BadRequestError('Bạn cần đồng ý với điều khoản để tạo tài khoản.', {
-        acceptTerms: 'Bạn cần đồng ý với điều khoản để tạo tài khoản.',
-      });
-    }
-
-    const normalizedEmail = dto.email.trim().toLowerCase();
-
-    // Kiểm tra email trùng
-    const existing = await prisma.user.findUnique({
-      where: { email: normalizedEmail },
-    });
-    if (existing) {
-      throw new ConflictError('Email này đã được sử dụng.', {
-        email: 'Email đã được sử dụng.',
-      });
-    }
-
-    // Kiểm tra trường học nếu có truyền lên
-    if (dto.universityId) {
-      const university = await prisma.university.findUnique({
-        where: { id: dto.universityId },
-      });
-      if (!university) {
-        throw new BadRequestError('Trường học đã chọn không hợp lệ.', {
-          universityId: 'Trường học không tồn tại.',
-        });
-      }
-    }
-
-    const passwordHash = await hashPassword(dto.password);
-
-    // Tạo User kèm Profile ban đầu
-    const user = await prisma.user.create({
-      data: {
-        email: normalizedEmail,
-        passwordHash,
-        fullName: dto.fullName.trim(),
-        studentId: dto.studentId ? dto.studentId.trim() : null,
-        universityId: dto.universityId,
-        role: Role.USER,
-        status: UserStatus.ACTIVE,
-        profileCompleted: false, // Ban đầu chưa có ngành (major) nên false
-        profile: {
-          create: {
-            bio: '',
-            skills: [],
-            interests: [],
-          },
-        },
-      },
-    });
-    await reindexUser(user.id);
-
+  /** Cấp access token và refresh token cho người vừa đăng nhập hoặc vừa đăng ký xong. */
+  static async issueSession(user: Pick<User, 'id' | 'email' | 'role' | 'fullName'>, profileCompleted: boolean): Promise<AuthResult> {
     const payload: TokenPayload = {
       userId: user.id,
       email: user.email,
@@ -139,13 +76,7 @@ export class AuthService {
     });
 
     return {
-      user: {
-        id: user.id,
-        email: user.email,
-        fullName: user.fullName,
-        role: user.role,
-        profileCompleted: user.profileCompleted,
-      },
+      user: { id: user.id, email: user.email, fullName: user.fullName, role: user.role, profileCompleted },
       accessToken,
       refreshToken,
     };
@@ -194,37 +125,8 @@ export class AuthService {
       );
     }
 
-    const payload: TokenPayload = {
-      userId: user.id,
-      email: user.email,
-      role: user.role,
-    };
-
-    const accessToken = signAccessToken(payload);
-    const refreshToken = signRefreshToken(payload);
-
-    await prisma.refreshToken.create({
-      data: {
-        tokenHash: hashToken(refreshToken),
-        userId: user.id,
-        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      },
-    });
-
     // profileCompleted: true khi đã có cả trường và ngành
-    const isProfileCompleted = Boolean(user.universityId && user.profile?.majorId);
-
-    return {
-      user: {
-        id: user.id,
-        email: user.email,
-        fullName: user.fullName,
-        role: user.role,
-        profileCompleted: isProfileCompleted,
-      },
-      accessToken,
-      refreshToken,
-    };
+    return AuthService.issueSession(user, Boolean(user.universityId && user.profile?.majorId));
   }
 
   static async refresh(rawRefreshToken: string): Promise<AuthResult> {

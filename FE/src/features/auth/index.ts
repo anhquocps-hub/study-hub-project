@@ -7,6 +7,7 @@ export { GuestOnly } from './components/GuestOnly';
 export { LoginForm } from './components/LoginForm';
 export { OtpInput } from './components/OtpInput';
 export { RegisterForm } from './components/RegisterForm';
+export { SignupCodeForm } from './components/SignupCodeForm';
 export { RequireAdmin } from './components/RequireAdmin';
 export { RequireAuth } from './components/RequireAuth';
-export type { LoginInput, RegisterInput, User } from './model/auth-schemas';
+export type { LoginInput, PendingSignup, RegisterInput, User } from './model/auth-schemas';

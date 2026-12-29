@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Người dùng đang đăng nhập, do BE trả về từ /auth/login, /auth/register, /auth/me. */
+/** Người dùng đang đăng nhập, do BE trả về từ /auth/login, /auth/register/confirm, /auth/me. */
 export const userSchema = z.object({
   id: z.string(),
   email: z.string(),
@@ -10,6 +10,14 @@ export const userSchema = z.object({
   profileCompleted: z.boolean(),
 });
 export type User = z.infer<typeof userSchema>;
+
+/** Đăng ký chờ nhập mã (F14b): chưa có tài khoản cho tới khi nhập đúng mã. */
+export const pendingSignupSchema = z.object({
+  signupId: z.string(),
+  /** Email đã che, ví dụ "2***@gm.uit.edu.vn". */
+  email: z.string(),
+});
+export type PendingSignup = z.infer<typeof pendingSignupSchema>;
 
 // zod 4: dùng z.email() vì .email() trên chuỗi đã bị đánh dấu deprecated.
 const emailField = z
@@ -43,7 +51,6 @@ export const passwordField = z
 const registerFields = z.object({
   fullName: z.string().trim().min(2, 'Họ tên cần ít nhất 2 ký tự.').max(50, 'Họ tên tối đa 50 ký tự.'),
   email: emailField,
-  universityId: z.string().min(1, 'Vui lòng chọn trường.'),
   /** MSSV không bắt buộc; để trống thì gửi null. */
   studentId: z
     .string()

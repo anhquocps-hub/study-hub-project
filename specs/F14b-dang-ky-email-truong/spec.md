@@ -78,7 +78,7 @@ UniSpace chỉ dành cho sinh viên các trường được hỗ trợ. Hiện a
 
 | Bảng | Thay đổi |
 |---|---|
-| `signup_challenges` (mới) | `id`, `signup_token_hash`, `email`, `full_name`, `password_hash`, `student_id`, `university_id`, `code_hash`, `attempts`, `expires_at`, `last_sent_at`, `created_at`. Index `email`, `created_at` |
+| `signup_challenges` (mới) | `id`, `signup_token_hash`, `email`, `full_name`, `password_hash`, `student_id`, `code_hash`, `attempts`, `expires_at`, `sent_at` (mảng các lần gửi), `created_at`. Index `email`, `created_at`. Trường tính lại từ đuôi email lúc nhập mã |
 | `majors` | Thêm `archived_at`: có giá trị nghĩa là ngành đã ẩn khỏi danh sách chọn |
 | `school_verifications` | Giữ nguyên, được ghi lúc nhập đúng mã |
 | `school_email_challenges` | Bỏ, vì không còn trang xác minh riêng |

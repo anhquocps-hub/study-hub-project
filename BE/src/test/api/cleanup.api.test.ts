@@ -47,6 +47,17 @@ test('BR-F04-17: dọn upload không gắn bài / tin quá 24 giờ và file l�
   await Promise.all([strayNew, profileFile].map((name) => unlink(path.join(UPLOAD_DIR, name))));
 });
 
+test('BR-F14b-03: xóa đăng ký chờ quá 24 giờ', async () => {
+  const add = (name: string, createdAt: Date) =>
+    prisma.signupChallenge.create({
+      data: { signupTokenHash: `${name}-${RUN}`, email: `${name}-${RUN}@hcmute.edu.vn`, fullName: 'x', passwordHash: 'x', codeHash: 'x', expiresAt: createdAt, createdAt },
+    });
+  const [old, recent] = await Promise.all([add('old', new Date(Date.now() - 2 * DAY)), add('new', new Date())]);
+  await runCleanup();
+  assert.equal(await prisma.signupChallenge.count({ where: { id: old.id } }), 0);
+  assert.equal(await prisma.signupChallenge.delete({ where: { id: recent.id } }).then((r) => r.id), recent.id);
+});
+
 test('BR-F04-17: xóa mã xác minh trường đã hết hạn quá một ngày, giữ mã còn mới', async () => {
   const base = { userId: lan.id, universityId: 'hcmute', email: `x-${RUN}@hcmute.edu.vn`, codeHash: 'x' };
   const [expired, recent] = await Promise.all([

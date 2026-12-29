@@ -66,9 +66,9 @@ paths:
     post:
       tags: [F01]
       operationId: register
-      summary: Đăng ký và đăng nhập luôn (BR-F01-01 → 03)
+      summary: Gửi form đăng ký, nhận mã qua email trường (BR-F14b-01 → 05)
       description: |
-        Thành công thì đặt hai cookie `httpOnly`: `accessToken` (15 phút) và `refreshToken` (7 ngày).
+        Chưa tạo tài khoản: BE lưu một đăng ký chờ và gửi mã 6 số tới email. Trường lấy từ đuôi email, `universityId` nếu có gửi thì bị bỏ qua.
         Mật khẩu 8–72 ký tự, có chữ cái và chữ số. MSSV tối đa 20 ký tự, chỉ chữ không dấu và số; chuỗi rỗng lưu `null`.
       security: []
       requestBody:
@@ -77,14 +77,86 @@ paths:
           application/json:
             schema:
               type: object
-              required: [fullName, email, password, universityId, acceptTerms]
+              required: [fullName, email, password, acceptTerms]
               properties:
                 fullName: { type: string, minLength: 2, maxLength: 50 }
-                email: { type: string, format: email, description: 'Không phân biệt hoa thường, được cắt khoảng trắng' }
+                email: { type: string, format: email, description: 'Email trường. Không phân biệt hoa thường, được cắt khoảng trắng', examples: [22520001@gm.uit.edu.vn] }
                 password: { type: string, minLength: 8, maxLength: 72, description: Có ít nhất một chữ cái và một chữ số }
-                universityId: { type: string, examples: [uit] }
                 studentId: { type: [string, 'null'], maxLength: 20, pattern: '^[A-Za-z0-9]*$' }
                 acceptTerms: { type: boolean, const: true }
+      responses:
+        '202':
+          $ref: '#/components/responses/PendingSignup'
+        '400':
+          description: Dữ liệu sai, hoặc `SCHOOL_EMAIL_REQUIRED` khi đuôi email không thuộc trường đang mở đăng ký
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Email đã có tài khoản (`fieldErrors.email`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/SignupCodeLimit'
+        '503':
+          $ref: '#/components/responses/SignupMailFailed'
+
+  /auth/register/resend:
+    post:
+      tags: [F01]
+      operationId: resendSignupCode
+      summary: Gửi mã đăng ký mới, mã cũ hết hiệu lực (BR-F14b-05)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [signupId]
+              properties:
+                signupId: { type: string, pattern: '^[a-f0-9]{64}$' }
+      responses:
+        '202':
+          $ref: '#/components/responses/PendingSignup'
+        '400':
+          description: '`SIGNUP_EXPIRED`: đăng ký chờ không còn, phải điền lại form'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Email vừa có tài khoản
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/SignupCodeLimit'
+        '503':
+          $ref: '#/components/responses/SignupMailFailed'
+
+  /auth/register/confirm:
+    post:
+      tags: [F01]
+      operationId: confirmSignup
+      summary: Nhập mã để tạo tài khoản và đăng nhập luôn (BR-F14b-06, 07)
+      description: |
+        Tạo tài khoản, hồ sơ và xác minh trường, rồi đặt hai cookie `httpOnly`: `accessToken` (15 phút) và `refreshToken` (7 ngày).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [signupId, code]
+              properties:
+                signupId: { type: string, pattern: '^[a-f0-9]{64}$' }
+                code: { type: string, pattern: '^[0-9]{6}$' }
       responses:
         '201':
           description: Đã tạo tài khoản và đặt cookie phiên
@@ -96,9 +168,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthUser'
         '400':
-          $ref: '#/components/responses/BadRequest'
+          description: 'Mã sai (`fieldErrors.code`), `CODE_EXPIRED` (quá 10 phút hoặc sai 5 lần), hoặc `SIGNUP_EXPIRED`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '409':
-          description: Email đã có tài khoản (`fieldErrors.email`)
+          description: Người khác đã xác nhận cùng email trước
           content:
             application/json:
               schema:
@@ -308,6 +384,27 @@ paths:
                 $ref: '#/components/schemas/InfoMessage'
         '400':
           $ref: '#/components/responses/BadRequest'
+
+  /universities:
+    get:
+      tags: [F02]
+      operationId: listUniversities
+      summary: Danh sách trường kèm đuôi email đăng ký được (F14b)
+      security: []
+      responses:
+        '200':
+          description: Danh sách trường, sắp theo tên
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, name, emailDomains]
+                  properties:
+                    id: { type: string, examples: [uit] }
+                    name: { type: string }
+                    emailDomains: { type: array, items: { type: string }, description: Rỗng khi trường chưa có ngành, tức là chưa mở đăng ký (BR-F14b-15) }
 
   /majors:
     get:
@@ -3809,6 +3906,34 @@ components:
         type: string
 
   responses:
+    PendingSignup:
+      description: Đã gửi mã tới email trường, chờ nhập mã
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [signupId, email, expiresAt, resendAt]
+            properties:
+              signupId: { type: string, description: Gửi kèm khi nhập mã hoặc gửi lại mã (BR-F14b-04) }
+              email: { type: string, description: Email đã che, examples: ['2***@gm.uit.edu.vn'] }
+              expiresAt: { type: string, format: date-time }
+              resendAt: { type: string, format: date-time }
+    SignupCodeLimit:
+      description: '`RESEND_COOLDOWN` (gửi lại trong 60 giây) hoặc `TOO_MANY_CODES` (quá 5 mã mỗi giờ cho một email)'
+      headers:
+        Retry-After:
+          description: Số giây còn phải chờ
+          schema: { type: integer }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    SignupMailFailed:
+      description: '`MAIL_FAILED`: chưa gửi được mã, lần gửi này không bị tính vào giới hạn'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     BadRequest:
       description: Dữ liệu không hợp lệ. `fieldErrors` chỉ ra từng trường lỗi.
       content:

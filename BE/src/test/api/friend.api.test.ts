@@ -24,7 +24,7 @@ test('kết bạn: gửi → người nhận thấy lời mời → chấp nhậ
 
   const friends = await lan.call('GET', '/me/friends');
   assert.ok(friends.json.some((f: { user: { id: string } }) => f.user.id === an.id));
-  assert.equal(friends.text.includes('@example.com'), false);
+  assert.equal(friends.text.includes('.edu.vn'), false);
 });
 
 test('hai người cùng mời nhau: lời mời thứ hai chấp nhận luôn', async () => {

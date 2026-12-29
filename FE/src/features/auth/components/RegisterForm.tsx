@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
-import { useUniversities } from '../../academic';
+import { universityOfEmail, useUniversities } from '../../academic';
 import { ApiError, GENERIC_ERROR } from '../../../services/http-client';
 import {
   Alert,
@@ -11,57 +11,69 @@ import {
   IconIdCard,
   IconLock,
   IconMail,
-  IconSchool,
   IconShieldCheck,
   PasswordField,
-  SelectField,
   TextField,
 } from '../../../shared/ui';
-import { registerSchema, type RegisterInput } from '../model/auth-schemas';
-import { useAuth } from '../model/useAuth';
+import { authApi } from '../api';
+import { registerSchema, type PendingSignup, type RegisterInput } from '../model/auth-schemas';
 import styles from './AuthForm.module.css';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
 
 /** Các ô mà BE có thể trả lỗi riêng (fieldErrors) để hiện ngay dưới ô đó. */
-const SERVER_FIELDS = ['fullName', 'email', 'universityId', 'studentId', 'password'] as const;
+const SERVER_FIELDS = ['fullName', 'email', 'studentId', 'password'] as const;
 
-export function RegisterForm() {
-  // Đổi tên để không trùng với register() của react-hook-form
-  const { register: registerAccount } = useAuth();
-  const { state: universities, retry: retryUniversities } = useUniversities();
+const EMPTY: RegisterInput = {
+  fullName: '',
+  email: '',
+  studentId: '',
+  password: '',
+  confirmPassword: '',
+  acceptTerms: false,
+};
+
+const UNSUPPORTED = 'Chỉ nhận email sinh viên của các trường được hỗ trợ.';
+
+/** "ĐH Công nghệ Thông tin – ĐHQG-HCM (UIT)" → "UIT" */
+const shortName = (name: string) => name.match(/\(([^)]+)\)\s*$/)?.[1] ?? name;
+
+interface RegisterFormProps {
+  /** Các ô đã điền, khi quay lại từ bước nhập mã. */
+  initialValues?: RegisterInput;
+  onCodeSent: (signup: PendingSignup, values: RegisterInput) => void;
+}
+
+/** Bước 1 của đăng ký (F14b): chỉ nhận email trường; trường được nhận ra từ đuôi email. */
+export function RegisterForm({ initialValues = EMPTY, onCodeSent }: RegisterFormProps) {
+  const { state: universities } = useUniversities();
   const {
     register,
     control,
     handleSubmit,
     setError,
     trigger,
-    formState: { errors, isSubmitting, touchedFields },
+    formState: { errors, isSubmitting, submitCount, touchedFields },
   } = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
     mode: 'onTouched',
-    defaultValues: {
-      fullName: '',
-      email: '',
-      universityId: '',
-      studentId: '',
-      password: '',
-      confirmPassword: '',
-      acceptTerms: false,
-    },
+    defaultValues: initialValues,
   });
   const password = useWatch({ control, name: 'password' });
+  const email = useWatch({ control, name: 'email' });
 
-  const universityOptions =
-    universities.status === 'success'
-      ? universities.data.map((university) => ({ value: university.id, label: university.name }))
-      : [];
-  const universityError =
-    errors.universityId?.message ??
-    (universities.status === 'error' ? 'Không tải được danh sách trường.' : undefined);
+  const supported =
+    universities.status === 'success' ? universities.data.filter((university) => university.emailDomains?.length) : [];
+  const school = universityOfEmail(email, supported);
+  // Gõ xong email mà không thuộc trường nào thì báo ngay. Chưa tải được danh sách thì để BE kiểm tra khi gửi form.
+  const isUnsupported =
+    supported.length > 0 &&
+    !school &&
+    (touchedFields.email || submitCount > 0) &&
+    registerSchema.shape.email.safeParse(email).success;
 
   const handleRegister = handleSubmit(async (values) => {
     try {
-      await registerAccount(values); // thành công → GuestOnly đưa sang trang điền trường, ngành (PROFILE_SETUP_PATH)
+      onCodeSent(await authApi.register(values), values);
     } catch (error) {
       if (!(error instanceof ApiError)) {
         setError('root.server', { message: GENERIC_ERROR });
@@ -83,45 +95,15 @@ export function RegisterForm() {
     <form className={styles.form} onSubmit={handleRegister} noValidate>
       {errors.root?.server && <Alert>{errors.root.server.message}</Alert>}
 
-      <TextField
-        label="Họ và tên đầy đủ"
-        autoComplete="name"
-        placeholder="vd: Nguyễn Minh Tuấn"
-        required
-        leadingIcon={<IconIdCard />}
-        error={errors.fullName?.message}
-        {...register('fullName')}
-      />
-
-      <TextField
-        label="Email trường / Email cá nhân"
-        type="email"
-        inputMode="email"
-        autoComplete="email"
-        placeholder="mssv@student.edu.vn hoặc email cá nhân"
-        required
-        labelAside={<span className={styles.labelNote}>Khuyên dùng email .edu.vn</span>}
-        leadingIcon={<IconMail />}
-        error={errors.email?.message}
-        {...register('email')}
-      />
-
-      <div className={`${styles.row} ${styles.rowUniversity}`}>
-        <SelectField
-          label="Trường đại học"
+      <div className={`${styles.row} ${styles.rowName}`}>
+        <TextField
+          label="Họ và tên đầy đủ"
+          autoComplete="name"
+          placeholder="vd: Nguyễn Minh Tuấn"
           required
-          placeholder={universities.status === 'loading' ? 'Đang tải danh sách trường…' : 'Chọn trường theo học…'}
-          options={universityOptions}
-          leadingIcon={<IconSchool />}
-          labelAside={
-            universities.status === 'error' && (
-              <button type="button" className={styles.retry} onClick={retryUniversities}>
-                Thử lại
-              </button>
-            )
-          }
-          error={universityError}
-          {...register('universityId')}
+          leadingIcon={<IconIdCard />}
+          error={errors.fullName?.message}
+          {...register('fullName')}
         />
         <TextField
           label="Mã số SV (tùy chọn)"
@@ -132,6 +114,34 @@ export function RegisterForm() {
           {...register('studentId')}
         />
       </div>
+
+      <TextField
+        label="Email trường"
+        type="email"
+        inputMode="email"
+        autoComplete="email"
+        placeholder="vd: 22520001@gm.uit.edu.vn"
+        required
+        leadingIcon={<IconMail />}
+        hint={
+          school ? <span className={styles.school}>{school.name}</span> : 'Mã xác minh sẽ được gửi tới email này.'
+        }
+        error={errors.email?.message ?? (isUnsupported ? UNSUPPORTED : undefined)}
+        {...register('email')}
+      />
+      {isUnsupported && (
+        <div className={styles.schools}>
+          <p>Các trường đang hỗ trợ:</p>
+          <ul>
+            {supported.map((university) => (
+              <li key={university.id}>
+                <strong>{shortName(university.name)}</strong>{' '}
+                {university.emailDomains?.map((domain) => `@${domain}`).join(', ')}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className={`${styles.row} ${styles.rowPassword}`}>
         <PasswordField
@@ -170,7 +180,7 @@ export function RegisterForm() {
         size="lg"
         fullWidth
         isLoading={isSubmitting}
-        loadingText="Đang tạo tài khoản…"
+        loadingText="Đang gửi mã…"
         trailingIcon={<IconArrowRight />}
       >
         Tạo tài khoản

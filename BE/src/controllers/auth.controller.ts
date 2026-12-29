@@ -1,5 +1,6 @@
 import { CookieOptions, Request, Response, NextFunction } from 'express';
 import { AuthService } from '../services/auth.service.js';
+import { SignupService } from '../services/signup.service.js';
 import { UnauthorizedError } from '../utils/errors.js';
 
 const isProduction = process.env.NODE_ENV === 'production';
@@ -24,7 +25,23 @@ export const REFRESH_COOKIE_OPTIONS: CookieOptions = {
 export class AuthController {
   static async register(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const result = await AuthService.register(req.body);
+      res.status(202).json(await SignupService.start(req.body));
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async resendSignupCode(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      res.status(202).json(await SignupService.resend(req.body.signupId));
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async confirmSignup(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const result = await SignupService.confirm(req.body.signupId, req.body.code);
 
       // Gắn HttpOnly cookies để FE sử dụng credentials: 'include'
       res.cookie('accessToken', result.accessToken, ACCESS_COOKIE_OPTIONS);

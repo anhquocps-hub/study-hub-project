@@ -65,6 +65,7 @@ export interface CleanupResult {
   strayFiles: number;
   schoolChallenges: number;
   resetTokens: number;
+  signups: number;
 }
 
 /** Dọn dữ liệu tạm đã hết dùng. Chạy lúc server khởi động, mỗi giờ một lần, và bằng `npm run uploads:cleanup`. */
@@ -76,7 +77,9 @@ export async function runCleanup(now = new Date()): Promise<CleanupResult> {
   // Mã xác minh trường và mã đặt lại mật khẩu hết hạn quá một ngày thì không còn dùng để đếm giới hạn gửi nữa.
   const { count: schoolChallenges } = await prisma.schoolEmailChallenge.deleteMany({ where: { expiresAt: { lt: dayAgo } } });
   const { count: resetTokens } = await prisma.passwordResetToken.deleteMany({ where: { expiresAt: { lt: dayAgo } } });
-  return { orphanUploads, strayFiles, schoolChallenges, resetTokens };
+  // BR-F14b-03: đăng ký chờ quá 24 giờ, kể cả mật khẩu đã băm trong đó.
+  const { count: signups } = await prisma.signupChallenge.deleteMany({ where: { createdAt: { lt: dayAgo } } });
+  return { orphanUploads, strayFiles, schoolChallenges, resetTokens, signups };
 }
 
 /** Chạy ngay rồi lặp mỗi giờ; timer không giữ tiến trình sống (unref). */

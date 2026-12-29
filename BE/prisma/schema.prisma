@@ -923,6 +923,26 @@ model SchoolVerification {
   @@map("school_verifications")
 }
 
+/// F14b: đăng ký chờ nhập mã. Chưa có tài khoản cho tới khi nhập đúng mã; quá 24 giờ thì bị dọn.
+model SignupChallenge {
+  id              String     @id @default(uuid())
+  signupTokenHash String     @unique @map("signup_token_hash")
+  email           String
+  fullName        String     @map("full_name")
+  passwordHash    String     @map("password_hash")
+  studentId       String?    @map("student_id")
+  codeHash        String     @map("code_hash")
+  attempts        Int        @default(0)
+  expiresAt       DateTime   @map("expires_at")
+  /// Các lần gửi mã, để tính giới hạn gửi theo email.
+  sentAt          DateTime[] @map("sent_at")
+  createdAt       DateTime   @default(now()) @map("created_at")
+
+  @@index([email])
+  @@index([createdAt])
+  @@map("signup_challenges")
+}
+
 /// F14: mã 6 số đang chờ nhập. Gửi mã mới thì mã cũ bị xóa.
 model SchoolEmailChallenge {
   id           String   @id @default(uuid())

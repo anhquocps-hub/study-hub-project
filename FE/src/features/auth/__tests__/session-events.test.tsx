@@ -10,21 +10,21 @@ import { AuthProvider, GuestOnly, RequireAuth, useAuth } from '..';
 import { PROFILE_SETUP_PATH } from '../utils/onboarding';
 
 function RegisterHarness() {
-  const { register } = useAuth();
+  const { confirmSignup } = useAuth();
   return (
     <button
       type="button"
-      onClick={() =>
-        void register({
+      onClick={async () => {
+        const { signupId } = await mockAuthApi.register({
           fullName: 'Tài Khoản Mới',
-          email: 'moi@unispace.vn',
-          universityId: 'hcmute',
+          email: 'moi@gm.uit.edu.vn',
           studentId: '',
           password: 'matkhau123',
           confirmPassword: 'matkhau123',
           acceptTerms: true,
-        })
-      }
+        });
+        await confirmSignup(signupId, mockAuthApi.MOCK_SIGNUP_CODE);
+      }}
     >
       Đăng ký thử
     </button>

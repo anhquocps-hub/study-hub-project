@@ -62,7 +62,6 @@ async function runTests() {
     fullName: 'Nguyen Van A',
     email: 'test@studyhub.vn',
     password: 'password123',
-    universityId: 'hcmute',
     acceptTerms: true,
   };
   const parsedRegister = registerSchema.safeParse(validRegister);
@@ -72,7 +71,6 @@ async function runTests() {
     fullName: 'A', // Quá ngắn
     email: 'not-an-email',
     password: '123', // Quá ngắn
-    universityId: '',
     acceptTerms: false,
   };
   const failedRegister = registerSchema.safeParse(invalidRegister);

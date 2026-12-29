@@ -3,8 +3,16 @@ import { z } from 'zod';
 export const universitySchema = z.object({
   id: z.string(),
   name: z.string(),
+  /** Đuôi email đăng ký được, chỉ có trong danh sách trường. Rỗng khi trường chưa mở đăng ký (F14b). */
+  emailDomains: z.array(z.string()).optional(),
 });
 export type University = z.infer<typeof universitySchema>;
+
+/** Trường có đuôi email trùng đúng phần sau `@` (BR-F14b-01). */
+export function universityOfEmail(email: string, universities: University[]): University | undefined {
+  const domain = email.slice(email.lastIndexOf('@') + 1).trim().toLowerCase();
+  return universities.find((university) => university.emailDomains?.includes(domain));
+}
 
 export const universityListSchema = z.array(universitySchema);
 
