@@ -61,8 +61,8 @@ export async function sendResetOtpEmail(toEmail: string, otp: string): Promise<v
   });
 }
 
-/** F14, F14b: mã gửi tới email trường. Dev chưa cấu hình SMTP thì in mã ra terminal BE. */
-export async function sendSchoolCodeEmail(toEmail: string, code: string, universityName: string): Promise<void> {
+/** F14b: mã đăng ký gửi tới email trường. Dev chưa cấu hình SMTP thì in mã ra terminal BE. */
+export async function sendSignupCodeEmail(toEmail: string, code: string, universityName: string): Promise<void> {
   if (!isSmtpConfigured()) {
     if (process.env.NODE_ENV !== 'production') {
       console.log(`[DEV MAILER] Mã xác minh email trường (${universityName}) cho ${toEmail}: ${code} (hiệu lực 10 phút)`);

@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect } from 'react';
 import { FormProvider, useController, useForm, useWatch } from 'react-hook-form';
-import { selectableMajors, useMajors, useUniversities } from '../../academic';
+import { selectableMajors, useMajors } from '../../academic';
 import { ApiError, GENERIC_ERROR } from '../../../services/http-client';
 import {
   Alert,
@@ -60,17 +60,14 @@ export function ProfileForm({ profile, email, isOnboarding }: ProfileFormProps) 
     handleSubmit,
     reset,
     setError,
-    setValue,
     formState: { errors, isDirty, isSubmitting },
   } = methods;
 
-  // Ô chọn trường và ngành dùng dạng có kiểm soát (value) để hiện đúng lựa chọn khi danh sách tải xong sau form
-  const { field: universityField } = useController({ control, name: 'universityId' });
+  // Ô chọn ngành dùng dạng có kiểm soát (value) để hiện đúng lựa chọn khi danh sách tải xong sau form
   const { field: majorField } = useController({ control, name: 'majorId' });
   const [bio, skills, interests] = useWatch({ control, name: ['bio', 'skills', 'interests'] });
 
-  const { state: universities, retry: retryUniversities } = useUniversities();
-  const { state: majors, retry: retryMajors } = useMajors(universityField.value, true);
+  const { state: majors, retry: retryMajors } = useMajors(profile.university?.id ?? '', true);
 
   // Cảnh báo khi đóng tab hoặc tải lại trang lúc còn thay đổi chưa lưu
   useEffect(() => {
@@ -80,13 +77,11 @@ export function ProfileForm({ profile, email, isOnboarding }: ProfileFormProps) 
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [isDirty]);
 
-  const universityOptions =
-    universities.status === 'success' ? universities.data.map((item) => ({ value: item.id, label: item.name })) : [];
   const majorOptions = majors.status === 'success'
       ? selectableMajors(majors.data, profile.major?.id).map((item) => ({ value: item.id, label: item.name })) : [];
   const majorPlaceholder =
-    universityField.value === ''
-      ? 'Chọn trường trước'
+    !profile.university
+      ? 'Tài khoản chưa có trường'
       : majors.status === 'loading'
         ? 'Đang tải danh sách ngành…'
         : 'Chọn ngành…';
@@ -133,7 +128,7 @@ export function ProfileForm({ profile, email, isOnboarding }: ProfileFormProps) 
 
         {isOnboarding && (
           <p className={styles.onboarding}>
-            Chọn trường và ngành học để hoàn thiện hồ sơ. Sau đó bạn có thể đăng bài tìm nhóm và được người khác tìm thấy.
+            Chọn ngành học để hoàn thiện hồ sơ. Sau đó bạn có thể đăng bài tìm nhóm và được người khác tìm thấy.
           </p>
         )}
 
@@ -164,33 +159,13 @@ export function ProfileForm({ profile, email, isOnboarding }: ProfileFormProps) 
 
             <Card title="Thông tin học tập" icon={<IconSchool />}>
               <div className={styles.fields}>
-                <SelectField
+                <TextField
                   label="Trường đại học"
-                  required
-                  placeholder={universities.status === 'loading' ? 'Đang tải danh sách trường…' : 'Chọn trường theo học…'}
-                  options={universityOptions}
-                  leadingIcon={<IconSchool />}
-                  hint={
-                    profile.schoolVerified && universityField.value !== profile.university?.id
-                      ? 'Đổi trường sẽ mất huy hiệu “Đã xác minh”. Bạn cần xác minh lại bằng email của trường mới.'
-                      : undefined
-                  }
-                  labelAside={
-                    universities.status === 'error' && (
-                      <button type="button" className={styles.retry} onClick={retryUniversities}>
-                        Thử lại
-                      </button>
-                    )
-                  }
-                  error={
-                    errors.universityId?.message ??
-                    (universities.status === 'error' ? 'Không tải được danh sách trường.' : undefined)
-                  }
-                  {...universityField}
-                  onChange={(event) => {
-                    universityField.onChange(event);
-                    setValue('majorId', '', { shouldDirty: true }); // đổi trường thì phải chọn lại ngành
-                  }}
+                  value={profile.university?.name ?? ''}
+                  placeholder="Chưa có trường"
+                  readOnly
+                  leadingIcon={<IconLock />}
+                  hint="Theo email trường bạn đã đăng ký, không đổi được."
                 />
                 <SelectField
                   label="Ngành học"

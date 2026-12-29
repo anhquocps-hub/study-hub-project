@@ -9,7 +9,6 @@ const optionalUrl = z
 
 export const updateProfileSchema = z.object({
   fullName: z.string().trim().min(2, 'Họ tên cần ít nhất 2 ký tự.').max(50, 'Họ tên tối đa 50 ký tự.').optional(),
-  universityId: z.string().optional(),
   majorId: z.string().optional(),
   cohort: z.string().trim().max(10, 'Khóa tối đa 10 ký tự, ví dụ K21.').nullable().optional(),
   studentId: z

@@ -99,17 +99,19 @@ export class AcademicService {
   }
 
   /**
-   * Lưu trường, ngành, môn đang học. Ngành phải thuộc trường, môn phải thuộc ngành.
+   * Lưu ngành, môn đang học. Ngành phải thuộc trường của người dùng, môn phải thuộc ngành.
    * Có đủ trường + ngành nên đánh dấu profileCompleted, giống PATCH /profiles/me.
    */
   static async saveMyAcademic(userId: string, dto: SaveAcademicDto): Promise<MyAcademicDto> {
-    const [university, me, validSubjects] = await Promise.all([
-      prisma.university.findUnique({ where: { id: dto.universityId }, select: { id: true } }),
-      prisma.profile.findUnique({ where: { userId }, select: { majorId: true } }),
+    const [user, validSubjects] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: { universityId: true, profile: { select: { majorId: true } } },
+      }),
       prisma.majorSubject.count({ where: { majorId: dto.majorId, subjectId: { in: dto.subjectIds } } }),
     ]);
-    if (!university) throw new BadRequestError(INVALID, { universityId: 'Trường không tồn tại.' });
-    await assertMajor(prisma, dto.universityId, dto.majorId, me?.majorId ?? null);
+    if (!user) throw new NotFoundError('Không tìm thấy người dùng.');
+    await assertMajor(prisma, user.universityId ?? '', dto.majorId, user.profile?.majorId ?? null);
     if (validSubjects !== dto.subjectIds.length) {
       throw new BadRequestError(INVALID, { subjectIds: 'Có môn không thuộc ngành đã chọn.' });
     }
@@ -117,7 +119,7 @@ export class AcademicService {
     await prisma.$transaction([
       prisma.user.update({
         where: { id: userId },
-        data: { universityId: dto.universityId, profileCompleted: true },
+        data: { profileCompleted: true },
       }),
       prisma.profile.upsert({
         where: { userId },
@@ -128,6 +130,6 @@ export class AcademicService {
       prisma.userSubject.createMany({ data: dto.subjectIds.map((subjectId) => ({ userId, subjectId })) }),
     ]);
     await reindexUser(userId);
-    return { universityId: dto.universityId, majorId: dto.majorId, subjectIds: dto.subjectIds };
+    return { universityId: user.universityId, majorId: dto.majorId, subjectIds: dto.subjectIds };
   }
 }

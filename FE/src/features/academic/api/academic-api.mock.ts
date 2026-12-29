@@ -63,9 +63,8 @@ export async function saveMyAcademic(input: AcademicFormValues): Promise<MyAcade
   if (!profile) throw new ApiError(404, 'Không tìm thấy người dùng.');
 
   // Kiểm tra giống BE: dữ liệu phải thuộc đúng trường/ngành
-  const university = MOCK_UNIVERSITIES.find((item) => item.id === input.universityId);
-  if (!university) throw new ApiError(400, 'Dữ liệu không hợp lệ.', { universityId: 'Trường không tồn tại.' });
-  const major = (MOCK_MAJORS[input.universityId] ?? []).find(
+  const { university } = profile;
+  const major = (MOCK_MAJORS[university?.id ?? ''] ?? []).find(
     (item) => item.id === input.majorId && (!item.archived || item.id === profile.major?.id),
   );
   if (!major) throw new ApiError(400, 'Dữ liệu không hợp lệ.', { majorId: 'Ngành không thuộc trường đã chọn.' });
@@ -73,7 +72,7 @@ export async function saveMyAcademic(input: AcademicFormValues): Promise<MyAcade
   if (input.subjectIds.some((id) => !validIds.has(id)))
     throw new ApiError(400, 'Dữ liệu không hợp lệ.', { subjectIds: 'Có môn không thuộc ngành đã chọn.' });
 
-  mockDb.saveProfile({ ...profile, university, major });
+  mockDb.saveProfile({ ...profile, major });
   sessionStorage.setItem(SUBJECTS_KEY, JSON.stringify({ ...loadMySubjects(), [userId]: input.subjectIds }));
-  return { universityId: university.id, majorId: major.id, subjectIds: input.subjectIds };
+  return { universityId: university?.id ?? null, majorId: major.id, subjectIds: input.subjectIds };
 }

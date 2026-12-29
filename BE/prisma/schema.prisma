@@ -121,7 +121,6 @@ model User {
   passwordResets        PasswordResetToken[]
   /// F14: xác minh trường bằng email trường. Chỉ có hiệu lực khi trùng với universityId hiện tại.
   schoolVerification    SchoolVerification?
-  schoolEmailChallenges SchoolEmailChallenge[]
 
   createdCommunities     Community[]                @relation("CommunityCreator")
   communityMemberships   CommunityMember[]
@@ -941,20 +940,4 @@ model SignupChallenge {
   @@index([email])
   @@index([createdAt])
   @@map("signup_challenges")
-}
-
-/// F14: mã 6 số đang chờ nhập. Gửi mã mới thì mã cũ bị xóa.
-model SchoolEmailChallenge {
-  id           String   @id @default(uuid())
-  userId       String   @map("user_id")
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  universityId String   @map("university_id")
-  email        String
-  codeHash     String   @map("code_hash")
-  attempts     Int      @default(0)
-  expiresAt    DateTime @map("expires_at")
-  createdAt    DateTime @default(now()) @map("created_at")
-
-  @@index([userId, createdAt])
-  @@map("school_email_challenges")
 }

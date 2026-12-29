@@ -4,16 +4,19 @@ import { prisma } from '../db/client.js';
 import { AppError, BadRequestError, ConflictError, TooManyRequestsError } from '../utils/errors.js';
 import { hashPassword } from '../utils/hash.js';
 import { hashToken } from '../utils/jwt.js';
-import { sendSchoolCodeEmail } from '../utils/mailer.js';
+import { sendSignupCodeEmail } from '../utils/mailer.js';
 import type { RegisterDto } from '../validations/auth.validation.js';
 import { AuthService, type AuthResult } from './auth.service.js';
-import { CODE_TTL_MS, MAX_ATTEMPTS, MAX_SENDS_PER_HOUR, RESEND_COOLDOWN_MS, maskEmail } from './school-verification.service.js';
 import { reindexUser } from './search-index.js';
 
 /** F14b — đăng ký bằng email trường: gửi form → đăng ký chờ + mã 6 số → nhập đúng mã mới có tài khoản. */
 
 const HOUR = 60 * 60_000;
-export const SIGNUP_TTL_MS = 24 * HOUR;
+const SIGNUP_TTL_MS = 24 * HOUR;
+const CODE_TTL_MS = 10 * 60_000;
+const RESEND_COOLDOWN_MS = 60_000;
+const MAX_SENDS_PER_HOUR = 5;
+const MAX_ATTEMPTS = 5;
 
 export const signupCodeHash = (challengeId: string, code: string) => hashToken(`signup:${challengeId}:${code}`);
 
@@ -74,12 +77,18 @@ async function reserveSend(tx: Prisma.TransactionClient, email: string, now: Dat
 /** BR-F14b-08: mail lỗi thì chạy `undo` để lần gửi đó không bị tính. */
 async function deliver(email: string, code: string, schoolName: string, undo: () => Promise<unknown>) {
   try {
-    await sendSchoolCodeEmail(email, code, schoolName);
+    await sendSignupCodeEmail(email, code, schoolName);
   } catch {
     console.error('Không gửi được email mã đăng ký. Kiểm tra dịch vụ SMTP.');
     await undo();
     throw new AppError(503, 'Chưa gửi được mã, vui lòng thử lại.').withCode('MAIL_FAILED');
   }
+}
+
+/** "22520001@gm.uit.edu.vn" → "2***@gm.uit.edu.vn" */
+function maskEmail(email: string): string {
+  const [name, domain] = email.split('@');
+  return `${name.slice(0, 1)}***@${domain}`;
 }
 
 const pendingView = (signupId: string, email: string, now: Date) => ({

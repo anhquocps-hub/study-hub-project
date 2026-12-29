@@ -63,7 +63,6 @@ async function removeStrayFiles(cutoff: Date): Promise<number> {
 export interface CleanupResult {
   orphanUploads: number;
   strayFiles: number;
-  schoolChallenges: number;
   resetTokens: number;
   signups: number;
 }
@@ -74,12 +73,11 @@ export async function runCleanup(now = new Date()): Promise<CleanupResult> {
   const dayAgo = new Date(now.getTime() - 24 * HOUR);
   const orphanUploads = await removeOrphanRows(cutoff);
   const strayFiles = await removeStrayFiles(cutoff);
-  // Mã xác minh trường và mã đặt lại mật khẩu hết hạn quá một ngày thì không còn dùng để đếm giới hạn gửi nữa.
-  const { count: schoolChallenges } = await prisma.schoolEmailChallenge.deleteMany({ where: { expiresAt: { lt: dayAgo } } });
+  // Mã đặt lại mật khẩu hết hạn quá một ngày thì không còn dùng để đếm giới hạn gửi nữa.
   const { count: resetTokens } = await prisma.passwordResetToken.deleteMany({ where: { expiresAt: { lt: dayAgo } } });
   // BR-F14b-03: đăng ký chờ quá 24 giờ, kể cả mật khẩu đã băm trong đó.
   const { count: signups } = await prisma.signupChallenge.deleteMany({ where: { createdAt: { lt: dayAgo } } });
-  return { orphanUploads, strayFiles, schoolChallenges, resetTokens, signups };
+  return { orphanUploads, strayFiles, resetTokens, signups };
 }
 
 /** Chạy ngay rồi lặp mỗi giờ; timer không giữ tiến trình sống (unref). */

@@ -57,15 +57,3 @@ test('BR-F14b-03: xóa đăng ký chờ quá 24 giờ', async () => {
   assert.equal(await prisma.signupChallenge.count({ where: { id: old.id } }), 0);
   assert.equal(await prisma.signupChallenge.delete({ where: { id: recent.id } }).then((r) => r.id), recent.id);
 });
-
-test('BR-F04-17: xóa mã xác minh trường đã hết hạn quá một ngày, giữ mã còn mới', async () => {
-  const base = { userId: lan.id, universityId: 'hcmute', email: `x-${RUN}@hcmute.edu.vn`, codeHash: 'x' };
-  const [expired, recent] = await Promise.all([
-    prisma.schoolEmailChallenge.create({ data: { ...base, expiresAt: new Date(Date.now() - 2 * DAY) } }),
-    prisma.schoolEmailChallenge.create({ data: { ...base, expiresAt: new Date(Date.now() - 60_000) } }),
-  ]);
-  await runCleanup();
-  assert.equal(await prisma.schoolEmailChallenge.count({ where: { id: expired.id } }), 0);
-  assert.equal(await prisma.schoolEmailChallenge.count({ where: { id: recent.id } }), 1);
-  await prisma.schoolEmailChallenge.delete({ where: { id: recent.id } });
-});

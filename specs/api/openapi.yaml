@@ -25,7 +25,7 @@ tags:
   - name: F03
     description: Cộng đồng (trường, môn, sở thích), tham gia / xin tham gia, quản lý thành viên, cài đặt — specs/F03-community/spec.md
   - name: F14
-    description: Xác minh trường bằng mã gửi vào email trường — specs/F14-school-verification/spec.md
+    description: Xác minh trường (làm lúc đăng ký bằng email trường, F14b) và tên miền email của trường — specs/F14-school-verification/spec.md
   - name: F04
     description: Bài viết, feed, bình luận, like, upload — specs/F04-post-feed-comment/spec.md
   - name: F05
@@ -404,7 +404,7 @@ paths:
                   properties:
                     id: { type: string, examples: [uit] }
                     name: { type: string }
-                    emailDomains: { type: array, items: { type: string }, description: Rỗng khi trường chưa có ngành, tức là chưa mở đăng ký (BR-F14b-15) }
+                    emailDomains: { type: array, items: { type: string }, description: 'Rỗng khi trường chưa có ngành, tức là chưa mở đăng ký (BR-F14b-15)' }
 
   /majors:
     get:
@@ -530,9 +530,9 @@ paths:
     put:
       tags: [F02]
       operationId: saveMyAcademic
-      summary: Lưu trường, ngành, môn đang học (bước onboarding)
+      summary: Lưu ngành, môn đang học (bước onboarding)
       description: |
-        Ngành phải thuộc trường, mọi môn phải thuộc ngành. Danh sách môn thay thế hoàn toàn danh sách cũ,
+        Trường không đổi được (BR-F14b-11). Ngành phải thuộc trường của người dùng, mọi môn phải thuộc ngành. Danh sách môn thay thế hoàn toàn danh sách cũ,
         id trùng được gộp. Lưu thành công thì `profileCompleted` của người dùng thành `true`.
       requestBody:
         required: true
@@ -2940,91 +2940,6 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
-  /me/school-verification:
-    get:
-      tags: [F14]
-      operationId: getSchoolVerification
-      summary: Trạng thái xác minh trường của người đang đăng nhập
-      responses:
-        '200':
-          description: Trạng thái
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SchoolVerification'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-    delete:
-      tags: [F14]
-      operationId: removeSchoolVerification
-      summary: Gỡ xác minh; email trường được giải phóng
-      responses:
-        '204':
-          description: Đã gỡ
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  /me/school-verification/email:
-    post:
-      tags: [F14]
-      operationId: sendSchoolCode
-      summary: Gửi mã 6 số (10 phút) tới email trường. Đuôi phải khớp đúng tên miền của trường đang chọn (BR-F14-02, 03)
-      description: |
-        Lỗi có `code`: NO_UNIVERSITY, SCHOOL_UNSUPPORTED (400); RESEND_COOLDOWN, TOO_MANY_CODES (429, có Retry-After);
-        MAIL_FAILED (400). Email đã dùng cho tài khoản khác hoặc đã xác minh rồi → 409.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [email]
-              properties:
-                email: { type: string, format: email }
-      responses:
-        '200':
-          description: Đã gửi, trạng thái PENDING
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SchoolVerification'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-
-  /me/school-verification/confirm:
-    post:
-      tags: [F14]
-      operationId: confirmSchoolCode
-      summary: Nhập mã. Sai thì báo số lần còn lại; sai 5 lần hoặc hết hạn → 400 CODE_EXPIRED
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [code]
-              properties:
-                code: { type: string, pattern: '^\d{6}$' }
-      responses:
-        '200':
-          description: Đã xác minh
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SchoolVerification'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '409':
-          $ref: '#/components/responses/Conflict'
-
   /admin/universities:
     get:
       tags: [F14]
@@ -3214,23 +3129,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/Conflict'
-        '404':
-          $ref: '#/components/responses/NotFound'
-
-  /admin/users/{userId}/school-verification:
-    parameters:
-      - $ref: '#/components/parameters/UserId'
-    delete:
-      tags: [F14]
-      operationId: revokeSchoolVerification
-      summary: Admin thu hồi xác minh trường của một người dùng (BR-F14-07)
-      responses:
-        '204':
-          description: Đã thu hồi
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -4028,9 +3926,8 @@ components:
           items: { type: string }
     SaveAcademicRequest:
       type: object
-      required: [universityId, majorId]
+      required: [majorId]
       properties:
-        universityId: { type: string, minLength: 1 }
         majorId: { type: string, minLength: 1 }
         subjectIds:
           type: array
@@ -5866,24 +5763,6 @@ components:
           type: string
           format: date-time
           description: Lúc tham gia, hoặc lúc gửi yêu cầu nếu đang chờ
-
-    SchoolVerification:
-      type: object
-      required: [status, university, domains, supported, email, verifiedAt, codeExpiresAt, resendAvailableAt]
-      properties:
-        status: { type: string, enum: [NONE, PENDING, VERIFIED] }
-        university:
-          type: [object, 'null']
-          required: [id, name]
-          properties:
-            id: { type: string }
-            name: { type: string }
-        domains: { type: array, items: { type: string } }
-        supported: { type: boolean, description: Trường đã có tên miền email }
-        email: { type: [string, 'null'], description: 'Email đã che, ví dụ a***@gm.uit.edu.vn' }
-        verifiedAt: { type: [string, 'null'], format: date-time }
-        codeExpiresAt: { type: [string, 'null'], format: date-time }
-        resendAvailableAt: { type: [string, 'null'], format: date-time }
 
     AdminUniversity:
       type: object

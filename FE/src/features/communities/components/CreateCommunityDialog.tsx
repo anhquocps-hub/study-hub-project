@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router';
 import { ApiError, GENERIC_ERROR } from '../../../services/http-client';
 import { Button, Modal, SelectField, TextArea, TextField, toast } from '../../../shared/ui';
 import { useProfile } from '../../profiles';
-import { schoolVerificationPath } from '../../school-verification';
 import { communitiesApi } from '../api';
 import { notifyMembershipChanged } from '../hooks/useCommunities';
 import {
@@ -157,10 +156,8 @@ export function CreateCommunityDialog({ onClose }: { onClose: () => void }) {
               </>
             ) : needsVerification ? (
               <>
-                Cộng đồng gắn với {me.university?.name}. Bạn cần xác minh là sinh viên của trường trước khi tạo.{' '}
-                <Link to={schoolVerificationPath()} onClick={onClose}>
-                  Xác minh trường
-                </Link>
+                Cộng đồng gắn với {me.university?.name}. Tài khoản của bạn không đăng ký bằng email trường nên không tạo
+                được loại cộng đồng này.
               </>
             ) : (
               <>Cộng đồng gắn với {me.university?.name}, sẽ hiện sau khi quản trị viên duyệt.</>

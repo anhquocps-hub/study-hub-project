@@ -6,7 +6,6 @@ import { isSchoolVerified, verificationSelect } from './school-verification.serv
 
 export interface UpdateProfileDto {
   fullName?: string;
-  universityId?: string;
   majorId?: string;
   cohort?: string | null;
   studentId?: string | null;
@@ -89,19 +88,17 @@ export class ProfileService {
       throw new NotFoundError('Không tìm thấy người dùng.');
     }
 
-    // 1. Cập nhật thông tin cấp User (fullName, studentId, universityId)
+    // 1. Cập nhật thông tin cấp User (fullName, studentId); trường không tự đổi được (BR-F14b-11)
     const userUpdateData: Record<string, unknown> = {};
     if (dto.fullName !== undefined) userUpdateData.fullName = dto.fullName.trim();
     if (dto.studentId !== undefined) userUpdateData.studentId = dto.studentId ? dto.studentId.trim() : null;
-    if (dto.universityId !== undefined) userUpdateData.universityId = dto.universityId;
 
     // Kiểm tra nếu đã có cả universityId và majorId thì đánh dấu profileCompleted = true
-    const nextUniversityId = dto.universityId !== undefined ? dto.universityId : user.universityId;
     const nextMajorId = dto.majorId !== undefined ? dto.majorId : user.profile?.majorId;
     if (dto.majorId !== undefined && dto.majorId !== user.profile?.majorId) {
-      await assertMajor(prisma, nextUniversityId ?? '', dto.majorId, user.profile?.majorId ?? null);
+      await assertMajor(prisma, user.universityId ?? '', dto.majorId, user.profile?.majorId ?? null);
     }
-    if (nextUniversityId && nextMajorId) {
+    if (user.universityId && nextMajorId) {
       userUpdateData.profileCompleted = true;
     }
 

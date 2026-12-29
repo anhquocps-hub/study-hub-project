@@ -141,21 +141,6 @@
 }
 
 /* F14: chủ hồ sơ chưa xác minh trường */
-.verifyLink {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  color: var(--text-accent);
-}
-
-@media (min-width: 768px) {
-  .verifyLink {
-    min-height: 0;
-  }
-}
-
 .academic > svg {
   flex: none;
   color: var(--color-primary);

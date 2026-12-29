@@ -22,7 +22,7 @@ test('GET /subjects trả môn của ngành, ngành khác trường thì rỗng,
 
 test('chưa đăng nhập thì không xem, không lưu được hồ sơ học thuật', async () => {
   assert.equal((await send('GET', '/profiles/me/academic')).status, 401);
-  assert.equal((await send('PUT', '/profiles/me/academic', { universityId: 'hcmute', majorId: 'hcmute_se' })).status, 401);
+  assert.equal((await send('PUT', '/profiles/me/academic', { majorId: 'hcmute_se' })).status, 401);
 });
 
 test('người mới chưa có ngành; lưu xong thì profileCompleted = true và đọc lại đúng môn', async () => {
@@ -33,7 +33,6 @@ test('người mới chưa có ngành; lưu xong thì profileCompleted = true v�
 
   const [db, web] = await subjectsOf('hcmute', 'hcmute_se');
   const saved = await lan.call('PUT', '/profiles/me/academic', {
-    universityId: 'hcmute',
     majorId: 'hcmute_se',
     subjectIds: [db.id, web.id, db.id],
   });
@@ -46,12 +45,12 @@ test('người mới chưa có ngành; lưu xong thì profileCompleted = true v�
   assert.deepEqual(new Set(after.json.subjectIds), new Set([db.id, web.id]));
 
   // Lưu lại với danh sách khác thì thay thế, không cộng dồn
-  await lan.call('PUT', '/profiles/me/academic', { universityId: 'hcmute', majorId: 'hcmute_se', subjectIds: [web.id] });
+  await lan.call('PUT', '/profiles/me/academic', { majorId: 'hcmute_se', subjectIds: [web.id] });
   assert.deepEqual((await lan.call('GET', '/profiles/me/academic')).json.subjectIds, [web.id]);
 });
 
 test('ngành không thuộc trường → 400 ở majorId', async () => {
-  const res = await an.call('PUT', '/profiles/me/academic', { universityId: 'hcmute', majorId: 'uit_se', subjectIds: [] });
+  const res = await an.call('PUT', '/profiles/me/academic', { majorId: 'uit_se', subjectIds: [] });
   assert.equal(res.status, 400);
   assert.ok(res.json.fieldErrors.majorId);
   assert.equal((await an.call('GET', '/auth/me')).json.profileCompleted, false);
@@ -59,8 +58,7 @@ test('ngành không thuộc trường → 400 ở majorId', async () => {
 
 test('môn của trường khác → 400 ở subjectIds', async () => {
   const [uitSubject] = await subjectsOf('uit', 'uit_cs');
-  const res = await binh.call('PUT', '/profiles/me/academic', {
-    universityId: 'hcmute',
+  const res = await an.call('PUT', '/profiles/me/academic', {
     majorId: 'hcmute_se',
     subjectIds: [uitSubject.id],
   });
@@ -70,7 +68,7 @@ test('môn của trường khác → 400 ở subjectIds', async () => {
 
 test('chọn quá 12 môn → 400', async () => {
   const ids = Array.from({ length: 13 }, (_, i) => `subject-${i}`);
-  const res = await binh.call('PUT', '/profiles/me/academic', { universityId: 'uit', majorId: 'uit_cs', subjectIds: ids });
+  const res = await binh.call('PUT', '/profiles/me/academic', { majorId: 'uit_cs', subjectIds: ids });
   assert.equal(res.status, 400);
   assert.ok(res.json.fieldErrors.subjectIds);
 });

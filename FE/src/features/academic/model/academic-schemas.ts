@@ -56,7 +56,6 @@ export type MyAcademic = z.infer<typeof myAcademicSchema>;
 export const MAX_SUBJECTS = 12;
 
 export const academicFormSchema = z.object({
-  universityId: z.string().min(1, 'Vui lòng chọn trường.'),
   majorId: z.string().min(1, 'Vui lòng chọn ngành.'),
   subjectIds: z.array(z.string()).max(MAX_SUBJECTS, `Chọn tối đa ${MAX_SUBJECTS} môn.`),
 });

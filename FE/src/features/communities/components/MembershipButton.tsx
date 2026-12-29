@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import { ApiError, GENERIC_ERROR } from '../../../services/http-client';
-import { Link } from 'react-router';
 import { IconCheck, IconLock } from '../../../shared/ui';
-import { schoolVerificationPath } from '../../school-verification';
 import { useMembershipAction, type MembershipAction } from '../hooks/useCommunities';
 import type { Community } from '../model/community-schemas';
 import styles from './Communities.module.css';
@@ -74,11 +72,11 @@ export function MembershipButton({ community, onChange, allowLeave = false, wide
       </button>
     );
   } else if (community.joinBlocker === 'NOT_VERIFIED') {
-    // F14: cùng trường nhưng chưa xác minh → dẫn tới trang xác minh, xong thì quay lại đây.
+    // Chỉ gặp ở tài khoản có từ trước khi đăng ký phải dùng email trường (F14b).
     content = (
-      <Link to={schoolVerificationPath(`/communities/${community.id}`)} className={styles.btnPrimary}>
-        <IconLock size={16} /> Xác minh trường để tham gia
-      </Link>
+      <button type="button" className={styles.btnLocked} disabled>
+        <IconLock size={16} /> Tài khoản chưa xác minh trường
+      </button>
     );
   } else if (!community.canJoin) {
     content = (
