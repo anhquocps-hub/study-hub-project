@@ -35,6 +35,8 @@ export const conversationSchema = z.object({
   user: userSummarySchema,
   lastMessage: z.object({ content: z.string(), fromMe: z.boolean(), createdAt: z.string() }).nullable(),
   unread: z.boolean(),
+  /** F13: lần cuối người kia đọc, để hiện "Đã xem"; null = chưa đọc. */
+  otherReadAt: z.string().nullable(),
   /** false khi hai người không còn là bạn bè: chỉ đọc lại được tin cũ. */
   canMessage: z.boolean(),
 });
