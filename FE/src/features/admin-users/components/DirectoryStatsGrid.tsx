@@ -2,58 +2,28 @@ import type { DirectoryStats } from '../model/admin-user-schemas';
 import { EMPTY_CELL, formatCount } from '../model/format';
 import styles from './UserDirectory.module.css';
 
-interface StatTileProps {
-  label: string;
-  value: string;
-  aside?: string;
-  tone: 'text' | 'green' | 'neutral' | 'red' | 'accent';
-  /** Tỉ lệ thanh dưới (0–1). */
-  fill: number;
-  live?: boolean;
-}
-
-function StatTile({ label, value, aside, tone, fill, live }: StatTileProps) {
+function StatTile({ label, value, aside }: { label: string; value: string; aside?: string }) {
   return (
     <div className={styles.stat}>
-      <p className={styles.statLabel}>
-        {label}
-        {live && <span className={styles.liveDot} aria-hidden="true" />}
-      </p>
+      <p className={styles.statLabel}>{label}</p>
       <p className={styles.statValueRow}>
-        <span className={`${styles.statValue} ${styles[`stat_${tone}`]}`}>{value}</span>
-        {aside && <span className={`${styles.statAside} ${styles[`statAside_${tone}`]}`}>{aside}</span>}
+        <span className={styles.statValue}>{value}</span>
+        {aside && <span className={styles.statAside}>{aside}</span>}
       </p>
-      <span className={styles.statBar} aria-hidden="true">
-        <span className={styles[`bar_${tone}`]} style={{ width: `${Math.round(fill * 100)}%` }} />
-      </span>
     </div>
   );
 }
 
-/** 5 ô thống kê (Figma "KPI Metagrid"), số liệu từ GET /admin/stats. null thì mỗi ô hiện "—". */
+/** 5 ô thống kê, số liệu từ GET /admin/stats. null thì mỗi ô hiện "—". */
 export function DirectoryStatsGrid({ stats }: { stats: DirectoryStats | null }) {
   const show = (value: number | undefined) => (value === undefined ? EMPTY_CELL : formatCount(value));
-  const total = stats?.total.value ?? 0;
-  const fill = (value: number | undefined) => (stats && total && value !== undefined ? Math.min(1, value / total) : 0);
   return (
     <section className={styles.stats} aria-label="Thống kê người dùng">
-      <StatTile label="Tổng người dùng" value={show(stats?.total.value)} aside={stats?.total.delta} tone="text" fill={stats ? 1 : 0} />
-      <StatTile
-        label="Hoạt động 7 ngày"
-        value={show(stats?.online.value)}
-        aside={stats?.online.ratio}
-        tone="green"
-        fill={fill(stats?.online.value)}
-      />
-      <StatTile
-        label="Bị báo cáo (≥2)"
-        value={show(stats?.warned.value)}
-        aside={stats ? 'Theo dõi' : undefined}
-        tone="neutral"
-        fill={fill(stats?.warned.value)}
-      />
-      <StatTile label="Đã khóa" value={show(stats?.banned.value)} aside={stats?.banned.ratio} tone="red" fill={fill(stats?.banned.value)} />
-      <StatTile label="Quản trị viên" value={show(stats?.staff.value)} tone="accent" fill={fill(stats?.staff.value)} />
+      <StatTile label="Tổng người dùng" value={show(stats?.total.value)} aside={stats?.total.delta} />
+      <StatTile label="Hoạt động 7 ngày" value={show(stats?.online.value)} aside={stats?.online.ratio} />
+      <StatTile label="Bị báo cáo (≥2)" value={show(stats?.warned.value)} aside={stats ? 'Theo dõi' : undefined} />
+      <StatTile label="Đã khóa" value={show(stats?.banned.value)} aside={stats?.banned.ratio} />
+      <StatTile label="Quản trị viên" value={show(stats?.staff.value)} />
     </section>
   );
 }

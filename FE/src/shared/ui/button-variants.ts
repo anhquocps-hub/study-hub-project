@@ -19,7 +19,7 @@ export const buttonVariants = cva(
       variant: {
         primary: 'tw:bg-primary tw:text-primary-foreground tw:hover:not-disabled:bg-primary-hover',
         secondary:
-          'tw:border-border-strong tw:bg-secondary tw:text-secondary-foreground tw:hover:not-disabled:bg-accent',
+          'tw:border-border tw:bg-secondary tw:text-secondary-foreground tw:hover:not-disabled:bg-accent',
         ghost: 'tw:text-muted-foreground tw:hover:not-disabled:bg-muted tw:hover:not-disabled:text-foreground',
         danger:
           'tw:bg-destructive tw:text-white tw:hover:not-disabled:bg-destructive/90 tw:focus-visible:ring-destructive/40',

@@ -3,7 +3,7 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: 0 24px 64px;
+  padding: 24px 24px 64px;
   color: var(--ui-text);
 }
 
@@ -34,25 +34,18 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 11px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-md);
-  background: var(--ui-card-low);
 }
 
 .tabs {
   display: flex;
   gap: 4px;
-  padding: 4px;
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-bg-lowest);
 }
 
 .tab {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 32px;
+  min-height: 40px;
   padding: 0 14px;
   border: 0;
   border-radius: var(--ui-radius-sm);
@@ -69,19 +62,17 @@
 
 .tabActive,
 .tabActive:hover {
-  background: var(--ui-chip);
+  background: var(--ui-accent-dim);
   font-weight: 600;
   color: var(--ui-accent);
 }
 
 .count {
-  padding: 0 6px;
-  border-radius: 12px;
-  background: var(--ui-accent-dim);
   font-size: var(--font-size-xs);
   font-weight: 600;
   line-height: 18px;
-  color: var(--ui-accent);
+  color: inherit;
+  font-variant-numeric: tabular-nums;
 }
 
 .search {
@@ -95,7 +86,7 @@
   padding: 0 14px;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-sm);
-  background: var(--ui-bg-lowest);
+  background: var(--ui-card);
   color: var(--ui-text-3);
 }
 
@@ -127,9 +118,9 @@
 .chip {
   min-height: 30px;
   padding: 0 14px;
-  border: 1px solid var(--ui-border);
+  border: 1px solid var(--ui-border-soft);
   border-radius: 999px;
-  background: none;
+  background: var(--ui-card);
   font-size: var(--font-size-xs);
   font-weight: 500;
   color: var(--ui-text-2);
@@ -142,7 +133,7 @@
 
 .chipActive,
 .chipActive:hover {
-  border-color: var(--ui-accent);
+  border-color: transparent;
   background: var(--ui-accent-dim);
   color: var(--ui-accent);
 }
@@ -166,9 +157,10 @@
   align-items: center;
   gap: 12px;
   padding: 48px 16px;
-  border: 1px dashed var(--ui-border);
+  border: 1px solid var(--ui-border-soft);
   border-radius: var(--ui-radius-md);
   text-align: center;
+  background: var(--ui-card);
 }
 
 .emptyTitle {
@@ -189,8 +181,12 @@
 }
 
 @media (max-width: 640px) {
+  .header {
+    flex-wrap: wrap;
+  }
+
   .page {
-    padding: 0 12px 48px;
+    padding: 16px 12px 48px;
   }
 
   .search {

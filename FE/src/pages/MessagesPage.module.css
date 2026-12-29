@@ -12,7 +12,7 @@
   flex-direction: column;
   min-height: 0;
   border-right: 1px solid var(--ui-border-soft);
-  background: var(--ui-card-low);
+  background: var(--ui-bg);
 }
 
 .listHead {

@@ -1,6 +1,6 @@
 # UniSpace — Quy chuẩn thiết kế và cấu trúc Frontend
 
-> Phiên bản: 1.7  
+> Phiên bản: 1.8  
 > Phạm vi: thư mục `FE/`  
 > Công nghệ hiện tại: React 19, TypeScript, Vite, CSS Modules, shadcn/ui (Tailwind v4 tiền tố `tw:`)  
 > Trạng thái: tài liệu chuẩn áp dụng cho mọi màn hình và thay đổi Frontend mới
@@ -179,7 +179,7 @@ Component phải kiểm tra tối thiểu ở các độ rộng `360px`, `768px`
 ### 7.1. Button
 
 - Biến thể: `primary`, `secondary`, `ghost`, `danger`, `icon`.
-- Một vùng giao diện chỉ nên có một CTA chính.
+- Một vùng giao diện chỉ nên có một CTA chính. Nút lặp lại trên từng thẻ của một lưới (ví dụ "Tham gia", "Vào cộng đồng") dùng nền `--ui-accent-dim`, không dùng nền đậm.
 - Chiều cao tối thiểu `40px`; vùng chạm trên mobile tối thiểu `44 × 44px`.
 - Icon-only button bắt buộc có `aria-label` và tooltip khi ý nghĩa không hiển nhiên.
 - Trạng thái bắt buộc: default, hover, focus-visible, active, disabled, loading.
@@ -194,10 +194,17 @@ Component phải kiểm tra tối thiểu ở các độ rộng `360px`, `768px`
 
 ### 7.3. Card và badge
 
-- Card dùng cùng một cấu trúc: header, content, actions.
+- Card dùng cùng một cấu trúc: header, content, actions; viền `--ui-border-soft`, bo `--ui-radius-md`, bóng `--shadow-card`. Không lồng hộp có nền hoặc viền riêng trong card; ngăn các phần bằng khoảng trắng hoặc đường kẻ.
+- Danh sách dòng ngắn (thành viên, trường) nằm trong một card, các dòng ngăn bằng đường kẻ, không tách mỗi dòng một card.
+- Metadata phụ (loại, phạm vi, số thành viên) là chữ xám ngăn bằng dấu `•`; badge có màu chỉ dành cho trạng thái cần chú ý.
 - Toàn bộ card chỉ clickable khi hành vi rõ ràng và vẫn hỗ trợ bàn phím.
 - Badge dùng cho trạng thái hoặc metadata ngắn, không dùng thay paragraph.
 - Badge trạng thái luôn có nhãn chữ, không chỉ có chấm màu.
+
+### 7.3.1. Tab
+
+- Tab lọc trong trang: chữ thường, tab đang chọn có nền `--ui-accent-dim` và chữ accent (giống mục đang mở ở thanh trái), không có khung bao quanh. Số đếm là chữ, không có ô màu.
+- Tab gạch chân dùng khi tab đổi hẳn nội dung chính của trang (Tìm kiếm, Hồ sơ, Lời mời & yêu cầu).
 
 ### 7.4. Modal, popover và toast
 
@@ -246,7 +253,7 @@ Thứ tự thông tin chuẩn:
 5. Số thành viên bằng chấm tròn kèm chữ (trên 10 người chỉ còn chữ), cùng hàng với CTA tham gia.
 6. Hashtag dạng chữ; Thích, bình luận, chia sẻ bên trái, lưu bên phải.
 
-Bảng tin rộng tối đa 720px. Từ 1280px có cột "Gợi ý cho bạn" bên phải; hẹp hơn thì mục này nằm giữa ô đăng bài và danh sách bài.
+Bảng tin rộng tối đa 720px, kết quả tìm kiếm tối đa 768px. Từ 1280px có cột "Gợi ý cho bạn" bên phải; hẹp hơn thì mục này nằm giữa ô đăng bài và danh sách bài.
 
 Ghim bình luận: tác giả bài ghim tối đa 3 bình luận gốc (không ghim phản hồi) bằng nút chữ "Ghim" / "Bỏ ghim" ở dòng meta của bình luận. Bình luận đã ghim nằm trong nhóm "Bình luận đã ghim" (icon ghim) ngay dưới ô viết bình luận, theo thứ tự ghim, tách khỏi danh sách thường bằng đường kẻ và không lặp lại bên dưới. Tác giả bài thấy thêm "2/3"; khi đủ 3 thì nút "Ghim" ẩn ở các bình luận khác và tiêu đề nhóm ghi "bỏ ghim một bình luận để ghim bình luận khác". Ghim / bỏ ghim làm bình luận đổi chỗ nên focus đi theo nút ghim của nó; kết quả báo bằng toast.
 
@@ -271,7 +278,7 @@ Mở từ "Tạo cộng đồng" ở thanh trái hoặc nút chính của trang 
 
 ### 8.5. Admin
 
-Dashboard và bảng quản trị ưu tiên khả năng quét dữ liệu: filter rõ ràng, table header cố định khi cần, phân trang phía server và trạng thái thao tác minh bạch. Hành động khóa/xóa luôn yêu cầu xác nhận.
+Dashboard và bảng quản trị ưu tiên khả năng quét dữ liệu: filter rõ ràng, table header cố định khi cần, phân trang phía server và trạng thái thao tác minh bạch. Hành động khóa/xóa luôn yêu cầu xác nhận. Ô số liệu dùng màu chữ chính; chỉ con số đang cần xử lý (báo cáo chờ) mới có màu đỏ. Bảng không tô xen kẽ từng dòng.
 
 ## 9. Motion và accessibility
 

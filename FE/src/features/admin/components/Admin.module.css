@@ -23,10 +23,10 @@
 
 
 .title {
-  font-size: var(--font-size-4xl);
-  line-height: 36px;
+  font-size: var(--font-size-3xl);
+  line-height: 32px;
   font-weight: 600;
-  letter-spacing: -0.6px;
+  letter-spacing: -0.48px;
 }
 
 .description {
@@ -52,46 +52,47 @@
   display: grid;
   gap: 6px;
   padding: 16px;
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--ui-radius-md);
   background: var(--ui-card);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--ui-border-soft);
 }
 
 .statLabel {
   font-size: var(--font-size-xs);
   font-weight: 500;
   line-height: 16px;
-  color: var(--ui-text-3);
+  color: var(--ui-text-2);
 }
 
 .statValue {
-  font-family: var(--font-mono);
-  font-size: var(--font-size-4xl);
+  font-size: var(--font-size-3xl);
   font-weight: 600;
   line-height: 32px;
+  font-variant-numeric: tabular-nums;
 }
 
 .statHint {
   font-size: var(--font-size-xs);
   line-height: 16px;
-  color: var(--ui-text-2);
+  color: var(--ui-text-3);
 }
 
-.tone_accent { color: var(--ui-accent); }
-.tone_green { color: var(--ui-green); }
-.tone_red { color: var(--ui-red); }
-.tone_neutral { color: var(--ui-neutral); }
-.tone_amber { color: var(--ui-amber); }
+/* Chỉ số cần xử lý mới có màu */
+.statUrgent {
+  color: var(--ui-red);
+}
 
 /* ——— Khối nội dung ——— */
 .card {
   display: grid;
   gap: 12px;
   padding: 16px;
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--ui-radius-md);
   background: var(--ui-card);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-card);
   min-width: 0;
+  border: 1px solid var(--ui-border-soft);
 }
 
 .cardTitle {
@@ -132,9 +133,9 @@
 }
 
 .barValue {
-  font-family: var(--font-mono);
   font-size: var(--font-size-xs);
   color: var(--ui-text-2);
+  font-variant-numeric: tabular-nums;
 }
 
 .barTrack {
@@ -169,7 +170,7 @@
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: var(--ui-radius-xs);
+  border-radius: var(--ui-radius-sm);
   background: var(--ui-card-low);
   font-size: var(--font-size-sm);
   font-weight: 500;
@@ -186,12 +187,12 @@
   padding: 0 8px;
   border-radius: 12px;
   background: var(--ui-chip);
-  font-family: var(--font-mono);
   font-size: var(--font-size-xs);
   font-weight: 600;
   line-height: 22px;
   text-align: center;
   color: var(--ui-accent);
+  font-variant-numeric: tabular-nums;
 }
 
 .countRed {
@@ -211,19 +212,16 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  padding: 4px;
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-card);
 }
 
 .tab {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
+  height: 36px;
   padding: 0 12px;
   border: 0;
-  border-radius: var(--ui-radius-xs);
+  border-radius: var(--ui-radius-sm);
   background: transparent;
   font-size: var(--font-size-sm);
   font-weight: 500;
@@ -232,20 +230,20 @@
 }
 
 .tab:hover {
-  background: var(--ui-card-low);
+  background: var(--ui-chip);
 }
 
 .tabActive,
 .tabActive:hover {
-  background: var(--ui-chip);
+  background: var(--ui-accent-dim);
   font-weight: 600;
   color: var(--ui-accent);
 }
 
 .tabCount {
-  font-family: var(--font-mono);
   font-size: var(--font-size-xs);
   color: var(--ui-text-3);
+  font-variant-numeric: tabular-nums;
 }
 
 .select,
@@ -253,7 +251,7 @@
   height: 36px;
   padding: 0 10px;
   border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-xs);
+  border-radius: var(--ui-radius-sm);
   background: var(--ui-card);
   font: inherit;
   font-size: var(--font-size-sm);
@@ -276,9 +274,10 @@
 /* ——— Bảng ——— */
 .tableCard {
   overflow: hidden;
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--ui-radius-md);
   background: var(--ui-card);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--ui-border-soft);
 }
 
 .tableScroll {
@@ -294,7 +293,7 @@
 .table th {
   position: sticky;
   top: 0;
-  padding: 10px 12px;
+  padding: 12px;
   background: var(--ui-card-low);
   font-size: var(--font-size-xs);
   font-weight: 500;
@@ -304,7 +303,7 @@
 }
 
 .table td {
-  padding: 12px;
+  padding: 14px 12px;
   border-top: 1px solid var(--ui-border-soft);
   vertical-align: top;
 }
@@ -360,9 +359,9 @@
 }
 
 .num {
-  font-family: var(--font-mono);
   text-align: right;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .nowrap {
@@ -377,9 +376,9 @@
 }
 
 .textBtn {
-  height: 30px;
+  height: 32px;
   padding: 0 10px;
-  border: 1px solid var(--ui-border);
+  border: 1px solid var(--ui-border-soft);
   border-radius: var(--ui-radius-xs);
   background: var(--ui-card);
   font: inherit;
@@ -399,13 +398,15 @@
 }
 
 .textBtnPrimary {
-  border-color: var(--ui-accent);
+  border-color: transparent;
   color: var(--ui-accent);
+  background: var(--ui-accent-dim);
 }
 
 .textBtnDanger {
-  border-color: var(--ui-red);
+  border-color: transparent;
   color: var(--ui-red);
+  background: none;
 }
 
 .link {
@@ -475,9 +476,10 @@
   display: grid;
   gap: 14px;
   padding: 16px;
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--ui-radius-md);
   background: var(--ui-card);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--ui-border-soft);
 }
 
 .detailHead {
@@ -489,7 +491,7 @@
 
 .quote {
   padding: 10px 12px;
-  border-left: 3px solid var(--ui-accent);
+  border-left: 3px solid var(--ui-border);
   border-radius: var(--ui-radius-xs);
   background: var(--ui-card-low);
   font-size: var(--font-size-sm);

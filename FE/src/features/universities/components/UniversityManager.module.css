@@ -50,7 +50,7 @@
   justify-content: space-between;
   gap: var(--space-2);
   padding: var(--space-3) 0;
-  border-top: 1px solid var(--ui-border);
+  border-top: 1px solid var(--ui-border-soft);
 }
 
 .majorName {
@@ -66,7 +66,7 @@
 
 .title {
   margin: 0;
-  font-size: var(--font-size-4xl);
+  font-size: var(--font-size-3xl);
   line-height: 1.2;
   font-weight: 600;
 }
@@ -79,10 +79,13 @@
 
 .list {
   display: grid;
-  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
+  border: 1px solid var(--ui-border-soft);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-card);
+  box-shadow: var(--shadow-card);
 }
 
 .row {
@@ -91,10 +94,11 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--ui-border);
-  border-radius: var(--radius-md);
-  background: var(--ui-card);
+  padding: var(--space-4) var(--space-5);
+}
+
+.row + .row {
+  border-top: 1px solid var(--ui-border-soft);
 }
 
 .info {
@@ -118,19 +122,16 @@
 .domains {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: var(--space-1) var(--space-3);
   margin: var(--space-1) 0 0;
   padding: 0;
   list-style: none;
 }
 
 .domain {
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--ui-chip);
-  font-family: var(--font-mono);
   font-size: var(--font-size-sm);
   overflow-wrap: anywhere;
+  color: var(--text-secondary);
 }
 
 .missing {

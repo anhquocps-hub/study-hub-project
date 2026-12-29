@@ -157,7 +157,6 @@ function OtpStep({
 
   return (
     <section className={`${styles.card} ${styles.cardWide}`} aria-labelledby="otp-title">
-      <span className={styles.strip} aria-hidden="true" />
       <header className={styles.header}>
         <div>
           <h1 id="otp-title" className={styles.title}>

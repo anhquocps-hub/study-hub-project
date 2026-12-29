@@ -4,7 +4,7 @@
   justify-content: flex-start;
   gap: 6px;
   padding-top: 16px;
-  color: var(--ui-red);
+  color: var(--ui-text-3);
 }
 
 .item {
