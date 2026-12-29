@@ -127,6 +127,14 @@ export function IconArrowRight(props: IconProps) {
   );
 }
 
+export function IconSend(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 5l16 7-16 7 3-7-3-7ZM7 12h6" />
+    </Icon>
+  );
+}
+
 export function IconLogIn(props: IconProps) {
   return (
     <Icon {...props}>
