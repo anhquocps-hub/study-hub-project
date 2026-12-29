@@ -23,7 +23,7 @@ specs/
 │   └── tasks.md
 ├── api/
 │   └── openapi.yaml       # hợp đồng API (OpenAPI 3.1), CI lint ở mỗi PR
-└── F05-recruitment-posts/ # một thư mục cho mỗi feature (F01–F09, F11, F11b, F12–F14, F16 đã có)
+└── F05-recruitment-posts/ # một thư mục cho mỗi feature (F01–F09, F11, F11b, F12–F14, F14b, F16 đã có)
     ├── spec.md
     ├── plan.md            # tạo khi spec đã Approved
     └── tasks.md
@@ -90,6 +90,7 @@ Sửa spec **trước**, qua một PR riêng, rồi mới sửa code. Không s�
 | [F11b](F11b-thong-bao-mo-rong/spec.md) | Thông báo mở rộng: bình luận, lượt thích, nhắc tên, kết quả báo cáo | P2 | Approved (29/12), chưa code; bắt đầu từ thông báo bình luận |
 | [F12](F12-report-admin/spec.md) | Report và Admin | P2 | Đã triển khai (tuần 8) |
 | [F14](F14-school-verification/spec.md) | Xác minh trường học (email trường) | P1 | Đã triển khai (24/12) |
+| [F14b](F14b-dang-ky-email-truong/spec.md) | Đăng ký bằng email trường, Admin quản lý trường và ngành | P1 | Approved (29/12), chưa code |
 | [F16](F16-goi-y-phu-hop/spec.md) | Gợi ý nhóm và đồng đội phù hợp | P2 | Đã triển khai (29/12) |
 | [F13](F13-dang-go-da-xem/spec.md) | Online, Typing, Read receipt | P2–P3 | Đã triển khai (29/12): đang gõ, đã xem; danh sách thành viên online / offline có từ trước (`presence.service`) |
 
