@@ -13,6 +13,7 @@ import {
   DEFAULT_NOTIFY_LEVEL,
   type ChannelMember,
   type ChannelMembers,
+  type ChannelReader,
   type GroupKind,
   type MuteFor,
   type NotificationSetting,
@@ -378,6 +379,34 @@ export async function getChannelMembers(_channelId: string, signal?: AbortSignal
 }
 
 const SETTINGS = new Map<string, NotificationSetting>();
+
+/** F13: mốc đọc theo kênh, trong bộ nhớ: channelId → userId → messageId. */
+const READS = new Map<string, Map<string, string>>();
+
+export async function getChannelReads(channelId: string, signal?: AbortSignal): Promise<ChannelReader[]> {
+  await mockDb.delay(150);
+  signal?.throwIfAborted();
+  requireSession();
+  return [...(READS.get(channelId) ?? [])].map(([userId, messageId]) => {
+    const { fullName, avatarUrl } = me(userId);
+    return { userId, fullName, avatarUrl, messageId };
+  });
+}
+
+export async function markChannelRead(channelId: string, messageId: string): Promise<void> {
+  await mockDb.delay(150);
+  const userId = requireSession();
+  const position = (id: string | undefined) => MESSAGES.findIndex((message) => message.channelId === channelId && message.id === id);
+  if (position(messageId) < 0) throw new ApiError(400, 'Tin nhắn không thuộc kênh này.', { messageId: 'Không hợp lệ.' });
+  const reads = READS.get(channelId) ?? new Map<string, string>();
+  READS.set(channelId, reads);
+  if (position(reads.get(userId)) >= position(messageId)) return;
+  reads.set(userId, messageId);
+  emit(channelId, { type: 'CHANNEL_READ', channelId, userId, messageId });
+}
+
+/** Mock chỉ có một người dùng: không có ai khác để nhận "đang gõ". */
+export function sendTyping(_channelId: string, _typing: boolean) {}
 
 export async function listNotificationSettings(signal?: AbortSignal): Promise<NotificationSetting[]> {
   await mockDb.delay(100);

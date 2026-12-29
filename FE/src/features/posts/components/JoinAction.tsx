@@ -10,6 +10,9 @@ import type { Recruitment } from '../model/recruitment-schemas';
 import { JoinRequestsModal } from './JoinRequestsModal';
 import styles from './Membership.module.css';
 
+/** id của mục "Đồng đội phù hợp" trên trang chi tiết bài tuyển (F16). */
+export const SUGGESTED_MEMBERS_ID = 'dong-doi-phu-hop';
+
 interface JoinActionProps {
   post: Post;
   recruitment: Recruitment;
@@ -52,6 +55,11 @@ export function JoinAction({ post, recruitment: r, onChange }: JoinActionProps) 
         <Button variant={count > 0 ? 'primary' : 'secondary'} className={styles.action} onClick={() => setDialog('requests')}>
           Yêu cầu tham gia ({count})
         </Button>
+        {r.status === 'RECRUITING' && (
+          <ButtonLink to={`/posts/${post.id}#${SUGGESTED_MEMBERS_ID}`} variant="ghost" className={styles.action}>
+            Xem đồng đội phù hợp
+          </ButtonLink>
+        )}
         {spaceLink}
       </>
     );
