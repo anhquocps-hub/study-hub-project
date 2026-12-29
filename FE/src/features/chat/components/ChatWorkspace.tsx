@@ -298,9 +298,9 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
     [user, room.viewerRole],
   );
   const chat = useChannelMessages(channel.id, viewer);
-  // F13 chỉ có ở kênh Space, chưa có ở cộng đồng (Q-F13-02)
+  // F13: "đã xem" chỉ có ở kênh Space vì cộng đồng quá đông; "đang gõ" có ở cả hai (Q-F13-02)
   const readers = useReadReceipts(channel.id, chat.items, viewer?.id ?? null, !isCommunity);
-  const { typingNames, notifyTyping } = useTyping(channel.id, !isCommunity);
+  const { typingNames, notifyTyping } = useTyping(channel.id);
   const isMember = room.viewerRole !== null;
   const [membersOpen, setMembersOpen] = useState(() => localStorage.getItem(MEMBERS_OPEN_KEY) !== 'false');
   const [membersSheetOpen, setMembersSheetOpen] = useState(false);
@@ -748,7 +748,7 @@ export function ChatWorkspace({ room: loadedRoom, composer, settingsMenu }: Chat
           </div>
         )}
 
-        {!chat.revoked && !isCommunity && !composer && room.canPost && <TypingIndicator names={typingNames} />}
+        {!chat.revoked && !composer && room.canPost && <TypingIndicator names={typingNames} />}
         {!chat.revoked &&
           (composer ??
             (room.canPost ? (

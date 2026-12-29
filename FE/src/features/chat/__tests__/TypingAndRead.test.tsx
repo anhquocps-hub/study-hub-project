@@ -137,6 +137,27 @@ describe('Đang gõ', () => {
     await user.keyboard('{Enter}');
     expect(send).toHaveBeenLastCalledWith(channelId, false);
   });
+
+  it('AC-F13-01: kênh cộng đồng có đang gõ nhưng không tải đã xem', async () => {
+    const send = vi.spyOn(chatApi, 'sendTyping').mockImplementation(() => {});
+    const reads = vi.spyOn(chatApi, 'getChannelReads');
+    const room = { ...(await mockApi.getRoom('SPACE', 'expense-tracker')), kind: 'COMMUNITY' as const };
+    const channelId = room.channelGroups[0].channels[0].id;
+    render(
+      <AuthProvider>
+        <MemoryRouter>
+          <ChatWorkspace room={room} />
+        </MemoryRouter>
+      </AuthProvider>,
+    );
+    await screen.findAllByText(/Tối nay/);
+    typing(channelId, 'an', 'An');
+    expect(screen.getByText('An đang gõ…')).toBeInTheDocument();
+
+    await userEvent.setup().type(screen.getByRole('combobox', { name: /Tin nhắn gửi vào/ }), 'Chào');
+    expect(send.mock.calls).toEqual([[channelId, true]]);
+    expect(reads).not.toHaveBeenCalled();
+  });
 });
 
 describe('Đã xem ở kênh Space', () => {

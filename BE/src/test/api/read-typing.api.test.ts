@@ -213,13 +213,10 @@ test('AC-F13-01: đang gõ chạy cả ở tin nhắn riêng', async () => {
   assert.ok(await waitFor(() => watcher.of('TYPING').length === 1, 1000));
 });
 
-test('AC-F13-03: người ngoài, kênh cộng đồng, dữ liệu sai đều nhận lỗi và không ai nhận sự kiện', async () => {
+test('AC-F13-03: người ngoài, dữ liệu sai đều nhận lỗi và không ai nhận sự kiện', async () => {
   const { channelId } = await newSpace(lan, [an]);
   const watcher = await joined(lan, channelId);
   const outsider = await openSocket(cuong);
-  const communityId = await newCommunity('Typing');
-  const community = await prisma.channel.findFirstOrThrow({ where: { communityId } });
-  const member = await joined(lan, community.id);
 
   for (const type of ['typing:start', 'typing:stop']) {
     for (const payload of [{ channelId }, { channelId: 5 }, {}, null, 'abc']) {
@@ -228,7 +225,6 @@ test('AC-F13-03: người ngoài, kênh cộng đồng, dữ liệu sai đều n
       assert.equal(ack.error.code, 'NOT_FOUND');
     }
   }
-  assert.equal((await member.socket.emitWithAck('typing:start', { channelId: community.id })).ok, false);
 
   // Không có ack, hoặc tham số thừa không phải hàm: server vẫn sống
   outsider.socket.emit('typing:start', { channelId }, 5);
@@ -236,6 +232,38 @@ test('AC-F13-03: người ngoài, kênh cộng đồng, dữ liệu sai đều n
   await pause();
   assert.equal(watcher.of('TYPING').length, 0);
   assert.equal((await lan.call('GET', `/channels/${channelId}/reads`)).status, 200);
+});
+
+test('AC-F13-01/03: kênh cộng đồng — thành viên gõ thì mọi người thấy; người chỉ xem trước thì bị từ chối', async () => {
+  const communityId = await newCommunity('Typing');
+  const { id: channelId } = await prisma.channel.findFirstOrThrow({ where: { communityId } });
+  await prisma.communityMember.createMany({ data: [an, binh].map((u) => ({ communityId, userId: u.id })), skipDuplicates: true });
+  await prisma.communityMember.deleteMany({ where: { communityId, userId: cuong.id } });
+  const typist = await joined(an, channelId);
+  const watcher = await joined(binh, channelId);
+  const visitor = await joined(cuong, channelId); // cộng đồng công khai: chưa tham gia vẫn xem được
+
+  assert.deepEqual(await typist.socket.emitWithAck('typing:start', { channelId }), { ok: true });
+  assert.ok(await waitFor(() => watcher.of('TYPING').length === 1, 1000));
+  assert.equal(watcher.of('TYPING')[0].userId, an.id);
+
+  const ack = await visitor.socket.emitWithAck('typing:start', { channelId });
+  assert.equal(ack.error?.code, 'NOT_FOUND');
+  await pause();
+  assert.equal(watcher.of('TYPING').length, 1);
+});
+
+test('AC-F13-02: đóng tab khi đang gõ thì người khác nhận thôi gõ ngay', async () => {
+  const { channelId } = await newSpace(cuong, [an]);
+  const watcher = await joined(an, channelId);
+  const typist = await joined(cuong, channelId);
+  await typist.socket.emitWithAck('typing:start', { channelId });
+  assert.ok(await waitFor(() => watcher.of('TYPING').length === 1, 1000));
+  typist.socket.disconnect();
+  assert.ok(await waitFor(() => watcher.of('TYPING').length === 2, 1000));
+  assert.equal(watcher.of('TYPING')[1].typing, false);
+  await pause();
+  assert.equal(watcher.of('TYPING').length, 2);
 });
 
 test('BR-F13-02: gửi "đang gõ" quá 20 lần trong 10 giây thì bị từ chối', async () => {

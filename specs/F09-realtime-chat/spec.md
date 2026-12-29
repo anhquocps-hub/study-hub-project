@@ -154,7 +154,7 @@ Thư viện: **Socket.IO** (chốt Q-F09-01).
 |---|---|---|
 | `channel:join` | `{ channelId }` | Bắt đầu nhận sự kiện của kênh. Server kiểm tra quyền đọc (BR-F09-01) |
 | `channel:leave` | `{ channelId }` | Ngừng nhận sự kiện của kênh |
-| `typing:start` / `typing:stop` | `{ channelId }` | F13: báo đang gõ / thôi gõ. Kiểm tra quyền như `channel:join`, tối đa 20 lần / 10 giây mỗi người, không ghi database. Không dùng ở kênh cộng đồng |
+| `typing:start` / `typing:stop` | `{ channelId }` | F13: báo đang gõ / thôi gõ. Kiểm tra quyền như `channel:join`, tối đa 20 lần / 10 giây mỗi người, không ghi database. Kênh cộng đồng cần quyền gửi tin |
 
 **Server đẩy xuống** (tới mọi kết nối đã `channel:join` kênh đó):
 

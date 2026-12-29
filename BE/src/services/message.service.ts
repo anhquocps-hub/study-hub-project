@@ -115,13 +115,14 @@ setReadCheck(async (channelId, userId) => {
   return (await channelAccess(channelId, { userId, role: user.role })).canRead;
 });
 
-// BR-F13-02: quyền như channel:join, nhưng kênh cộng đồng chưa có "đang gõ" (Q-F13-02).
+// BR-F13-02: quyền như channel:join. Riêng kênh cộng đồng cần quyền gửi tin, vì người chưa tham gia cũng xem trước được.
 setTypingCheck(async (channelId, userId) => {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { fullName: true, role: true, status: true } });
   if (!user || user.status === 'BANNED') return null;
   const channel = await prisma.channel.findUnique({ where: { id: channelId }, select: { communityId: true } });
-  if (!channel || channel.communityId) return null;
-  return (await channelAccess(channelId, { userId, role: user.role })).canRead ? user.fullName : null;
+  if (!channel) return null;
+  const access = await channelAccess(channelId, { userId, role: user.role });
+  return (channel.communityId ? access.canWrite : access.canRead) ? user.fullName : null;
 });
 
 const authorSelect = {
