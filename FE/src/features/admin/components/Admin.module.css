@@ -4,6 +4,7 @@
   gap: 20px;
   padding: 24px;
   color: var(--ui-text);
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* ——— Tiêu đề trang ——— */
@@ -282,6 +283,7 @@
 
 .tableScroll {
   overflow-x: auto;
+  container-type: inline-size;
 }
 
 .table {
@@ -309,7 +311,7 @@
 }
 
 /* Bảng rộng hơn khung thì cuộn ngang; cột cuối (thao tác / trạng thái) ghim ở mép phải để luôn thấy. */
-@media (min-width: 768px) {
+@container (min-width: 740px) {
   .table th:last-child,
   .table td:last-child {
     position: sticky;
@@ -334,6 +336,7 @@
   background: var(--ui-card-low);
 }
 
+.rowSelected,
 .rowSelected td {
   background: var(--ui-chip);
 }
@@ -480,6 +483,7 @@
   background: var(--ui-card);
   box-shadow: var(--shadow-card);
   border: 1px solid var(--ui-border-soft);
+  scroll-margin-top: 80px;
 }
 
 .detailHead {
@@ -636,4 +640,44 @@
 
 .block {
   display: block;
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: 16px 12px 32px;
+  }
+
+  .statGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .stat {
+    align-content: start;
+    padding: 12px;
+  }
+
+  /* Bộ lọc trạng thái nằm một hàng, vuốt ngang */
+  .tabs {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .tab {
+    flex: none;
+    height: 44px;
+  }
+
+  .select,
+  .search,
+  .input {
+    width: 100%;
+    height: 44px;
+  }
+
+  .textBtn {
+    height: 44px;
+    padding: 0 16px;
+  }
 }

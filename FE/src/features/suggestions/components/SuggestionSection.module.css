@@ -129,6 +129,27 @@
   }
 }
 
+/* Điện thoại: một hàng vuốt ngang, thẻ sau ló ra để biết còn nữa; bài viết không bị đẩy xuống */
+@media (max-width: 640px) {
+  .grid {
+    display: flex;
+    margin: 0 -12px;
+    padding: 2px 12px;
+    overflow-x: auto;
+    scroll-padding: 0 12px;
+    scroll-snap-type: x proximity;
+  }
+
+  .card {
+    flex: 0 0 82%;
+    scroll-snap-align: start;
+  }
+
+  .card:only-child {
+    flex-basis: 100%;
+  }
+}
+
 .panel {
   display: flex;
   flex-wrap: wrap;

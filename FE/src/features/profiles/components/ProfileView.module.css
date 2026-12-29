@@ -151,6 +151,11 @@
   color: var(--color-primary);
 }
 
+/* Tên trường dài thì xuống dòng cạnh biểu tượng, không đẩy biểu tượng thành một dòng riêng */
+.academic > svg + span {
+  max-width: calc(100% - 16px - var(--space-2));
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

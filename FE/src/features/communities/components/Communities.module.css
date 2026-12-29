@@ -392,3 +392,14 @@
     min-height: 44px;
   }
 }
+
+/* Điện thoại: tên dài xuống tối đa 2 dòng thay vì cắt sau 1 dòng */
+@media (max-width: 640px) {
+  .cardTitle {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

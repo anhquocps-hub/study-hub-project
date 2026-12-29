@@ -150,7 +150,6 @@
 }
 
 .stats dd {
-  font-family: var(--font-mono);
   font-size: var(--font-size-md);
   font-weight: 600;
   line-height: 20px;
