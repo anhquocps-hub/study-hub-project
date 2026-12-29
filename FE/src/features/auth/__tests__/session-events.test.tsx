@@ -18,7 +18,6 @@ function RegisterHarness() {
         const { signupId } = await mockAuthApi.register({
           fullName: 'Tài Khoản Mới',
           email: 'moi@gm.uit.edu.vn',
-          studentId: '',
           password: 'matkhau123',
           confirmPassword: 'matkhau123',
           acceptTerms: true,

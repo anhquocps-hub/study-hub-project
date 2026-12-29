@@ -32,7 +32,7 @@ describe('Sau khi đăng ký bằng email trường (F14b)', () => {
 
   it('BR-F14b-11: trường hiện sẵn, không sửa được; chọn ngành là vào bảng tin', async () => {
     const { signupId } = await mockAuthApi.register({
-      fullName: 'Nguyễn Văn An', email: 'an@gm.uit.edu.vn', studentId: '',
+      fullName: 'Nguyễn Văn An', email: 'an@gm.uit.edu.vn',
       password: 'matkhau123', confirmPassword: 'matkhau123', acceptTerms: true,
     });
     const me = await mockAuthApi.confirmSignup(signupId, mockAuthApi.MOCK_SIGNUP_CODE);

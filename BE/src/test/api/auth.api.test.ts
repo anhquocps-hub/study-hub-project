@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { prisma } from '../../db/client.js';
 import { hashToken } from '../../utils/jwt.js';
-import { HCMUTE_MAIL, RUN, registerAccount, send, signUp } from './helpers.js';
+import { HCMUTE_MAIL, RUN, send, signUp } from './helpers.js';
 
 const PASSWORD = 'demo1234';
 
@@ -40,7 +40,7 @@ test('AC-F01-02: đăng ký sai — email trùng 409, chưa đồng ý điều k
   assert.equal(await prisma.signupChallenge.count({ where: { email: fresh } }), 0, 'không gửi mã');
 });
 
-test('AC-F01-14: BE kiểm luật mật khẩu và MSSV như FE — thiếu chữ số / chữ cái, MSSV có dấu hoặc quá dài → 400; MSSV rỗng lưu null', async () => {
+test('AC-F01-14: BE kiểm luật mật khẩu như FE — thiếu chữ số / chữ cái → 400, không lưu gì', async () => {
   const base = { fullName: `Test luật ${RUN}`, acceptTerms: true };
   const fresh = (tag: string) => `luat-${tag}-${RUN}@${HCMUTE_MAIL}`;
 
@@ -49,16 +49,7 @@ test('AC-F01-14: BE kiểm luật mật khẩu và MSSV như FE — thiếu ch�
     assert.equal(res.status, 400, tag);
     assert.ok(res.json.fieldErrors.password, tag);
   }
-  for (const [tag, studentId] of [['dau', 'SV-đ01'], ['dai', 'A'.repeat(21)]] as const) {
-    const res = await send('POST', '/auth/register', { ...base, email: fresh(tag), password: PASSWORD, studentId });
-    assert.equal(res.status, 400, tag);
-    assert.ok(res.json.fieldErrors.studentId, tag);
-  }
   assert.equal(await prisma.signupChallenge.count({ where: { email: { startsWith: 'luat-', contains: String(RUN) } } }), 0);
-
-  await registerAccount({ ...base, email: fresh('ok'), password: PASSWORD, studentId: '  ' });
-  const saved = await prisma.user.findUnique({ where: { email: fresh('ok') }, select: { studentId: true } });
-  assert.equal(saved?.studentId, null);
 });
 
 test('AC-F01-14: đặt lại mật khẩu cũng theo luật chữ cái + chữ số', async () => {

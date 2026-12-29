@@ -53,6 +53,7 @@ UniSpace chỉ dành cho sinh viên các trường được hỗ trợ. Hiện a
 - **BR-F14b-05:** Mã theo luật của F14: 6 số, băm trước khi lưu, hiệu lực 10 phút, sai tối đa 5 lần. Gửi lại cách nhau 60 giây, tối đa 5 mã mỗi giờ cho một email, tính cả khi gửi form lại từ đầu. Quá giới hạn → 429 kèm `Retry-After`.
 - **BR-F14b-06:** Nhập đúng mã thì trong một transaction: tạo tài khoản, hồ sơ, bản ghi `SchoolVerification`, xóa đăng ký chờ. Sau đó đăng nhập luôn và vào `/onboarding`.
 - **BR-F14b-07:** Email đã có tài khoản → 409, như BR-F01-01. Hai đăng ký chờ cùng email thì ai nhập đúng mã trước sẽ có tài khoản, người sau nhận 409.
+- **BR-F14b-22:** Form đăng ký không hỏi MSSV. Phần trước `@` toàn chữ số (6–12 số) thì BE lưu luôn làm MSSV; email đặt theo tên thì MSSV để trống. BE bỏ qua `studentId` nếu client có gửi. Sinh viên sửa hoặc điền MSSV trong hồ sơ (F02).
 - **BR-F14b-08:** Gửi mail lỗi → 503 "Chưa gửi được mã, vui lòng thử lại", và lần gửi đó không bị tính vào giới hạn.
 
 **Đăng nhập và tài khoản có sẵn**
@@ -87,7 +88,7 @@ Tài khoản tự đăng ký trước F14b bằng email ngoài trường vẫn �
 
 ## 6. Luồng chính
 
-1. Khách mở `/register`, nhập họ tên, email trường, mật khẩu, MSSV (tùy chọn). Đuôi email khớp thì dưới ô email hiện "ĐH Công nghệ Thông tin (UIT)".
+1. Khách mở `/register`, nhập họ tên, email trường, mật khẩu. Đuôi email khớp thì dưới ô email hiện "ĐH Công nghệ Thông tin (UIT)".
 2. Bấm **Tạo tài khoản** → màn nhập mã: "Đã gửi mã tới 2\*\*\*@gm.uit.edu.vn", gửi lại, dùng email khác.
 3. Nhập đúng mã → `/onboarding`: trường hiện sẵn, không sửa được; chọn ngành và môn → vào bảng tin.
 
@@ -110,6 +111,7 @@ Tài khoản tự đăng ký trước F14b bằng email ngoài trường vẫn �
 - **AC-F14b-13:** *Given* An đang ở ngành đã ẩn *When* An sửa phần giới thiệu *Then* lưu được và ngành giữ nguyên. Người khác gửi thẳng mã ngành đã ẩn → 400.
 - **AC-F14b-14:** *Given* An đang ở ngành đã ẩn *When* An mở form đăng bài tìm nhóm học *Then* ô ngành trống và danh sách không có ngành cũ. Gửi thẳng mã ngành cũ → 400.
 - **AC-F14b-15:** *Given* ngành cũ còn người dùng *Then* bộ lọc tìm kiếm có ngành đó kèm chữ "(cũ)", lọc ra đúng người của ngành cũ; onboarding và form hồ sơ không hiện.
+- **AC-F14b-16:** *When* đăng ký bằng `22520001@gm.uit.edu.vn` *Then* form không có ô MSSV, hồ sơ có MSSV `22520001`. Email đặt theo tên như `an.nguyen@…` *Then* MSSV để trống.
 
 ## 8. API
 
@@ -140,7 +142,7 @@ Chi tiết ở [`openapi.yaml`](../api/openapi.yaml):
 - E2E kịch bản H (xác minh trường) đổi thành kịch bản đăng ký bằng email trường.
 - `demo.md` kịch bản A: thêm bước lấy mã ở Mailpit, chuẩn bị thêm `docker compose up -d mailpit`. Kịch bản B, C, D dùng tài khoản mẫu, không đổi.
 
-Test: `BE/src/test/api/signup.api.test.ts` (AC-F14b-01 → 05, 07, 08, 10), `university.api.test.ts` (07, 11 → 15), `school-verification.api.test.ts` (06), `FE/src/pages/RegisterPage.test.tsx`, `OnboardingPage.test.tsx`, `AdminUniversitiesPage.test.tsx`, `recruitment.test.tsx` (14), e2e `scenario-h.spec.ts`.
+Test: `BE/src/test/api/signup.api.test.ts` (AC-F14b-01 → 05, 07, 08, 10, 16), `BE/src/test/student-id.test.ts` (16), `university.api.test.ts` (07, 11 → 15), `school-verification.api.test.ts` (06), `FE/src/pages/RegisterPage.test.tsx`, `OnboardingPage.test.tsx`, `AdminUniversitiesPage.test.tsx`, `recruitment.test.tsx` (14), e2e `scenario-h.spec.ts`.
 
 ## 11. Câu hỏi còn mở
 
@@ -152,3 +154,4 @@ Không có câu hỏi chặn.
 |---|---|---|
 | 29/12/2026 | Tạo bản nháp: chỉ nhận email trường, Admin thêm trường và quản lý danh sách ngành | Trưởng nhóm |
 | 29/12/2026 | Triển khai đủ BE, FE, test, E2E; `signup_challenges` không lưu `university_id`, dùng `sent_at` để đếm lần gửi | Trưởng nhóm |
+| 29/12/2026 | Bỏ ô MSSV ở form đăng ký, lấy từ email trường (BR-F14b-22, AC-F14b-16) | Trưởng nhóm |

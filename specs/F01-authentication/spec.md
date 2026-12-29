@@ -16,7 +16,7 @@ Sinh viên tạo tài khoản bằng email trường, đăng nhập và giữ ph
 ## 2. Phạm vi
 
 **Trong phạm vi**
-- Đăng ký bằng email trường và mật khẩu, nhập mã gửi qua email, nhập MSSV nếu muốn. Luật chi tiết ở [F14b](../F14b-dang-ky-email-truong/spec.md).
+- Đăng ký bằng email trường và mật khẩu, nhập mã gửi qua email. Luật chi tiết ở [F14b](../F14b-dang-ky-email-truong/spec.md).
 - Đăng nhập, đăng xuất, tự gia hạn phiên, lấy người dùng hiện tại.
 - Quên mật khẩu bằng mã OTP gửi qua email.
 - Vai trò `USER` / `ADMIN`. Tài khoản bị khóa (`BANNED`) bị chặn ở mọi bước.
@@ -37,7 +37,7 @@ Sinh viên tạo tài khoản bằng email trường, đăng nhập và giữ ph
 ## 4. Luật nghiệp vụ
 
 - **BR-F01-01:** Email không phân biệt hoa thường, được cắt khoảng trắng và là duy nhất. Email trùng → 409 ở trường `email`.
-- **BR-F01-02:** Mật khẩu dài 8–72 ký tự (72 là giới hạn của bcrypt), có ít nhất một chữ cái và một chữ số. FE và BE dùng chung luật này cho đăng ký và đặt lại mật khẩu. FE còn đòi hai ô mật khẩu phải khớp nhau. MSSV (không bắt buộc) tối đa 20 ký tự, chỉ chữ không dấu và số; gửi chuỗi rỗng thì lưu `null`.
+- **BR-F01-02:** Mật khẩu dài 8–72 ký tự (72 là giới hạn của bcrypt), có ít nhất một chữ cái và một chữ số. FE và BE dùng chung luật này cho đăng ký và đặt lại mật khẩu. FE còn đòi hai ô mật khẩu phải khớp nhau.
 - **BR-F01-03:** Đăng ký phải đồng ý điều khoản và dùng email của trường đang được hỗ trợ; trường lấy từ đuôi email. Gửi form thì nhận mã 6 số qua email, nhập đúng mã mới có tài khoản và được đăng nhập luôn, hồ sơ ở trạng thái `profileCompleted = false` (BR-F14b-01 → 08).
 - **BR-F01-04:** Sai email hay sai mật khẩu đều nhận cùng thông báo "Email hoặc mật khẩu không chính xác." (401). BE luôn chạy so khớp mật khẩu, kể cả khi email không tồn tại, để thời gian phản hồi không lộ email nào có tài khoản.
 - **BR-F01-05:** Phiên dùng hai cookie `httpOnly`: access token sống 15 phút, refresh token sống 7 ngày. Ngoài cookie, BE nhận cả header `Authorization: Bearer`.
@@ -69,7 +69,6 @@ Sinh viên tạo tài khoản bằng email trường, đăng nhập và giữ ph
 | Họ tên | Có | 2–50 ký tự | |
 | Email | Có | Email của trường được hỗ trợ, duy nhất | Lưu chữ thường. Trường lấy từ đuôi email |
 | Mật khẩu | Có | 8–72 ký tự | FE: thêm chữ cái và chữ số |
-| MSSV | Không | Tối đa 20 ký tự, chỉ chữ không dấu và số | Chỉ chính chủ và Admin xem được (BR-F02-03) |
 | Đồng ý điều khoản | Có | Phải là `true` | |
 
 ## 6. Luồng chính
@@ -94,7 +93,7 @@ Sinh viên tạo tài khoản bằng email trường, đăng nhập và giữ ph
 - **AC-F01-11:** *Given* đã sai mật khẩu 4 lần *When* sai lần thứ 5 *Then* nhận 429 `LOGIN_LOCKED` kèm `Retry-After`; nhập đúng mật khẩu trong lúc khóa cũng nhận 429. Lần sai thứ 4 đã báo "Còn 1 lần thử".
 - **AC-F01-12:** *Given* đã sai 4 lần *When* đăng nhập đúng *Then* bộ đếm về 0 (sai thêm 4 lần vẫn chỉ là 401).
 - **AC-F01-13:** *Given* vừa đăng xuất, hoặc vừa đặt lại mật khẩu *When* dùng lại refresh token cũ (dù chưa tới 15 giây) *Then* nhận 401.
-- **AC-F01-14:** *Given* gọi thẳng API *When* đăng ký với mật khẩu thiếu chữ số hoặc thiếu chữ cái, hay MSSV có dấu hoặc dài hơn 20 ký tự *Then* nhận 400 ở đúng trường, không tạo tài khoản. Đặt lại mật khẩu với mật khẩu mới thiếu chữ số cũng nhận 400.
+- **AC-F01-14:** *Given* gọi thẳng API *When* đăng ký với mật khẩu thiếu chữ số hoặc thiếu chữ cái *Then* nhận 400 ở đúng trường, không tạo tài khoản. Đặt lại mật khẩu với mật khẩu mới thiếu chữ số cũng nhận 400.
 
 ## 8. API
 
@@ -140,3 +139,4 @@ Chi tiết ở [`specs/api/openapi.yaml`](../api/openapi.yaml), tag `F01`. `/aut
 | 24/12 | BE kiểm luật mật khẩu và MSSV (BR-F01-02, AC-F01-14); thêm `/auth/*` vào OpenAPI; đóng Q-F01-02, 03 | Trưởng nhóm |
 | 29/12 | Sửa phần ngoài phạm vi: nút SSO / Google / Zalo và ô "Ghi nhớ đăng nhập" đã gỡ khỏi giao diện; chốt không làm đổi email, tự xóa tài khoản, xác thực 2 lớp | Trưởng nhóm |
 | 29/12 | Đăng ký bằng email trường, nhập mã mới có tài khoản (F14b): sửa BR-F01-03, AC-F01-01, luồng, API | Trưởng nhóm |
+| 29/12 | Bỏ MSSV khỏi form đăng ký, lấy từ email trường (BR-F14b-22): sửa BR-F01-02, AC-F01-14 | Trưởng nhóm |

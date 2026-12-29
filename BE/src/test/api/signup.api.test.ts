@@ -38,7 +38,7 @@ after(async () => {
 
 test('AC-F14b-01, 03, 06: gửi form → 202, chưa đăng nhập được; nhập đúng mã → 201, trường lấy từ đuôi email, đã xác minh', async () => {
   const email = uit('moi');
-  const started = await register(` ${email.toUpperCase()} `, { universityId: 'hcmute', studentId: ' 22520001 ' });
+  const started = await register(` ${email.toUpperCase()} `, { universityId: 'hcmute' });
   assert.equal(started.status, 202, started.text);
   assert.equal(started.json.email, 'm***@gm.uit.edu.vn');
   assert.equal(started.cookies.length, 0, 'chưa có phiên');
@@ -58,10 +58,21 @@ test('AC-F14b-01, 03, 06: gửi form → 202, chưa đăng nhập được; nh�
   const me = await send('GET', '/profiles/me', undefined, cookie);
   assert.equal(me.json.university.id, 'uit', 'bỏ qua universityId do client gửi');
   assert.equal(me.json.schoolVerified, true);
-  assert.equal(me.json.studentId, '22520001');
+  assert.equal(me.json.studentId, null, 'email không phải dãy số thì không đoán MSSV');
   assert.equal(await prisma.signupChallenge.count({ where: { email } }), 0);
   assert.equal((await login(email)).status, 200);
   assert.equal((await register(email)).status, 409);
+});
+
+test('AC-F14b-16: email là dãy số thì MSSV lấy từ email, bỏ qua studentId do client gửi', async () => {
+  const mssv = String(RUN).slice(-8);
+  const email = `${mssv}@gm.uit.edu.vn`;
+  const started = await register(email, { studentId: '99999999' });
+  assert.equal(started.status, 202, started.text);
+  await setCode(email);
+  assert.equal((await confirm(started.json.signupId)).status, 201);
+  const saved = await prisma.user.findUniqueOrThrow({ where: { email }, select: { studentId: true } });
+  assert.equal(saved.studentId, mssv);
 });
 
 test('AC-F14b-02: email ngoài trường, tên miền con → 400 SCHOOL_EMAIL_REQUIRED, không lưu gì', async () => {
