@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Avatar, Badge, Button, ButtonLink, IconCheck } from '../../../shared/ui';
 import { InviteDialog, SUGGESTED_MEMBERS_ID, type Post } from '../../posts';
@@ -58,8 +58,12 @@ export function SuggestedMembers({ post }: { post: Post }) {
   const { hash, key } = useLocation();
 
   // Vào từ liên kết "Xem đồng đội phù hợp": mục này nằm dưới bình luận nên phải cuộn tới
+  // Mỗi lần bấm chỉ cuộn một lần: danh sách tải lại sau khi duyệt người thì không kéo trang đi nữa
+  const scrolledKey = useRef<string | null>(null);
   useEffect(() => {
-    if (hash === `#${SUGGESTED_MEMBERS_ID}`) document.getElementById(SUGGESTED_MEMBERS_ID)?.scrollIntoView({ block: 'start' });
+    if (hash !== `#${SUGGESTED_MEMBERS_ID}` || state.status === 'loading' || scrolledKey.current === key) return;
+    scrolledKey.current = key;
+    document.getElementById(SUGGESTED_MEMBERS_ID)?.scrollIntoView({ block: 'start' });
   }, [hash, key, state.status]);
 
   return (

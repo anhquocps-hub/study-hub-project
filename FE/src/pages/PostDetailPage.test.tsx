@@ -1,8 +1,9 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../features/auth';
+import { SUGGESTED_MEMBERS_ID } from '../features/posts';
 import { suggestionsApi } from '../features/suggestions/api';
 import { mockDb } from '../test/mock-db';
 import { PostDetailPage } from './PostDetailPage';
@@ -27,6 +28,7 @@ function renderAt(path: string) {
 }
 
 describe('PostDetailPage', () => {
+  afterEach(() => vi.restoreAllMocks());
   beforeEach(() => {
     vi.spyOn(mockDb, 'delay').mockResolvedValue(undefined);
     mockDb.session.start('u-demo');
@@ -110,6 +112,27 @@ describe('PostDetailPage', () => {
 
       expect(within(section).getByRole('button', { name: 'Đã mời Đỗ Quang Khải' })).toHaveAttribute('aria-disabled', 'true');
       expect(within(section).getByRole('button', { name: 'Mời Trần Quốc Bảo' })).toBeInTheDocument();
+    });
+
+    it('vào từ liên kết thì chỉ cuộn tới một lần; từ chối người làm danh sách tải lại thì không cuộn nữa', async () => {
+      const post = await recruit();
+      mockDb.session.start('u-minh-tuan');
+      await (await import('../features/posts/api/membership-api.mock')).createJoinRequest(post.id, 'Cho mình tham gia với');
+      mockDb.session.start('u-demo');
+      const load = vi.spyOn(suggestionsApi, 'suggestedMembers');
+      const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
+      const scrolls = () => scroll.mock.contexts.filter((el) => (el as Element).id === SUGGESTED_MEMBERS_ID).length;
+
+      const { user } = renderAt(`/posts/${post.id}#${SUGGESTED_MEMBERS_ID}`);
+      await screen.findByRole('link', { name: 'Đỗ Quang Khải' });
+      expect(scrolls()).toBe(1);
+
+      await user.click(screen.getByRole('button', { name: 'Yêu cầu tham gia (1)' }));
+      await user.click(await screen.findByRole('button', { name: 'Từ chối Minh Tuấn' }));
+      await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: /Từ chối/ }));
+      await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(document.getElementById(SUGGESTED_MEMBERS_ID)).toHaveTextContent('Đỗ Quang Khải'));
+      expect(scrolls()).toBe(1);
     });
 
     it('không có ai phù hợp thì nói rõ và dẫn tới tìm người', async () => {
