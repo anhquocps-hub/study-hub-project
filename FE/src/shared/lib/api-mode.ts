@@ -11,7 +11,8 @@ export type ApiFeature =
   | 'communities'
   | 'search'
   | 'rooms'
-  | 'notifications';
+  | 'notifications'
+  | 'suggestions';
 
 interface ApiModeEnv {
   VITE_USE_MOCK_API?: string;

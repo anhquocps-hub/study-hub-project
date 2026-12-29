@@ -79,7 +79,7 @@ function postWhere(viewer: Viewer, words: string[], f: SearchFilters): Prisma.Po
 /** Nhóm = bài tuyển (FIND_TEAMMATE, FIND_STUDY_GROUP) cùng Space của nó (PRD mục 21–22). */
 const groupWhere: Prisma.PostWhereInput = { recruitment: { isNot: null } };
 
-function toGroupView(row: PostRow, viewerId: string) {
+export function toGroupView(row: PostRow, viewerId: string) {
   const post = toPostView(row, viewerId);
   const r = post.recruitment!;
   const sg = r.studyGroup;
@@ -107,7 +107,7 @@ function toGroupView(row: PostRow, viewerId: string) {
 
 // ---------- Người ----------
 
-const personInclude = {
+export const personInclude = {
   university: { select: { id: true } },
   ...verificationSelect,
   profile: { select: { avatarUrl: true, cohort: true, bio: true, skills: true, major: { select: { name: true } } } },
@@ -127,7 +127,7 @@ function personWhere(words: string[], f: SearchFilters): Prisma.UserWhereInput[]
   return where;
 }
 
-function toPersonView(row: PersonRow) {
+export function toPersonView(row: PersonRow) {
   const skills = Array.isArray(row.profile?.skills)
     ? row.profile.skills
         .map((s) => (typeof s === 'string' ? s : s && typeof s === 'object' && !Array.isArray(s) ? String(s.name ?? '') : ''))

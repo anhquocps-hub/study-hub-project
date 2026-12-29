@@ -1,7 +1,9 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { adminUsersApi } from '../features/admin-users/api';
+import { ApiError } from '../services/http-client';
 import { AuthProvider } from '../features/auth';
 import { mockDb } from '../test/mock-db';
 import { UserManagementPage } from './UserManagementPage';
@@ -36,6 +38,7 @@ const rowOf = (name: RegExp) => screen.getByRole('row', { name });
 const AFTER_DEBOUNCE = { timeout: 15_000 };
 
 describe('UserManagementPage', { timeout: 30_000 }, () => {
+  afterEach(() => vi.restoreAllMocks());
   beforeEach(() => {
     vi.spyOn(mockDb, 'delay').mockResolvedValue(undefined);
     mockDb.session.start('u-admin');
@@ -74,7 +77,11 @@ describe('UserManagementPage', { timeout: 30_000 }, () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
     await user.type(box, 'Tuấn');
     expect(box).toHaveValue('Minh Tuấn');
-    expect(await screen.findByRole('row', { name: /Minh Tuấn/ }, AFTER_DEBOUNCE)).toBeInTheDocument();
+    const query = new URLSearchParams({ search: 'Minh Tuấn' });
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(`/admin/users?${query}`);
+      expect(rowOf(/Minh Tuấn/)).toBeInTheDocument();
+    }, AFTER_DEBOUNCE);
   });
 
   it('bấm vào hàng mở ngăn chi tiết, bấm ô chọn thì không', async () => {
@@ -122,6 +129,102 @@ describe('UserManagementPage', { timeout: 30_000 }, () => {
     expect(screen.getByRole('button', { name: 'Mở khóa tài khoản Minh Tuấn' })).toBeInTheDocument();
   });
 
+
+  async function confirmBan() {
+    await userEvent.click(await screen.findByRole('button', { name: 'Khóa tài khoản Minh Tuấn' }));
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Khóa tài khoản' }));
+  }
+
+  const filteredPath = '/admin/users?search=21110782&role=USER&status=ACTIVE&university=hcmute&limit=20';
+  const filteredQuery = { search: '21110782', role: 'USER', status: 'ACTIVE', universityId: 'hcmute', limit: 20 } as const;
+  const emptyPage = (page: number) => ({ items: [], pagination: { page, limit: 20, total: 0, totalPages: 0 } });
+
+  it('AC-F12-BAN-LIST-01 tải lại đúng bộ lọc và bỏ hàng vừa khóa', async () => {
+    const list = vi.spyOn(adminUsersApi, 'listUsers');
+    const user = renderAt(filteredPath);
+    await user.click(await screen.findByRole('checkbox', { name: 'Chọn Minh Tuấn' }));
+    expect(screen.getByText('Đã chọn: 1 tài khoản')).toBeInTheDocument();
+    await confirmBan();
+
+    expect(await screen.findByText('Không tìm thấy người dùng phù hợp')).toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: /Minh Tuấn/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Đã chọn:/)).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 }).parentElement).toHaveTextContent('0 tài khoản');
+    const expectedQuery = { ...filteredQuery, page: 1 };
+    expect(list.mock.calls.map(([query]) => query)).toEqual([expectedQuery, expectedQuery]);
+  });
+
+  it.each([0, 2])('AC-F12-BAN-LIST-02 điều chỉnh trang với %i trang còn lại', async (totalPages) => {
+    const initial = await adminUsersApi.listUsers({ ...filteredQuery, universityId: '', role: 'USER', status: 'ACTIVE', page: 1 });
+    const target = totalPages || 1;
+    const result = { items: [], pagination: { page: 3, limit: 20, total: totalPages ? 40 : 0, totalPages } };
+    const list = vi.spyOn(adminUsersApi, 'listUsers')
+      .mockResolvedValueOnce({ ...initial, pagination: { page: 3, limit: 20, total: 41, totalPages: 3 } })
+      .mockResolvedValueOnce(result)
+      .mockResolvedValueOnce(totalPages ? { ...initial, pagination: { ...result.pagination, page: target } } : emptyPage(target));
+    renderAt(filteredPath + '&page=3');
+    await confirmBan();
+
+    if (totalPages) await screen.findByText(/Hiển thị 21 - 40/);
+    else await screen.findByText('Không tìm thấy người dùng phù hợp');
+    await vi.waitFor(() => expect(list.mock.calls.map(([query]) => query)).toEqual([3, 3, target].map((page) => ({ ...filteredQuery, page }))));
+    expect(screen.getByTestId('location')).not.toHaveTextContent('page=3');
+  });
+
+  it('AC-F12-BAN-LIST-03 giữ hàng và tổng khi PATCH lỗi', async () => {
+    const list = vi.spyOn(adminUsersApi, 'listUsers');
+    vi.spyOn(adminUsersApi, 'updateUserStatus').mockRejectedValueOnce(new ApiError(500, 'Không khóa được tài khoản.'));
+    renderAt('/admin/users?search=21110782&status=ACTIVE');
+    await confirmBan();
+
+    expect(await screen.findByText('Không khóa được tài khoản.')).toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Hủy' }));
+    expect(within(rowOf(/Minh Tuấn/)).getByText('Đang hoạt động')).toBeInTheDocument();
+    expect(screen.getByText(/trong tổng số 1 người dùng/)).toBeInTheDocument();
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+
+  it('AC-F12-BAN-LIST-04 thử lại GET sau khi đã khóa mà không gửi lại PATCH', async () => {
+    const initial = await adminUsersApi.listUsers({ page: 1, limit: 20, search: '21110782', role: '', status: 'ACTIVE', universityId: '' });
+    const list = vi.spyOn(adminUsersApi, 'listUsers')
+      .mockResolvedValueOnce(initial)
+      .mockRejectedValueOnce(new ApiError(500, 'GET lỗi'))
+      .mockResolvedValueOnce(emptyPage(1));
+    const patch = vi.spyOn(adminUsersApi, 'updateUserStatus');
+    const user = renderAt('/admin/users?search=21110782&status=ACTIVE&limit=20');
+    await confirmBan();
+
+    expect(await screen.findByText('Đã lưu thay đổi. Không tải lại được danh sách người dùng.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Thử lại' }));
+    expect(await screen.findByText('Không tìm thấy người dùng phù hợp')).toBeInTheDocument();
+    expect(patch).toHaveBeenCalledTimes(1);
+    expect(list).toHaveBeenCalledTimes(3);
+  });
+
+
+  it('bỏ qua phản hồi GET cũ sau khi đổi bộ lọc', async () => {
+    const initial = await adminUsersApi.listUsers({
+      page: 1, limit: 20, search: '21110782', role: '', status: 'ACTIVE', universityId: '',
+    });
+    let finishOldRequest!: (page: typeof initial) => void;
+    const oldRequest = new Promise<typeof initial>((resolve) => { finishOldRequest = resolve; });
+    const list = vi.spyOn(adminUsersApi, 'listUsers')
+      .mockResolvedValueOnce(initial)
+      .mockReturnValueOnce(oldRequest)
+      .mockResolvedValueOnce({ ...initial, items: initial.items.map((user) => ({ ...user, status: 'BANNED' })) });
+    const user = renderAt('/admin/users?search=21110782&status=ACTIVE&limit=20');
+    await confirmBan();
+    await vi.waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Lọc theo trạng thái' }), 'BANNED');
+    expect(await screen.findByRole('row', { name: /Minh Tuấn/ })).toHaveTextContent('Đã khóa');
+    await act(async () => finishOldRequest(emptyPage(1)));
+
+    expect(rowOf(/Minh Tuấn/)).toHaveTextContent('Đã khóa');
+    expect(screen.getByTestId('location')).toHaveTextContent('status=BANNED');
+    expect(list).toHaveBeenCalledTimes(3);
+  });
+
   it('cấp quyền Quản trị viên từ menu Thêm thao tác', async () => {
     const user = renderAt('/admin/users?search=21110782');
     await screen.findByRole('row', { name: /Minh Tuấn/ });
@@ -129,8 +232,32 @@ describe('UserManagementPage', { timeout: 30_000 }, () => {
     await user.click(screen.getByRole('menuitem', { name: 'Cấp quyền Quản trị viên' }));
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cấp quyền' }));
 
-    expect(await within(rowOf(/Minh Tuấn/)).findByText('Quản trị viên')).toBeInTheDocument();
+    expect(await screen.findByRole('row', { name: /Minh Tuấn.*Quản trị viên/ })).toBeInTheDocument();
     expect(mockDb.getAccount('u-minh-tuan')?.role).toBe('ADMIN');
+  });
+
+  it.each([
+    { filter: 'status=ACTIVE', menu: 'Tạm khóa 7 ngày', confirm: 'Tạm khóa 7 ngày' },
+    { filter: 'status=BANNED', menu: null, confirm: 'Mở khóa' },
+    { filter: 'role=USER', menu: 'Cấp quyền Quản trị viên', confirm: 'Cấp quyền' },
+  ])('$confirm tải lại danh sách theo bộ lọc $filter', async ({ filter, menu, confirm }) => {
+    if (filter === 'status=BANNED') mockDb.updateAccount('u-minh-tuan', { status: 'BANNED' });
+    const list = vi.spyOn(adminUsersApi, 'listUsers');
+    const user = renderAt(`/admin/users?search=21110782&${filter}&limit=20`);
+    expect(await screen.findByText(/trong tổng số 1 người dùng/)).toBeInTheDocument();
+    if (menu) {
+      await user.click(screen.getByRole('button', { name: 'Thêm thao tác cho Minh Tuấn' }));
+      await user.click(screen.getByRole('menuitem', { name: menu }));
+    } else {
+      await user.click(screen.getByRole('button', { name: 'Mở khóa tài khoản Minh Tuấn' }));
+    }
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: confirm }));
+
+    expect(await screen.findByText('Không tìm thấy người dùng phù hợp')).toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: /Minh Tuấn/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 }).parentElement).toHaveTextContent('0 tài khoản');
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(list.mock.calls[1][0]).toEqual(list.mock.calls[0][0]);
   });
 
   it('hàng của chính admin không khóa và không đổi quyền được', async () => {
@@ -175,22 +302,67 @@ describe('UserManagementPage', { timeout: 30_000 }, () => {
     expect(within(dialog).getByText(/không đăng nhập được tới/)).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Tạm khóa 7 ngày' }));
 
-    expect(await within(rowOf(/Minh Tuấn/)).findByText('Tạm khóa')).toBeInTheDocument();
+    expect(await screen.findByRole('row', { name: /Minh Tuấn.*Tạm khóa/ })).toBeInTheDocument();
     expect(within(rowOf(/Minh Tuấn/)).getByText(/^Đến \d{2}\/\d{2}\/\d{4}/)).toBeInTheDocument();
     expect(mockDb.getAccount('u-minh-tuan')?.status).toBe('BANNED');
   });
 
-  it('AC-F12-16 tạm khóa hàng loạt có xác nhận và báo kết quả', async () => {
-    const user = renderAt();
-    await screen.findByText(/Hiển thị 1 - 10/);
-    const rows = bodyRows().filter((row) => !within(row).queryByText(/Quản trị viên UniSpace/)).slice(0, 2);
-    for (const row of rows) await user.click(within(row).getByRole('checkbox'));
-    expect(screen.getByText('Đã chọn: 2 tài khoản')).toBeInTheDocument();
+  it.each([0, 1, 2])('AC-F12-16 tạm khóa hàng loạt dưới bộ lọc Đang hoạt động với %i lỗi', async (failed) => {
+    // Bảng xếp tài khoản mới tạo trước, cũng là thứ tự xử lý PATCH.
+    const names = ['Lê Văn T.', 'Minh Tuấn'];
+    const list = vi.spyOn(adminUsersApi, 'listUsers');
+    const patch = vi.spyOn(adminUsersApi, 'updateUserStatus');
+    for (let index = 0; index < failed; index += 1) {
+      patch.mockRejectedValueOnce(new ApiError(500, 'Không tạm khóa được tài khoản.'));
+    }
+    const total = mockDb.listAccounts().filter(
+      (account) => account.status === 'ACTIVE' && account.profile.university?.id === 'hcmute',
+    ).length;
+    const user = renderAt('/admin/users?status=ACTIVE&university=hcmute&limit=50');
+    expect(await screen.findByText(`Hiển thị 1 - ${total} trong tổng số ${total} người dùng`)).toBeInTheDocument();
+    for (const name of [...names, 'Quản trị viên UniSpace']) {
+      await user.click(screen.getByRole('checkbox', { name: `Chọn ${name}` }));
+    }
+    expect(screen.getByText('Đã chọn: 3 tài khoản')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Khóa tạm thời 7 ngày' }));
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Tạm khóa 7 ngày' }));
 
-    expect(await screen.findByText('Đã tạm khóa 2 tài khoản.')).toBeInTheDocument();
-    expect(mockDb.listAccounts().filter((a) => a.status === 'BANNED').length).toBeGreaterThanOrEqual(2);
+    const done = names.length - failed;
+    const remaining = total - done;
+    const result = `Đã tạm khóa ${done} tài khoản, bỏ qua 1 (tài khoản của bạn)`;
+    expect(await screen.findByText(failed ? `${result}, ${failed} lỗi, thử lại sau.` : `${result}.`)).toBeInTheDocument();
+    expect(await screen.findByText(`Hiển thị 1 - ${remaining} trong tổng số ${remaining} người dùng`)).toBeInTheDocument();
+    expect(screen.queryByText(/Đã chọn:/)).not.toBeInTheDocument();
+    expect(patch.mock.calls).toEqual([['u-le-van-t', 'BANNED', 7], ['u-minh-tuan', 'BANNED', 7]]);
+    const visibleTargets = names.filter((name) => screen.queryByRole('checkbox', { name: `Chọn ${name}` }));
+    expect(visibleTargets).toEqual(names.slice(0, failed));
+    expect(list).toHaveBeenCalledTimes(done ? 2 : 1);
+    if (done) {
+      expect(list.mock.calls[1][0]).toEqual(list.mock.calls[0][0]);
+      expect(list.mock.invocationCallOrder[1]).toBeGreaterThan(patch.mock.invocationCallOrder[1]);
+    }
+  });
+
+  it('giữ báo cáo tạm khóa hàng loạt khi trang cuối không còn kết quả', async () => {
+    const query = { search: '', role: '', status: 'ACTIVE', universityId: '', limit: 20 } as const;
+    const first = await adminUsersApi.listUsers({ ...query, page: 1 });
+    const last = await adminUsersApi.listUsers({ ...query, page: 2 });
+    const target = last.items[0];
+    const remaining = { limit: 20, total: 20, totalPages: 1 };
+    const list = vi.spyOn(adminUsersApi, 'listUsers')
+      .mockResolvedValueOnce({ items: [target], pagination: { page: 2, limit: 20, total: 21, totalPages: 2 } })
+      .mockResolvedValueOnce({ items: [], pagination: { ...remaining, page: 2 } })
+      .mockResolvedValueOnce({ items: first.items, pagination: { ...remaining, page: 1 } });
+    const patch = vi.spyOn(adminUsersApi, 'updateUserStatus');
+    const user = renderAt('/admin/users?status=ACTIVE&limit=20&page=2');
+    await user.click(await screen.findByRole('checkbox', { name: `Chọn ${target.fullName}` }));
+    await user.click(screen.getByRole('button', { name: 'Khóa tạm thời 7 ngày' }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Tạm khóa 7 ngày' }));
+
+    expect(await screen.findByText('Hiển thị 1 - 20 trong tổng số 20 người dùng')).toBeInTheDocument();
+    expect(screen.getByText('Đã tạm khóa 1 tài khoản.')).toBeInTheDocument();
+    expect(list.mock.calls.map(([request]) => request)).toEqual([2, 2, 1].map((page) => ({ ...query, page })));
+    expect(patch.mock.calls).toEqual([[target.id, 'BANNED', 7]]);
   });
 
   it('AC-F12-16 Xuất CSV tải tệp có đủ người khớp bộ lọc', async () => {

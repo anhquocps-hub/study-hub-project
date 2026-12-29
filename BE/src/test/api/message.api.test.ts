@@ -295,3 +295,17 @@ test('AC-F09-17: không có / sai token thì socket bị từ chối với AUTH_
     return true;
   });
 });
+
+test('BUG-002: sự kiện socket có dữ liệu sai kiểu không làm sập server', async () => {
+  const { channelId } = await newSpace(cuong);
+  const { socket } = await openSocket(cuong);
+  for (const type of ['channel:join', 'channel:leave']) {
+    // Chỗ của hàm ack lại là số, chữ, object hoặc null
+    for (const ack of [5, 'abc', {}, null]) socket.emit(type, { channelId }, ack);
+    for (const payload of [null, 5, 'abc', { channelId: 5 }]) socket.emit(type, payload);
+    socket.emit(type);
+  }
+  assert.equal((await socket.timeout(2000).emitWithAck('channel:join', null)).ok, false);
+  assert.deepEqual(await socket.timeout(2000).emitWithAck('channel:join', { channelId }), { ok: true });
+  assert.equal((await fetch(`${API}/health`)).status, 200);
+});

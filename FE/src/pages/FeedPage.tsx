@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { usePostCommunities } from '../features/communities';
 import { PostCard, PostFormModal, usePosts, useViewer } from '../features/posts';
+import { SuggestedGroups } from '../features/suggestions';
 import { Avatar, Button, ErrorState, FOCUS_FALLBACK_ATTR, Skeleton, toast } from '../shared/ui';
 import styles from './FeedPage.module.css';
 
@@ -41,6 +42,8 @@ export function FeedPage() {
           {givenName ? `${givenName} ơi, bạn` : 'Bạn'} đang tìm teammate hay cần lập nhóm học?
         </button>
       </section>
+
+      <SuggestedGroups />
 
       {state.status === 'loading' && (
         <div className={styles.list} role="status" aria-label="Đang tải bài viết">
