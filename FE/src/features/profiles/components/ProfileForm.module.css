@@ -121,7 +121,7 @@
 }
 
 .counter {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--font-size-xs);
   line-height: 16px;
   color: var(--text-secondary);

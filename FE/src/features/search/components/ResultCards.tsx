@@ -62,7 +62,7 @@ export function GroupCard({ group }: { group: Group }) {
           )}
           <div className={styles.slots}>
             <span className={styles.slotText}>
-              {group.memberCount} / {group.maxMembers} thành viên
+              {group.memberCount}/{group.maxMembers} thành viên
             </span>
             <span
               className={styles.track}

@@ -33,7 +33,6 @@ export function FeedPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.glow} aria-hidden="true" />
       <h1 className={styles.srOnly}>Bảng tin</h1>
 
       <section className={styles.composer} aria-label="Tạo bài viết nhanh">
@@ -43,7 +42,9 @@ export function FeedPage() {
         </button>
       </section>
 
-      <SuggestedGroups />
+      <div className={styles.rail}>
+        <SuggestedGroups />
+      </div>
 
       {state.status === 'loading' && (
         <div className={styles.list} role="status" aria-label="Đang tải bài viết">

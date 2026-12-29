@@ -53,7 +53,6 @@ export function CommunitiesPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.glow} aria-hidden="true" />
       <header className={styles.header}>
         <div>
           <h1 className={styles.title}>Cộng đồng</h1>

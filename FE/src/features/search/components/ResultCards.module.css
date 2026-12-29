@@ -3,8 +3,9 @@
   padding: 20px 24px;
   border-radius: var(--ui-radius-md);
   background: var(--ui-card);
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-card);
   color: var(--ui-text);
+  border: 1px solid var(--ui-border-soft);
 }
 
 .row {
@@ -62,8 +63,8 @@
 }
 
 .role {
-  background: var(--ui-purple-dim);
-  color: var(--ui-purple);
+  background: var(--ui-neutral-dim);
+  color: var(--ui-neutral);
 }
 
 .recruiting {
@@ -83,9 +84,8 @@
 
 .meta {
   font-size: var(--font-size-xs);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 16px;
-  letter-spacing: 0.5px;
   color: var(--ui-text-3);
 }
 
@@ -103,16 +103,13 @@
 .tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px 12px;
   margin: 6px 0 0;
   padding: 0;
   list-style: none;
 }
 
 .tag {
-  padding: 2px 10px;
-  border-radius: var(--ui-radius-xs);
-  background: var(--ui-chip);
   font-size: var(--font-size-xs);
   line-height: 18px;
   color: var(--ui-text-2);
@@ -135,8 +132,8 @@
 }
 
 .study {
-  background: var(--ui-purple-dim);
-  color: var(--ui-purple);
+  background: var(--ui-neutral-dim);
+  color: var(--ui-neutral);
 }
 
 .slots {

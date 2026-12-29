@@ -31,7 +31,7 @@ export function communityMeta(community: Community) {
 
 export function VisibilityBadge({ community }: { community: Community }) {
   return (
-    <span className={`${styles.badge} ${styles[`visibility${community.visibility}`]}`}>
+    <span className={styles.badge}>
       {VISIBILITY_LABELS[community.visibility]}
       {community.visibility === 'SCHOOL_ONLY' && community.university && ` ${community.university.shortName}`}
     </span>

@@ -3,7 +3,7 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: 20px 24px 64px;
+  padding: 24px 24px 64px;
   color: var(--ui-text);
 }
 
@@ -33,10 +33,6 @@
   display: flex;
   align-self: flex-start;
   gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-bg-lowest);
 }
 
 .tab {
@@ -65,15 +61,12 @@
 
 .tabActive,
 .tabActive:hover {
-  background: var(--ui-chip);
+  background: var(--ui-accent-dim);
   font-weight: 600;
   color: var(--ui-accent);
 }
 
 .count {
-  padding: 0 6px;
-  border-radius: 12px;
-  background: var(--ui-accent-dim);
   font-size: var(--font-size-xs);
   font-weight: 600;
   line-height: 18px;

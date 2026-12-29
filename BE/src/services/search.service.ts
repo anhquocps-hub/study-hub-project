@@ -96,8 +96,9 @@ export function toGroupView(row: PostRow, viewerId: string) {
     name: spaceNameFor({ project: r.project, studyGroup: sg && { subjectName: sg.subjectName, classCode: sg.classCode } }),
     kind: r.kind === 'PROJECT' ? ('PROJECT' as const) : ('STUDY' as const),
     status: r.status,
-    memberCount: r.acceptedCount,
-    maxMembers: r.maxMembers,
+    // BR-F05-12: hiện số người có cộng owner, khớp với thẻ bài
+    memberCount: r.acceptedCount + 1,
+    maxMembers: r.maxMembers + 1,
     subject: sg?.subjectName ?? null,
     university: sg?.universityName || post.author.universityName,
     lookingFor,

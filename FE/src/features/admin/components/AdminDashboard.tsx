@@ -5,13 +5,11 @@ import type { AdminStats } from '../model/admin-schemas';
 import styles from './Admin.module.css';
 import { AdminHeader, ListError } from './AdminParts';
 
-type Tone = 'accent' | 'green' | 'red' | 'purple' | 'amber';
-
-function Stat({ label, value, hint, tone = 'accent' }: { label: string; value: number; hint: string; tone?: Tone }) {
+function Stat({ label, value, hint, urgent }: { label: string; value: number; hint: string; urgent?: boolean }) {
   return (
     <div className={styles.stat}>
       <p className={styles.statLabel}>{label}</p>
-      <p className={`${styles.statValue} ${styles[`tone_${tone}`]}`}>{value.toLocaleString('vi-VN')}</p>
+      <p className={urgent ? `${styles.statValue} ${styles.statUrgent}` : styles.statValue}>{value.toLocaleString('vi-VN')}</p>
       <p className={styles.statHint}>{hint}</p>
     </div>
   );
@@ -91,13 +89,13 @@ function DashboardBody({ stats }: { stats: AdminStats }) {
     <>
       <section className={styles.statGrid} aria-label="Số liệu hệ thống">
         <Stat label="Tổng người dùng" value={users.total} hint={`+${users.new7d} trong 7 ngày`} />
-        <Stat label="Hoạt động 7 ngày" value={users.active7d} hint="Có đăng nhập trong 7 ngày" tone="green" />
-        <Stat label="Tài khoản bị khóa" value={users.banned} hint={`${users.reported} người đang bị báo cáo nhiều lần`} tone="red" />
+        <Stat label="Hoạt động 7 ngày" value={users.active7d} hint="Có đăng nhập trong 7 ngày" />
+        <Stat label="Tài khoản bị khóa" value={users.banned} hint={`${users.reported} người đang bị báo cáo nhiều lần`} />
         <Stat label="Bài viết" value={posts.total} hint={`+${posts.new7d} trong 7 ngày • ${posts.removed} đã gỡ`} />
-        <Stat label="Cộng đồng" value={communities.total} hint={`${communities.pending} đang chờ duyệt`} tone="purple" />
-        <Stat label="Nhóm (Space)" value={spaces.total} hint="Đang hoạt động" tone="purple" />
-        <Stat label="Báo cáo chờ xử lý" value={reports.pending} hint={`${reports.open} báo cáo đang mở`} tone={reports.pending ? 'red' : 'green'} />
-        <Stat label="Quản trị viên" value={users.admins} hint="Tài khoản có quyền ADMIN" tone="amber" />
+        <Stat label="Cộng đồng" value={communities.total} hint={`${communities.pending} đang chờ duyệt`} />
+        <Stat label="Nhóm (Space)" value={spaces.total} hint="Đang hoạt động" />
+        <Stat label="Báo cáo chờ xử lý" value={reports.pending} hint={`${reports.open} báo cáo đang mở`} urgent={reports.pending > 0} />
+        <Stat label="Quản trị viên" value={users.admins} hint="Tài khoản có quyền ADMIN" />
       </section>
       <div className={styles.twoCol}>
         <PostsChart days={stats.postsByDay} />

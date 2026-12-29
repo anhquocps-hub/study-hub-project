@@ -1,6 +1,6 @@
 # UniSpace — Quy chuẩn thiết kế và cấu trúc Frontend
 
-> Phiên bản: 1.6  
+> Phiên bản: 1.8  
 > Phạm vi: thư mục `FE/`  
 > Công nghệ hiện tại: React 19, TypeScript, Vite, CSS Modules, shadcn/ui (Tailwind v4 tiền tố `tw:`)  
 > Trạng thái: tài liệu chuẩn áp dụng cho mọi màn hình và thay đổi Frontend mới
@@ -17,9 +17,9 @@ UniSpace kết hợp bảng tin học thuật kiểu mạng xã hội với khô
 
 ## 2. Nguyên tắc thiết kế
 
-1. **Rõ ràng về học thuật:** môn học, mã lớp, vai trò, kỹ năng và tiến độ phải được trình bày có cấu trúc; ưu tiên card, badge và nhóm thông tin có nhãn.
-2. **Tập trung và hiện đại:** dùng giao diện Dark Slate làm mặc định, hạn chế chi tiết trang trí gây nhiễu.
-3. **Tương phản có chủ đích:** Cyan chỉ dùng để nhấn hành động chính, trạng thái được chọn, liên kết và focus; không dùng tràn lan.
+1. **Rõ ràng về học thuật:** môn học, mã lớp, vai trò, kỹ năng và tiến độ phải được trình bày có cấu trúc; ưu tiên nhóm thông tin có nhãn; badge chỉ dành cho trạng thái.
+2. **Tập trung và hiện đại:** nền trung tính, thẻ trắng (hoặc xám than ở theme tối), hạn chế khung và ô màu; hạn chế chi tiết trang trí gây nhiễu.
+3. **Tương phản có chủ đích:** Xanh cổ vịt là màu nhấn duy nhất, chỉ dùng để nhấn hành động chính, trạng thái được chọn, liên kết và focus; không dùng tràn lan.
 4. **Mật độ thông tin hợp lý:** thông tin dày nhưng phải quét nhanh được nhờ phân cấp chữ, khoảng cách và module độc lập.
 5. **Nhất quán trước sáng tạo:** tái sử dụng token và component có sẵn trước khi tạo biến thể mới.
 6. **Trạng thái luôn minh bạch:** mọi thao tác bất đồng bộ phải thể hiện loading, thành công, lỗi và trạng thái rỗng.
@@ -35,12 +35,12 @@ Không hard-code màu, khoảng cách, radius hoặc shadow trong component. Tok
 
 | Token | Giá trị | Mục đích |
 |---|---:|---|
-| `--color-surface-lowest` | `#010f1f` | Nền sâu nhất, backdrop |
-| `--color-surface` | `#051424` | Nền chính của ứng dụng |
-| `--color-surface-low` | `#091829` | Sidebar, navigation |
-| `--color-surface-container` | `#0d1f33` | Card, input, danh sách |
-| `--color-surface-container-high` | `#13273f` | Card lồng, header phụ, code block |
-| `--color-surface-bright` | `#1c3554` | Hover, selected, dropdown |
+| `--color-surface-lowest` | `#1b1e21` / `#ffffff` | Ô nhập |
+| `--color-surface` | `#17191c` / `#f7f7f5` | Nền chính của ứng dụng, sidebar |
+| `--color-surface-low` | `#1d2023` / `#f3f3f0` | Khối phụ trên nền chính |
+| `--color-surface-container` | `#212428` / `#ffffff` | Header, card, danh sách |
+| `--color-surface-container-high` | `#2a2e33` / `#f0f0ed` | Ô tìm kiếm, hover, nhãn trung tính, code block |
+| `--color-surface-bright` | `#343940` / `#e8e8e4` | Selected, dropdown, avatar chưa có ảnh |
 
 ### 3.2. Màu thương hiệu và hành động
 
@@ -48,22 +48,23 @@ Giá trị ghi theo dạng `tối / sáng`. Mọi cặp chữ–nền dưới đ
 
 | Token | Giá trị | Mục đích |
 |---|---:|---|
-| `--color-primary` | `#06b6d4` / `#0c6a84` | CTA chính, link active, focus ring — **màu nhấn duy nhất** của sản phẩm |
-| `--color-primary-hover` | `#0891b2` / `#155e75` | Hover/active của CTA chính |
-| `--color-on-primary` | `#010f1f` / `#ffffff` | Chữ trên nền primary (7.9:1 / 5.4:1) |
-| `--color-primary-dim` | `rgba(6, 182, 212, 0.12)` / `rgba(14, 116, 144, 0.12)` | Nền badge và tab active |
-| `--color-primary-glow` | `0 0 16px rgba(6, 182, 212, 0.35)` | Glow có chọn lọc |
+| `--color-primary` | `#67bfd0` / `#0d6d87` | CTA chính, link active, focus ring — **màu nhấn duy nhất** của sản phẩm |
+| `--color-primary-hover` | `#83cddb` / `#0a596f` | Hover/active của CTA chính |
+| `--color-on-primary` | `#10272d` / `#ffffff` | Chữ trên nền primary |
+| `--color-primary-dim` | `rgba(103, 191, 208, 0.14)` / `rgba(13, 109, 135, 0.1)` | Nền badge, tab và mục điều hướng đang chọn |
+| `--color-primary-glow` | vòng 3px màu primary nhạt | Viền sáng quanh mục đang chọn |
 
-Bộ biến `--ui-*` (khung ứng dụng cũ lấy từ Figma) giữ tên cho CSS đang có, nhưng nền, chữ, viền và màu nhấn đều trỏ về `--color-*` / `--text-*`. Code mới dùng thẳng `--color-*` / `--text-*`; không thêm màu nhấn thứ hai.
+Bộ biến `--ui-*` (khung ứng dụng cũ lấy từ Figma) giữ tên cho CSS đang có, nhưng nền, chữ, viền và màu nhấn đều trỏ về `--color-*` / `--text-*`. Code mới dùng thẳng `--color-*` / `--text-*`; không thêm màu nhấn thứ hai. **Không dùng màu tím**; mã môn, vai trò phụ dùng `--ui-neutral-*` (xám).
 
 ### 3.3. Màu ngữ nghĩa
 
 | Token | Giá trị | Ý nghĩa |
 |---|---:|---|
-| `--color-success` | `#10b981` / `#036b4e` | Thành công, online, đang tuyển |
-| `--color-warning` | `#f59e0b` / `#92400e` | Chờ xử lý, sắp đến hạn |
+| `--color-success` | `#86c9a4` / `#2b6749` | Thành công, online, đang tuyển |
+| `--color-warning` | `#e5b567` / `#855008` | Chờ xử lý, sắp đến hạn |
 | `--color-danger` | `#dc2626` | Lỗi, xóa, khóa, từ chối (nền nút: chữ trắng 4.8:1) |
-| `--color-info` | `#8b5cf6` | Thông tin chuyên ngành, tài nguyên |
+| `--color-info` | `#67bfd0` / `#0d6d87` | Thông tin chuyên ngành, tài nguyên |
+| `--color-like` | `#f08a9a` / `#c8384f` | Chỉ cho nút Thích đã bật |
 
 Không truyền đạt trạng thái chỉ bằng màu sắc. Luôn kết hợp màu với icon, nhãn hoặc thông báo văn bản.
 
@@ -71,10 +72,10 @@ Không truyền đạt trạng thái chỉ bằng màu sắc. Luôn kết hợp 
 
 | Token | Giá trị | Mục đích |
 |---|---:|---|
-| `--text-primary` | `#f8fafc` | Tiêu đề và nội dung chính |
-| `--text-secondary` | `#94a3b8` | Mô tả và metadata |
-| `--text-muted` | `#8391a7` / `#5b6b80` | Placeholder, timestamp (≥ 4.6:1 đến `surface-container-high`; không đặt trên `surface-bright` ở theme tối — chỉ 3.9:1) |
-| `--text-accent` | `#38bdf8` | Mã môn học, hashtag, link nổi bật |
+| `--text-primary` | `#ececea` / `#262626` | Tiêu đề và nội dung chính |
+| `--text-secondary` | `#b9bbbd` / `#50504d` | Mô tả và metadata |
+| `--text-muted` | `#a3a7ac` / `#646460` | Placeholder, timestamp |
+| `--text-accent` | `#7fcbd9` / `#0d6d87` | Mã môn học, hashtag, link nổi bật |
 
 Tỷ lệ tương phản tối thiểu theo WCAG AA: `4.5:1` cho chữ thường và `3:1` cho chữ lớn hoặc thành phần UI.
 
@@ -95,6 +96,7 @@ Cỡ chữ là token trong `tokens.css`, viết `font-size: var(--font-size-md)`
 | `--font-size-2xl` | `20px` | Tiêu đề khối lớn | `28px` | `600` |
 | `--font-size-xl` | `18px` | Section heading, tiêu đề hộp thoại | `26px` | `600` |
 | `--font-size-lg` | `16px` | Card title, ô nhập (tránh iOS tự phóng to) | `24px` | `500–600` |
+| `--font-size-reading` | `15px` | Nội dung bài viết trên bảng tin | `1.65` | `400` |
 | `--font-size-md` | `14px` | Body | `21px` | `400` |
 | `--font-size-sm` | `13px` | Metadata, code | `18px` | `400` |
 | `--font-size-xs` | `12px` | Caption, badge, nhãn phụ | `16px` | `400–500` |
@@ -131,19 +133,20 @@ Chỉ dùng giá trị thuộc scale. Ngoại lệ phải có lý do rõ ràng v
 
 ### 5.2. Radius
 
-- Input, button, badge: `8px`.
+- Badge, chip, checkbox: `6px`.
+- Input, button: `8px` (ô tìm, mục điều hướng: `10px`).
 - Card, feed post, chat container: `12px`.
 - Modal, dialog, popover: `16px`.
-- Avatar, status dot, pill: `9999px`.
+- Avatar người, status dot, pill: `9999px`. Avatar cộng đồng / nhóm bo vuông để phân biệt với người.
 
 ### 5.3. Border và shadow
 
 ```css
 --border-default: 1px solid rgba(255, 255, 255, 0.08);
---border-active: 1px solid rgba(6, 182, 212, 0.5);
---shadow-card: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
---shadow-modal: 0 20px 40px -10px rgba(0, 0, 0, 0.8),
-  0 0 0 1px rgba(255, 255, 255, 0.1);
+--border-active: 1px solid rgba(103, 191, 208, 0.5);
+--shadow-card: 0 1px 2px rgba(0, 0, 0, 0.2);
+--shadow-modal: 0 20px 40px -10px rgba(0, 0, 0, 0.6),
+  0 0 0 1px rgba(255, 255, 255, 0.08);
 ```
 
 Shadow không thay thế border hoặc phân cấp khoảng cách. Không dùng glow cho nội dung thông thường.
@@ -176,7 +179,7 @@ Component phải kiểm tra tối thiểu ở các độ rộng `360px`, `768px`
 ### 7.1. Button
 
 - Biến thể: `primary`, `secondary`, `ghost`, `danger`, `icon`.
-- Một vùng giao diện chỉ nên có một CTA chính.
+- Một vùng giao diện chỉ nên có một CTA chính. Nút lặp lại trên từng thẻ của một lưới (ví dụ "Tham gia", "Vào cộng đồng") dùng nền `--ui-accent-dim`, không dùng nền đậm.
 - Chiều cao tối thiểu `40px`; vùng chạm trên mobile tối thiểu `44 × 44px`.
 - Icon-only button bắt buộc có `aria-label` và tooltip khi ý nghĩa không hiển nhiên.
 - Trạng thái bắt buộc: default, hover, focus-visible, active, disabled, loading.
@@ -191,10 +194,17 @@ Component phải kiểm tra tối thiểu ở các độ rộng `360px`, `768px`
 
 ### 7.3. Card và badge
 
-- Card dùng cùng một cấu trúc: header, content, actions.
+- Card dùng cùng một cấu trúc: header, content, actions; viền `--ui-border-soft`, bo `--ui-radius-md`, bóng `--shadow-card`. Không lồng hộp có nền hoặc viền riêng trong card; ngăn các phần bằng khoảng trắng hoặc đường kẻ.
+- Danh sách dòng ngắn (thành viên, trường) nằm trong một card, các dòng ngăn bằng đường kẻ, không tách mỗi dòng một card.
+- Metadata phụ (loại, phạm vi, số thành viên) là chữ xám ngăn bằng dấu `•`; badge có màu chỉ dành cho trạng thái cần chú ý.
 - Toàn bộ card chỉ clickable khi hành vi rõ ràng và vẫn hỗ trợ bàn phím.
 - Badge dùng cho trạng thái hoặc metadata ngắn, không dùng thay paragraph.
 - Badge trạng thái luôn có nhãn chữ, không chỉ có chấm màu.
+
+### 7.3.1. Tab
+
+- Tab lọc trong trang: chữ thường, tab đang chọn có nền `--ui-accent-dim` và chữ accent (giống mục đang mở ở thanh trái), không có khung bao quanh. Số đếm là chữ, không có ô màu.
+- Tab gạch chân dùng khi tab đổi hẳn nội dung chính của trang (Tìm kiếm, Hồ sơ, Lời mời & yêu cầu).
 
 ### 7.4. Modal, popover và toast
 
@@ -230,18 +240,20 @@ Nút chính "Tạo bài viết" nằm cuối sidebar (dùng được từ mọi 
 
 Các nhóm chính: Bảng tin, Lời mời & yêu cầu, Cộng đồng môn học, Không gian nhóm, Cài đặt và Trợ giúp. Trên mobile, sidebar chuyển thành drawer và có nút đóng rõ ràng.
 
-Trang Khám phá (`/search`, tìm bài viết, bạn học, cộng đồng, nhóm) không có mục riêng ở thanh trái: chỉ mở khi người dùng tìm kiếm, qua ô tìm trên header (màn >640px, kèm nút "Tìm kiếm" và nút icon "Bộ lọc nâng cao" có số bộ lọc đang áp dụng) hoặc icon tìm kiếm trên header (≤640px). Khi đang ở `/search`, ô header hiện từ khóa hiện tại và giữ tab + bộ lọc; màn ≤640px trang có ô nhập + nút lọc riêng vì header chỉ còn icon. Bảng tin không đặt ô lọc/bộ lọc riêng. Số trên 4 tab (Bài viết / Người / Cộng đồng / Nhóm) tính theo bộ lọc của chính tab đó và không đổi khi chuyển tab; tab không dùng một bộ lọc đang chọn (vd. Người với "Vai trò") có số viền đứt, tooltip và nhãn đọc màn hình "không lọc theo …".
+Trang Khám phá (`/search`, tìm bài viết, bạn học, cộng đồng, nhóm) không có mục riêng ở thanh trái: chỉ mở khi người dùng tìm kiếm, qua ô tìm trên header (màn >640px, icon kính lúp trong ô là nút gửi, kèm nút icon "Bộ lọc nâng cao" có số bộ lọc đang áp dụng) hoặc icon tìm kiếm trên header (≤640px). Khi đang ở `/search`, ô header hiện từ khóa hiện tại và giữ tab + bộ lọc; màn ≤640px trang có ô nhập + nút lọc riêng vì header chỉ còn icon. Bảng tin không đặt ô lọc/bộ lọc riêng. Số trên 4 tab (Bài viết / Người / Cộng đồng / Nhóm) tính theo bộ lọc của chính tab đó và không đổi khi chuyển tab; tab không dùng một bộ lọc đang chọn (vd. Người với "Vai trò") có số viền đứt, tooltip và nhãn đọc màn hình "không lọc theo …".
 
 ### 8.3. Feed post
 
 Thứ tự thông tin chuẩn:
 
-1. Tác giả, trường/xác thực, thời gian và học kỳ; bên phải là nút `⋯` (Sửa / Xóa / Ngừng tuyển cho chủ bài, Báo cáo cho người khác).
-2. Mục tiêu hoặc tiêu đề bài đăng.
+1. Dòng một là tên tác giả; dòng hai là trường, khóa, cộng đồng (ổ khóa) và thời gian, tất cả là chữ xám ngăn bằng dấu `·`, không có ô màu. Bên phải là nút `⋯` (Sửa / Xóa / Ngừng tuyển cho chủ bài, Báo cáo cho người khác).
+2. Tiêu đề bài; bài tuyển không có tiêu đề thì dùng tên project hoặc môn học. Trên danh sách, tiêu đề dẫn tới trang chi tiết. Bài tuyển có dòng "Tìm nhóm học" / "Tìm đồng đội" ngay dưới.
 3. Nội dung mô tả.
-4. Lưới thông tin: tech stack, vị trí, trình độ, thời lượng.
-5. Tiến độ đủ thành viên.
-6. Reaction, bình luận, chia sẻ, lưu và CTA tham gia.
+4. Lưới thông tin hai cột (nhãn trên, giá trị dưới), ngăn với nội dung bằng đường kẻ, không có nền; mục chưa điền thì bỏ.
+5. Số thành viên bằng chấm tròn kèm chữ (trên 10 người chỉ còn chữ), cùng hàng với CTA tham gia.
+6. Hashtag dạng chữ; Thích, bình luận, chia sẻ bên trái, lưu bên phải.
+
+Bảng tin rộng tối đa 720px, kết quả tìm kiếm tối đa 768px. Từ 1280px có cột "Gợi ý cho bạn" bên phải; hẹp hơn thì mục này nằm giữa ô đăng bài và danh sách bài.
 
 Ghim bình luận: tác giả bài ghim tối đa 3 bình luận gốc (không ghim phản hồi) bằng nút chữ "Ghim" / "Bỏ ghim" ở dòng meta của bình luận. Bình luận đã ghim nằm trong nhóm "Bình luận đã ghim" (icon ghim) ngay dưới ô viết bình luận, theo thứ tự ghim, tách khỏi danh sách thường bằng đường kẻ và không lặp lại bên dưới. Tác giả bài thấy thêm "2/3"; khi đủ 3 thì nút "Ghim" ẩn ở các bình luận khác và tiêu đề nhóm ghi "bỏ ghim một bình luận để ghim bình luận khác". Ghim / bỏ ghim làm bình luận đổi chỗ nên focus đi theo nút ghim của nó; kết quả báo bằng toast.
 
@@ -249,7 +261,7 @@ Ghim bình luận: tác giả bài ghim tối đa 3 bình luận gốc (không g
 
 Gồm channel sidebar, chat header, message stream và member/resource panel. Tin liên tiếp của cùng người gửi trong vòng 5 phút (không phải tin trả lời) được gộp: ẩn avatar và dòng tên, giờ gửi hiện ở lề khi rê chuột hoặc focus. Kênh cộng đồng chưa có tin: lời mời mở đầu nằm trong thẻ chào mừng, không thêm empty state thứ hai. Trên mobile, cột kênh ẩn và mở bằng nút "Kênh" (biểu tượng panel) dạng `Sheet` từ trái; ô tìm tin nhắn bật bằng nút kính lúp và hiện thành hàng riêng dưới thanh tiêu đề. Tin nhắn hỗ trợ Markdown, code block và attachment; nội dung do người dùng nhập phải được sanitize trước khi render HTML.
 
-Ô nhập tin nhắn có viền `--ui-border` để tách khỏi nền khung chat; focus thì viền đổi thành vòng accent bao cả ô chữ lẫn thanh công cụ. Trưởng nhóm / điều hành viên (Space và cộng đồng) thấy nút "+" cạnh tên nhóm kênh để tạo kênh (`CreateChannelDialog`: tên chuẩn hóa khi gõ, 2–32 ký tự a–z, 0–9, `-`); tạo xong kênh được thêm ngay vào danh sách và mở luôn. Thành viên thường không thấy nút này — không hiện nút rồi báo lỗi quyền.
+Khung chat (thanh tên kênh, tin nhắn, ô nhập) dùng chung nền `--ui-card`; cột kênh và cột thành viên dùng nền trang. Tin nhắn là chữ trơn, không có khối nền. Ô nhập tin nhắn có viền `--ui-border` để tách khỏi nền khung chat; focus thì viền đổi thành vòng accent bao cả ô chữ lẫn thanh công cụ. Trưởng nhóm / điều hành viên (Space và cộng đồng) thấy nút "+" cạnh tên nhóm kênh để tạo kênh (`CreateChannelDialog`: tên chuẩn hóa khi gõ, 2–32 ký tự a–z, 0–9, `-`); tạo xong kênh được thêm ngay vào danh sách và mở luôn. Thành viên thường không thấy nút này — không hiện nút rồi báo lỗi quyền.
 
 Ghim tin nhắn (kênh Space và cộng đồng, không có ở tin nhắn riêng): Owner / Moderator ghim tối đa 3 tin mỗi kênh bằng "Ghim" / "Bỏ ghim" trong thanh thao tác của tin. Tin đã ghim có dòng "Đã ghim" (icon ghim, màu accent). Thanh "Tin đã ghim" nằm ngay dưới thanh tiêu đề kênh, mỗi tin một dòng (tên người gửi + trích đoạn một dòng); bấm dòng để cuộn tới tin (tải thêm tin cũ nếu cần) và nháy nền 2 giây. Nút "N ghim" trên thanh tiêu đề mở / thu gọn thanh này; chỉ hiện khi có tin ghim (màn ≤640px chỉ còn icon + số). Owner / Moderator thấy thêm "2/3" và "Bỏ ghim" trên từng dòng; đủ 3 thì nút "Ghim" ẩn và thanh ghi "bỏ ghim một tin để ghim tin khác". Ghim / bỏ ghim cập nhật realtime cho mọi người trong kênh.
 
@@ -266,7 +278,7 @@ Mở từ "Tạo cộng đồng" ở thanh trái hoặc nút chính của trang 
 
 ### 8.5. Admin
 
-Dashboard và bảng quản trị ưu tiên khả năng quét dữ liệu: filter rõ ràng, table header cố định khi cần, phân trang phía server và trạng thái thao tác minh bạch. Hành động khóa/xóa luôn yêu cầu xác nhận.
+Dashboard và bảng quản trị ưu tiên khả năng quét dữ liệu: filter rõ ràng, table header cố định khi cần, phân trang phía server và trạng thái thao tác minh bạch. Hành động khóa/xóa luôn yêu cầu xác nhận. Ô số liệu dùng màu chữ chính; chỉ con số đang cần xử lý (báo cáo chờ) mới có màu đỏ. Bảng không tô xen kẽ từng dòng.
 
 ## 9. Motion và accessibility
 

@@ -7,14 +7,14 @@ interface AvatarProps {
   name: string;
   src?: string | null;
   size?: 'md' | 'lg';
-  /** Ghi đè kích thước/bo góc khi cần khác hai cỡ chuẩn (ví dụ avatar trong chat). */
+  /** Ghi đè kích thước khi cần khác hai cỡ chuẩn (ví dụ avatar trong chat). Avatar người luôn tròn. */
   className?: string;
   /** Ảnh chỉ để trang trí, khi tên người đã đứng ngay cạnh (ví dụ trong một liên kết có tên): ẩn khỏi trình đọc màn hình. */
   decorative?: boolean;
 }
 
 const avatarVariants = cva(
-  'tw:grid tw:flex-none tw:place-items-center tw:overflow-hidden tw:rounded-lg tw:bg-accent tw:object-cover tw:font-semibold tw:text-accent-text tw:select-none',
+  'tw:grid tw:flex-none tw:place-items-center tw:overflow-hidden tw:rounded-full! tw:bg-accent tw:object-cover tw:font-semibold tw:text-accent-text tw:select-none',
   {
     variants: {
       size: {

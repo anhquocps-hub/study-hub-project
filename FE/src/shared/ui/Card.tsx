@@ -26,7 +26,7 @@ export function Card({ title, icon, aside, children, className }: CardProps) {
           {icon && <span className="tw:flex tw:text-primary">{icon}</span>}
           {title}
         </h2>
-        {aside && <div className="tw:font-mono tw:text-xs tw:text-muted-foreground">{aside}</div>}
+        {aside && <div className="tw:text-xs tw:tabular-nums tw:text-muted-foreground">{aside}</div>}
       </header>
       {children}
     </section>

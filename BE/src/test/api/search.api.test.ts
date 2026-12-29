@@ -173,8 +173,8 @@ test('AC-F06-09: tab Nhóm — số chỗ, trạng thái; chỉ thành viên th�
   assert.equal(g.postId, p.id);
   assert.equal(g.kind, 'STUDY');
   assert.equal(g.name, `Cơ sở dữ liệu · G${RUN}`);
-  assert.equal(g.memberCount, 1);
-  assert.equal(g.maxMembers, 3);
+  assert.equal(g.memberCount, 2); // 1 bạn được nhận + trưởng nhóm
+  assert.equal(g.maxMembers, 4);
   assert.equal(g.isMember, true);
   assert.ok(g.spaceId);
 
