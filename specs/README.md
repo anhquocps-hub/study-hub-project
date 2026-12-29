@@ -23,7 +23,7 @@ specs/
 │   └── tasks.md
 ├── api/
 │   └── openapi.yaml       # hợp đồng API (OpenAPI 3.1), CI lint ở mỗi PR
-└── F05-recruitment-posts/ # một thư mục cho mỗi feature (F01–F09, F11–F14, F16 đã có)
+└── F05-recruitment-posts/ # một thư mục cho mỗi feature (F01–F09, F11, F11b, F12–F14, F16 đã có)
     ├── spec.md
     ├── plan.md            # tạo khi spec đã Approved
     └── tasks.md
@@ -87,6 +87,7 @@ Sửa spec **trước**, qua một PR riêng, rồi mới sửa code. Không s�
 | [F09](F09-realtime-chat/spec.md) | Realtime Chat | P0 | Đã triển khai (tuần 5) |
 | F10 | Direct Message | P2 | Đã triển khai ngoài kế hoạch, chưa có spec riêng: nhắn tin 1-1 giữa bạn bè (trang `/messages`, `direct.service`) |
 | [F11](F11-notifications/spec.md) | Notification (bản tối thiểu) | P2 | Đã triển khai (tuần 7) |
+| [F11b](F11b-thong-bao-mo-rong/spec.md) | Thông báo mở rộng: bình luận, lượt thích, nhắc tên, kết quả báo cáo | P2 | Approved (29/12), chưa code; bắt đầu từ thông báo bình luận |
 | [F12](F12-report-admin/spec.md) | Report và Admin | P2 | Đã triển khai (tuần 8) |
 | [F14](F14-school-verification/spec.md) | Xác minh trường học (email trường) | P1 | Đã triển khai (24/12) |
 | [F16](F16-goi-y-phu-hop/spec.md) | Gợi ý nhóm và đồng đội phù hợp | P2 | Đã triển khai (29/12) |
