@@ -4,7 +4,7 @@
   justify-content: flex-start;
   gap: 6px;
   padding-top: 16px;
-  color: var(--ui-red);
+  color: var(--ui-text-3);
 }
 
 .item {
@@ -25,8 +25,7 @@
 
 .itemActive,
 .itemActive:hover {
-  border: 1px solid var(--ui-accent);
-  background: var(--ui-chip);
+  background: var(--ui-accent-dim);
   font-weight: 600;
   color: var(--ui-accent);
 }
@@ -34,7 +33,7 @@
 .badge {
   flex: none;
   padding: 0 6px;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   font-size: var(--font-size-xs);
   font-weight: 600;
   line-height: 20px;

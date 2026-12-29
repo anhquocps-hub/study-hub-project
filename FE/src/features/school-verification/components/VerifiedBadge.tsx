@@ -1,5 +1,5 @@
 import { BadgeCheck } from 'lucide-react';
-import styles from './SchoolVerification.module.css';
+import styles from './VerifiedBadge.module.css';
 
 interface VerifiedBadgeProps {
   /** Tên hoặc tên viết tắt của trường, đưa vào nhãn cho trình đọc màn hình. */

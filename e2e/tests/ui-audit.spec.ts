@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 /**
  * Kiểm tra giao diện tự động theo FE/design.md, trên dữ liệu seed:
  * - Tương phản chữ đạt WCAG AA (axe, chỉ quy tắc color-contrast), cả theme tối và sáng.
- * - Không tràn ngang ở 360px và 1280px.
+ * - Không tràn ngang, không bị cắt ở mép phải: 360px, 768px (admin) và 1280px.
  * - Không chữ in hoa bằng text-transform, không font-weight 700 (§4: chỉ 400/500/600).
  * - Màn hẹp (360px): phần tử bấm được có vùng chạm ≥ 44px (§9). Miễn: link chữ nằm trong câu,
  *   link ảnh đại diện / tên tác giả (đã ≥ 24px theo WCAG 2.5.8 và trùng đích với link khác).
@@ -58,6 +58,15 @@ async function styleIssues(page: Page) {
       const style = getComputedStyle(el);
       if (style.textTransform === 'uppercase') issues.push(`uppercase: ${label(el)}`);
       if (Number(style.fontWeight) >= 700) issues.push(`font-weight ${style.fontWeight}: ${label(el)}`);
+    }
+    // Khung cha overflow: hidden che mất phần tràn nên scrollWidth không phát hiện được. Bỏ qua vùng chủ đích cuộn ngang và phần chỉ dành cho trình đọc màn hình (clip-path / clip), và chữ rút gọn bằng dấu … có chủ đích.
+    const scrolls = (el: Element | null): boolean =>
+      !!el && el !== document.body && (['auto', 'scroll'].includes(getComputedStyle(el).overflowX) && el.scrollWidth > el.clientWidth ? true : scrolls(el.parentElement));
+    const clipped = (el: Element | null): boolean =>
+      !!el && el !== document.body && (getComputedStyle(el).clipPath !== 'none' || getComputedStyle(el).clip !== 'auto' || getComputedStyle(el).textOverflow === 'ellipsis' || clipped(el.parentElement));
+    for (const el of Array.from(document.querySelectorAll('main *'))) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width && rect.right > innerWidth + 1 && !scrolls(el.parentElement) && !clipped(el)) issues.push(`bị cắt ở mép phải: ${label(el)}`);
     }
     return [...new Set(issues)];
   });
@@ -117,4 +126,22 @@ test('màn hẹp 360px: vùng chạm ≥ 44px, không tràn ngang', async ({ pag
     expect.soft(await smallTargets(page), `vùng chạm ${path}`).toEqual([]);
     expect.soft(await styleIssues(page), `kiểu chữ / tràn ${path}`).toEqual([]);
   }
+});
+
+for (const width of [360, 768]) {
+  test(`trang admin ${width}px: nội dung không bị cắt`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await login(page, 'admin@studyhub.vn');
+    for (const path of [...ADMIN_PAGES, '/admin/communities', '/admin/universities']) {
+      await settle(page, path);
+      expect.soft(await styleIssues(page), `kiểu chữ / tràn ${path}`).toEqual([]);
+    }
+  });
+}
+
+test('màn hẹp 360px: bấm chuông thì danh sách thông báo nằm trong màn hình', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await login(page, 'demo@studyhub.vn');
+  await page.getByRole('button', { name: /^Thông báo/ }).click();
+  await expect(page.getByRole('region', { name: 'Danh sách thông báo' })).toBeInViewport({ ratio: 1 });
 });

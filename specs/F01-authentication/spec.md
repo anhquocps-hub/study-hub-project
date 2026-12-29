@@ -7,25 +7,25 @@
 | **Người viết** | Trưởng nhóm (viết bù) |
 | **Phụ trách** | Trưởng nhóm |
 | **Nguồn PRD** | Mục Authentication |
-| **Phụ thuộc** | Dữ liệu trường đại học (F02) cho ô chọn trường lúc đăng ký |
+| **Phụ thuộc** | Đuôi email của trường (F14b) để biết ai đăng ký được |
 
 ## 1. Mục tiêu
 
-Sinh viên tạo tài khoản bằng email, đăng nhập và giữ phiên an toàn qua nhiều tab. Đây là bước "User A / User B đăng ký" mở đầu kịch bản A và B. Sau khi đăng ký, người dùng chuyển sang onboarding (F02).
+Sinh viên tạo tài khoản bằng email trường, đăng nhập và giữ phiên an toàn qua nhiều tab. Đây là bước "User A / User B đăng ký" mở đầu kịch bản A và B. Sau khi đăng ký, người dùng chuyển sang onboarding (F02).
 
 ## 2. Phạm vi
 
 **Trong phạm vi**
-- Đăng ký bằng email và mật khẩu, chọn trường, nhập MSSV nếu muốn.
+- Đăng ký bằng email trường và mật khẩu, nhập mã gửi qua email. Luật chi tiết ở [F14b](../F14b-dang-ky-email-truong/spec.md).
 - Đăng nhập, đăng xuất, tự gia hạn phiên, lấy người dùng hiện tại.
 - Quên mật khẩu bằng mã OTP gửi qua email.
 - Vai trò `USER` / `ADMIN`. Tài khoản bị khóa (`BANNED`) bị chặn ở mọi bước.
 - Giới hạn đăng nhập sai: khóa tạm 15 phút sau 5 lần sai (BR-F01-11).
 
 **Ngoài phạm vi**
-- Đăng nhập SSO, Google hay Zalo: nút hiển thị nhưng không làm gì.
-- "Ghi nhớ đăng nhập": ô hiển thị nhưng không đổi hành vi.
-- Xác minh email khi đăng ký, đăng nhập bằng số điện thoại, xác thực 2 lớp.
+- Đăng nhập SSO, Google hay Zalo: không làm. Giao diện không có nút nào cho các cách này.
+- Đổi email đăng nhập, tự xóa tài khoản.
+- Đăng nhập bằng số điện thoại, xác thực 2 lớp.
 - Quản lý tài khoản của Admin (khóa, đổi vai trò). Phần này thuộc F12; hiện mới có trang `/admin/users`.
 
 ## 3. User story
@@ -37,8 +37,8 @@ Sinh viên tạo tài khoản bằng email, đăng nhập và giữ phiên an to
 ## 4. Luật nghiệp vụ
 
 - **BR-F01-01:** Email không phân biệt hoa thường, được cắt khoảng trắng và là duy nhất. Email trùng → 409 ở trường `email`.
-- **BR-F01-02:** Mật khẩu dài 8–72 ký tự (72 là giới hạn của bcrypt), có ít nhất một chữ cái và một chữ số. FE và BE dùng chung luật này cho đăng ký và đặt lại mật khẩu. FE còn đòi hai ô mật khẩu phải khớp nhau. MSSV (không bắt buộc) tối đa 20 ký tự, chỉ chữ không dấu và số; gửi chuỗi rỗng thì lưu `null`.
-- **BR-F01-03:** Đăng ký phải đồng ý điều khoản và chọn một trường có thật. Đăng ký xong thì đăng nhập luôn, hồ sơ ở trạng thái `profileCompleted = false`.
+- **BR-F01-02:** Mật khẩu dài 8–72 ký tự (72 là giới hạn của bcrypt), có ít nhất một chữ cái và một chữ số. FE và BE dùng chung luật này cho đăng ký và đặt lại mật khẩu. FE còn đòi hai ô mật khẩu phải khớp nhau.
+- **BR-F01-03:** Đăng ký phải đồng ý điều khoản và dùng email của trường đang được hỗ trợ; trường lấy từ đuôi email. Gửi form thì nhận mã 6 số qua email, nhập đúng mã mới có tài khoản và được đăng nhập luôn, hồ sơ ở trạng thái `profileCompleted = false` (BR-F14b-01 → 08).
 - **BR-F01-04:** Sai email hay sai mật khẩu đều nhận cùng thông báo "Email hoặc mật khẩu không chính xác." (401). BE luôn chạy so khớp mật khẩu, kể cả khi email không tồn tại, để thời gian phản hồi không lộ email nào có tài khoản.
 - **BR-F01-05:** Phiên dùng hai cookie `httpOnly`: access token sống 15 phút, refresh token sống 7 ngày. Ngoài cookie, BE nhận cả header `Authorization: Bearer`.
 - **BR-F01-06:** Mỗi refresh token chỉ dùng được một lần, dùng xong thì đổi sang token mới.
@@ -67,22 +67,20 @@ Sinh viên tạo tài khoản bằng email, đăng nhập và giữ phiên an to
 | Trường | Bắt buộc | Ràng buộc | Ghi chú |
 |---|---|---|---|
 | Họ tên | Có | 2–50 ký tự | |
-| Email | Có | Định dạng email, duy nhất | Lưu chữ thường |
+| Email | Có | Email của trường được hỗ trợ, duy nhất | Lưu chữ thường. Trường lấy từ đuôi email |
 | Mật khẩu | Có | 8–72 ký tự | FE: thêm chữ cái và chữ số |
-| Trường | Có | Phải có trong danh mục | |
-| MSSV | Không | Tối đa 20 ký tự, chỉ chữ không dấu và số | Chỉ chính chủ và Admin xem được (BR-F02-03) |
 | Đồng ý điều khoản | Có | Phải là `true` | |
 
 ## 6. Luồng chính
 
 1. Khách mở `/register`, điền form và bấm **Tạo tài khoản**.
-2. BE tạo tài khoản kèm hồ sơ trống rồi gắn cookie phiên. FE chuyển sang `/onboarding` (F02).
+2. BE gửi mã 6 số tới email trường. Khách nhập đúng mã thì BE tạo tài khoản kèm hồ sơ trống rồi gắn cookie phiên. FE chuyển sang `/onboarding` (F02).
 3. Lần sau, người dùng đăng nhập ở `/login` và vào thẳng bảng tin, hoặc vào onboarding nếu hồ sơ còn thiếu.
 4. Access token hết hạn thì FE tự gọi `/auth/refresh` rồi gửi lại request, người dùng không thấy gì. Refresh thất bại thì FE về `/login` với thông báo "phiên đã hết hạn".
 
 ## 7. Tiêu chí nghiệm thu
 
-- **AC-F01-01:** *Given* form hợp lệ *When* đăng ký *Then* nhận 201 kèm người dùng có `profileCompleted = false`, cookie phiên được gắn và FE vào `/onboarding`.
+- **AC-F01-01:** *Given* form hợp lệ *When* gửi form và nhập đúng mã *Then* nhận 201 kèm người dùng có `profileCompleted = false`, cookie phiên được gắn và FE vào `/onboarding`.
 - **AC-F01-02:** *Given* email đã có người dùng (khác hoa thường cũng tính) *When* đăng ký *Then* nhận 409 và lỗi hiện ở ô email.
 - **AC-F01-03:** *Given* sai mật khẩu, hoặc email không tồn tại *When* đăng nhập *Then* nhận 401 với cùng một thông báo.
 - **AC-F01-04:** *Given* tài khoản `BANNED` *When* đăng nhập đúng mật khẩu, hoặc đang dùng app *Then* nhận 403 và FE hiện lý do ở trang đăng nhập.
@@ -95,7 +93,7 @@ Sinh viên tạo tài khoản bằng email, đăng nhập và giữ phiên an to
 - **AC-F01-11:** *Given* đã sai mật khẩu 4 lần *When* sai lần thứ 5 *Then* nhận 429 `LOGIN_LOCKED` kèm `Retry-After`; nhập đúng mật khẩu trong lúc khóa cũng nhận 429. Lần sai thứ 4 đã báo "Còn 1 lần thử".
 - **AC-F01-12:** *Given* đã sai 4 lần *When* đăng nhập đúng *Then* bộ đếm về 0 (sai thêm 4 lần vẫn chỉ là 401).
 - **AC-F01-13:** *Given* vừa đăng xuất, hoặc vừa đặt lại mật khẩu *When* dùng lại refresh token cũ (dù chưa tới 15 giây) *Then* nhận 401.
-- **AC-F01-14:** *Given* gọi thẳng API *When* đăng ký với mật khẩu thiếu chữ số hoặc thiếu chữ cái, hay MSSV có dấu hoặc dài hơn 20 ký tự *Then* nhận 400 ở đúng trường, không tạo tài khoản. Đặt lại mật khẩu với mật khẩu mới thiếu chữ số cũng nhận 400.
+- **AC-F01-14:** *Given* gọi thẳng API *When* đăng ký với mật khẩu thiếu chữ số hoặc thiếu chữ cái *Then* nhận 400 ở đúng trường, không tạo tài khoản. Đặt lại mật khẩu với mật khẩu mới thiếu chữ số cũng nhận 400.
 
 ## 8. API
 
@@ -103,7 +101,9 @@ Chi tiết ở [`specs/api/openapi.yaml`](../api/openapi.yaml), tag `F01`. `/aut
 
 | Method | Path | Mục đích |
 |---|---|---|
-| POST | `/auth/register` | Đăng ký và đăng nhập luôn (201, trả `User`) |
+| POST | `/auth/register` | Gửi form, nhận mã qua email (202) |
+| POST | `/auth/register/resend` | Gửi lại mã |
+| POST | `/auth/register/confirm` | Nhập mã, tạo tài khoản và đăng nhập luôn (201, trả `User`) |
 | POST | `/auth/login` | Đăng nhập (200, trả `User`) |
 | POST | `/auth/refresh` | Đổi refresh token lấy cặp token mới |
 | POST | `/auth/logout` | Thu hồi refresh token, xóa cookie (204) |
@@ -114,7 +114,7 @@ Chi tiết ở [`specs/api/openapi.yaml`](../api/openapi.yaml), tag `F01`. `/aut
 
 ## 9. Giao diện
 
-- **`/register`:** form kèm thanh độ mạnh mật khẩu.
+- **`/register`:** form kèm thanh độ mạnh mật khẩu; email đúng đuôi thì hiện tên trường, sai đuôi thì hiện danh sách trường đang hỗ trợ. Gửi xong chuyển sang màn nhập mã.
 - **`/login`:** link "Quên mật khẩu?", thông báo lỗi lần trước bị xóa khi gửi lại form. Sai nhiều lần thì hiện câu báo số lần còn lại, rồi câu tạm khóa của BE (BR-F01-11).
 - **`/forgot-password`:**
   - Bước 1 nhập email.
@@ -137,3 +137,6 @@ Chi tiết ở [`specs/api/openapi.yaml`](../api/openapi.yaml), tag `F01`. `/aut
 | 22/12 | Viết bù theo code hiện tại | Trưởng nhóm |
 | 24/12 | Giới hạn đăng nhập sai (BR-F01-11, AC-F01-11, 12); ân hạn refresh chỉ cho token xoay vòng (BR-F01-06, AC-F01-13); test API F01; đóng Q-F01-01, 04, 05 | Trưởng nhóm |
 | 24/12 | BE kiểm luật mật khẩu và MSSV (BR-F01-02, AC-F01-14); thêm `/auth/*` vào OpenAPI; đóng Q-F01-02, 03 | Trưởng nhóm |
+| 29/12 | Sửa phần ngoài phạm vi: nút SSO / Google / Zalo và ô "Ghi nhớ đăng nhập" đã gỡ khỏi giao diện; chốt không làm đổi email, tự xóa tài khoản, xác thực 2 lớp | Trưởng nhóm |
+| 29/12 | Đăng ký bằng email trường, nhập mã mới có tài khoản (F14b): sửa BR-F01-03, AC-F01-01, luồng, API | Trưởng nhóm |
+| 29/12 | Bỏ MSSV khỏi form đăng ký, lấy từ email trường (BR-F14b-22): sửa BR-F01-02, AC-F01-14 | Trưởng nhóm |

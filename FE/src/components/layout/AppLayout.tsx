@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { BellOff, MessageCircle, SlidersHorizontal } from 'lucide-react';
+import { BellOff, MessageCircle, Plus, SlidersHorizontal } from 'lucide-react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import iconSearch from '../../assets/figma/header-search.svg';
 import iconChevron from '../../assets/figma/nav-chevron.svg';
 import iconCommunity from '../../assets/figma/nav-community.svg';
-import iconCreatePost from '../../assets/figma/nav-create-post.svg';
 import iconFeed from '../../assets/figma/nav-feed.svg';
 import iconHelp from '../../assets/figma/nav-help.svg';
 import iconPlusCircle from '../../assets/figma/nav-plus-circle.svg';
@@ -64,7 +63,7 @@ function RoomLink({ room, status }: { room: RoomSummary; status?: RoomStatus }) 
           {unread > 99 ? '99+' : unread}
         </span>
       ) : (
-        <span className={`${styles.tag} ${styles[room.badge.tone]}`}>{room.badge.text}</span>
+        <span className={styles.tag}>{room.badge.text}</span>
       )}
     </NavLink>
   );
@@ -72,9 +71,9 @@ function RoomLink({ room, status }: { room: RoomSummary; status?: RoomStatus }) 
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) => (isActive ? `${styles.link} ${styles.active}` : styles.link);
 
-const COMMUNITY_TAG_TONE = { UNIVERSITY: 'muted', SUBJECT: 'purple', INTEREST: 'green' } as const;
+const COMMUNITY_TAG_TONE = { UNIVERSITY: 'muted', SUBJECT: 'neutral', INTEREST: 'green' } as const;
 
-/** Cộng đồng ở thanh trái: nhãn là mã môn, tên trường hoặc "Sở thích"; màu theo loại cộng đồng. */
+/** Cộng đồng ở thanh trái: nhãn là mã môn, tên trường hoặc "Sở thích". */
 function toRoomSummary(community: Community): RoomSummary {
   const text = community.subjectCode ?? community.university?.shortName ?? 'Sở thích';
   return { id: community.id, kind: 'COMMUNITY', name: community.name, badge: { text, tone: COMMUNITY_TAG_TONE[community.type] } };
@@ -210,7 +209,7 @@ function Sidebar() {
           onClick={() => navigate('/', { state: { compose: true } })}
           title={titleWhenCollapsed('Tạo bài viết')}
         >
-          <img src={iconCreatePost} alt="" />
+          <Plus size={18} aria-hidden="true" />
           <span className={styles.label}>Tạo bài viết</span>
         </button>
         <div className={styles.footerLinks}>
@@ -293,7 +292,9 @@ export function AppHeader() {
         UniSpace
       </Link>
       <form className={styles.search} role="search" onSubmit={search} key={currentQuery}>
-        <img src={iconSearch} alt="" className={styles.searchIcon} />
+        <button type="submit" className={styles.searchIcon} aria-label="Tìm kiếm">
+          <img src={iconSearch} alt="" />
+        </button>
         <input
           ref={queryRef}
           name="q"
@@ -303,9 +304,6 @@ export function AppHeader() {
           placeholder="Tìm kiếm bài viết, bạn học, cộng đồng, nhóm..."
           aria-label="Tìm kiếm"
         />
-        <button type="submit" className={styles.searchSubmit}>
-          Tìm kiếm
-        </button>
         <button
           type="button"
           className={styles.searchFilter}

@@ -21,7 +21,7 @@ export class AcademicController {
   static async getMajors(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const universityId = req.query.universityId ? String(req.query.universityId) : undefined;
-      const majors = await AcademicService.getMajors(universityId);
+      const majors = await AcademicService.getMajors(universityId, req.query.includeArchived === 'true');
       res.status(200).json(majors);
     } catch (error) {
       next(error);

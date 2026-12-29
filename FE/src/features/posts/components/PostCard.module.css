@@ -2,11 +2,12 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 24px;
-  border-radius: var(--ui-radius-md);
+  gap: 12px;
+  padding: 20px 24px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   background: var(--ui-card);
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-card);
   color: var(--ui-text);
 }
 
@@ -25,42 +26,25 @@
 }
 
 .avatarLink {
-  text-decoration: none;
   flex: none;
-  border-radius: 12px;
+  border-radius: var(--radius-full);
+  text-decoration: none;
 }
 
 .author .avatar {
   width: 40px;
   height: 40px;
-  border-radius: 12px;
-  font-size: var(--font-size-lg);
-}
-
-.author .avatarStudy {
-  background: var(--ui-purple-strong);
-  color: var(--ui-purple-text);
+  font-size: var(--font-size-md);
 }
 
 .authorInfo {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
   min-width: 0;
 }
 
-.authorRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 8px;
-}
-
 .authorName {
-  font-size: var(--font-size-xs);
-  font-weight: 500;
-  line-height: 16px;
-  letter-spacing: 0.24px;
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  line-height: 20px;
   color: var(--ui-text);
   text-decoration: none;
 }
@@ -69,54 +53,37 @@
   text-decoration: underline;
 }
 
-.dot {
-  font-size: var(--font-size-xs);
-  line-height: 16px;
+/* Trường · khóa · cộng đồng · thời gian: chữ chạy liền, tự xuống dòng sau dấu chấm. */
+.meta {
+  font-size: var(--font-size-sm);
+  line-height: 20px;
   color: var(--ui-text-3);
 }
 
-.metaDot {
-  margin-right: 8px;
+.meta > *:not(:last-child)::after {
+  content: ' · ';
 }
 
-.chip {
-  padding: 2px 8px;
-  border-radius: var(--ui-radius-xs);
-  background: var(--ui-chip-high);
-  font-size: var(--font-size-xs);
-  font-weight: 500;
-  line-height: 22px;
-  color: var(--ui-accent);
-}
-
-.chipStudy {
-  background: var(--ui-purple-dim);
-  color: var(--ui-purple-text);
-}
-
-/* Bài trong cộng đồng: chip dẫn tới cộng đồng, ổ khóa = chỉ thành viên xem được. */
+/* Bài trong cộng đồng: dẫn tới cộng đồng, ổ khóa = chỉ thành viên xem được. */
 .chipCommunity {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 200px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: inherit;
   text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.chipCommunity svg {
+  display: inline;
+  margin-right: 4px;
+  vertical-align: -1px;
 }
 
 .chipCommunity:hover {
-  text-decoration: underline;
+  color: var(--ui-accent);
 }
 
 .chipCommunity:focus-visible {
   outline: 2px solid var(--ui-accent);
   outline-offset: 2px;
-}
-
-.chipCommunity svg {
-  flex-shrink: 0;
 }
 
 .srOnly {
@@ -128,40 +95,13 @@
   white-space: nowrap;
 }
 
-.meta,
-.label {
-  font-size: var(--font-size-xs);
-  font-weight: 500;
-  line-height: 16px;
-  letter-spacing: 0.5px;
-  color: var(--ui-text-3);
-}
-
-.label {
-}
-
-.course {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--font-size-xs);
-  font-weight: 500;
-  line-height: 16px;
-  letter-spacing: 0.5px;
-  color: var(--ui-text-2);
-}
-
-.courseStudy {
-  color: var(--ui-purple);
-}
-
 .moreBtn {
   display: inline-grid;
   flex: none;
   place-items: center;
   width: 36px;
   height: 36px;
-  margin: -6px -8px 0 0;
+  margin: 0 -8px 0 0;
   border: 0;
   border-radius: var(--ui-radius-sm);
   background: none;
@@ -180,152 +120,156 @@
   cursor: default;
 }
 
+/* Nội dung thẳng hàng với tên tác giả */
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding-left: 52px;
+}
+
+.detail {
+  padding-bottom: 20px;
+}
+
+.detail .main {
+  padding-left: 0;
+}
+
 .body {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
 }
 
 .title {
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-2xl);
   font-weight: 600;
-  line-height: 22px;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.title a:hover {
+  color: var(--ui-accent);
+}
+
+.detail .title {
+  font-size: var(--font-size-3xl);
+  line-height: 32px;
+}
+
+.kind {
+  margin-top: -4px;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--ui-accent);
 }
 
 .content {
-  font-size: var(--font-size-md);
-  line-height: 22.75px;
+  font-size: var(--font-size-reading);
+  line-height: 1.65;
   color: var(--ui-text-2);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.specBox {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 14px;
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-card-low);
+.detail .content {
+  font-size: var(--font-size-lg);
+  line-height: 1.7;
+  color: var(--ui-text);
 }
 
-.specGrid {
+.facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 12px 24px;
   margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
 }
 
-.specItem {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  min-height: 32px;
-}
-
-.specIcon {
-  flex: none;
-}
-
-.specValue,
-.studyValue {
-  margin: 0;
+.facts dt {
   font-size: var(--font-size-sm);
-  font-weight: 500;
   line-height: 20px;
+  color: var(--ui-text-3);
+}
+
+.facts dd {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: 500;
+  line-height: 21px;
+  overflow-wrap: anywhere;
+}
+
+.join {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
 }
 
 .progress {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-top: 8px;
-}
-
-.progressHead {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: var(--font-size-xs);
-  font-weight: 500;
-  line-height: 16px;
-  letter-spacing: 0.5px;
-  color: var(--ui-text-2);
-}
-
-.progressValue {
-  font-family: var(--font-mono);
-  color: var(--ui-green);
-}
-
-.track {
-  height: 6px;
-  overflow: hidden;
-  border-radius: 12px;
-  background: var(--ui-chip-high);
-}
-
-.fill {
-  display: block;
-  height: 100%;
-  border-radius: 12px;
-  background: linear-gradient(90deg, var(--ui-accent), var(--ui-green));
-}
-
-.studyBox {
-  gap: 10px;
-}
-
-.studyGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0;
-  padding-top: 5px;
-}
-
-.studyGrid dt {
-  margin-bottom: 4px;
-}
-
-.studyValue {
-  font-weight: 500;
-}
-
-.purpleText {
-  color: var(--ui-purple);
-}
-
-.goal {
-  display: flex;
   align-items: center;
-  gap: 8px;
-  padding-top: 8px;
-  font-size: var(--font-size-sm);
+  gap: 10px;
+  font-size: var(--font-size-md);
   line-height: 20px;
   color: var(--ui-text-2);
 }
 
-.goal img {
-  flex: none;
+.dots {
+  display: flex;
+  gap: 4px;
 }
 
-.tags {
+.dots:empty {
+  display: none;
+}
+
+.dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-border-strong);
+}
+
+.dots .dotOn {
+  background: var(--color-success);
+}
+
+.tags,
+.skills {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px 16px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.skills {
+  gap: 6px;
+}
+
 .tag {
-  padding: 4px 10px;
-  border-radius: var(--ui-radius-xs);
-  background: var(--ui-chip);
-  font-size: var(--font-size-xs);
-  line-height: 22px;
+  font-size: var(--font-size-md);
+  line-height: 24px;
   color: var(--ui-text-2);
+  overflow-wrap: anywhere;
+}
+
+.hash {
+  color: var(--ui-accent);
 }
 
 .skill {
@@ -333,23 +277,11 @@
   align-items: center;
   gap: 4px;
   padding: 4px 10px;
-  border-radius: var(--ui-radius-xs);
+  border-radius: var(--radius-xs);
   background: var(--ui-chip);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   font-weight: 500;
-  line-height: 16px;
-  letter-spacing: 0.44px;
-}
-
-.skillDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 12px;
-  background: var(--ui-accent);
-}
-
-.skillDotPurple {
-  background: var(--ui-purple);
+  line-height: 18px;
 }
 
 .skillLevel {
@@ -359,31 +291,31 @@
 }
 
 .seekingRole {
-  background: color-mix(in srgb, var(--ui-accent) 18%, transparent);
+  background: var(--ui-accent-dim);
   color: var(--ui-accent);
 }
 
 .status {
   margin-left: 6px;
   padding: 1px 8px;
-  border-radius: var(--ui-radius-xs);
+  border-radius: var(--radius-xs);
   font-size: var(--font-size-xs);
   font-weight: 500;
   line-height: 18px;
 }
 
 .statusFull {
-  background: color-mix(in srgb, var(--ui-green) 20%, transparent);
+  background: var(--ui-green-dim);
   color: var(--ui-green);
 }
 
 .statusClosed {
-  background: var(--ui-chip-high);
+  background: var(--ui-chip);
   color: var(--ui-text-2);
 }
 
 .available {
-  background: color-mix(in srgb, var(--ui-green) 20%, transparent);
+  background: var(--ui-green-dim);
   color: var(--ui-green);
 }
 
@@ -394,29 +326,31 @@
 
 .actions {
   display: flex;
-  justify-content: flex-end;
-  gap: 16px;
-  padding-top: 12px;
+  gap: 4px;
+  margin: -4px -10px 0;
 }
 
 .action {
   display: flex;
   align-items: center;
-  gap: 4px;
-  min-height: 32px;
-  padding: 0;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 10px;
   border: 0;
+  border-radius: var(--radius-sm);
   background: none;
-  font-size: var(--font-size-xs);
-  font-weight: 500;
-  line-height: 16px;
-  letter-spacing: 0.44px;
+  font-size: var(--font-size-md);
+  line-height: 20px;
   color: var(--ui-text-2);
   cursor: pointer;
 }
 
 .action:hover:not(:disabled) {
-  color: var(--ui-text);
+  background: var(--ui-chip);
+}
+
+.save {
+  margin-left: auto;
 }
 
 .action:disabled {
@@ -424,26 +358,34 @@
   opacity: 0.5;
 }
 
-.liked {
+.on {
   color: var(--ui-accent);
+}
+
+.liked {
+  color: var(--color-like);
 }
 
 .action:focus-visible,
 .moreBtn:focus-visible,
 .avatarLink:focus-visible,
-.authorName:focus-visible {
+.authorName:focus-visible,
+.title a:focus-visible {
   outline: 2px solid var(--ui-accent);
   outline-offset: 2px;
 }
 
 @media (max-width: 640px) {
   .card {
-    padding: 16px;
+    padding: 16px 16px 8px;
   }
 
-  .specGrid,
-  .studyGrid {
-    grid-template-columns: minmax(0, 1fr);
+  .main {
+    padding-left: 0;
+  }
+
+  .facts {
+    gap: 12px 16px;
   }
 }
 
@@ -471,17 +413,12 @@
   .moreBtn {
     width: 44px;
     height: 44px;
-    margin: -10px -12px 0 0;
-  }
-
-  .actions {
-    gap: 4px;
+    margin: -4px -12px 0 0;
   }
 
   .action {
     justify-content: center;
     min-width: 44px;
     min-height: 44px;
-    padding: 0 6px;
   }
 }

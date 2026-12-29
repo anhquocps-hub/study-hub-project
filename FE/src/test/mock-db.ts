@@ -21,6 +21,7 @@ export const MOCK_UNIVERSITIES: University[] = [
   { id: 'hcmut', name: 'ĐH Bách khoa – ĐHQG-HCM (HCMUT)' },
   { id: 'hcmus', name: 'ĐH Khoa học Tự nhiên – ĐHQG-HCM (HCMUS)' },
   { id: 'ueh', name: 'ĐH Kinh tế TP.HCM (UEH)' },
+  { id: 'ussh', name: 'ĐH Khoa học Xã hội và Nhân văn – ĐHQG-HCM (USSH)' },
 ];
 
 const IT_MAJORS: Major[] = [
@@ -31,16 +32,26 @@ const IT_MAJORS: Major[] = [
   { id: 'ns', name: 'An toàn thông tin' },
 ];
 
+/** Ngành của mock; `archived` là ngành đã ẩn khỏi danh sách chọn (F14b). */
+export type MockMajor = Major;
+
 /** Ngành theo từng trường (mã trường → danh sách ngành). */
-export const MOCK_MAJORS: Record<string, Major[]> = {
-  hcmute: IT_MAJORS,
-  uit: IT_MAJORS,
-  hcmut: IT_MAJORS,
-  hcmus: IT_MAJORS,
+export const MOCK_MAJORS: Record<string, MockMajor[]> = {
+  // Mỗi trường một bản sao: Admin sửa ngành của trường này không ảnh hưởng trường khác
+  hcmute: structuredClone(IT_MAJORS),
+  uit: structuredClone(IT_MAJORS),
+  hcmut: structuredClone(IT_MAJORS),
+  hcmus: structuredClone(IT_MAJORS),
   ueh: [
     { id: 'ba', name: 'Quản trị kinh doanh' },
     { id: 'mkt', name: 'Marketing' },
     { id: 'fin', name: 'Tài chính – Ngân hàng' },
+  ],
+  ussh: [
+    { id: 'bc', name: 'Báo chí' },
+    { id: 'tl', name: 'Tâm lý học' },
+    { id: 'nna', name: 'Ngôn ngữ Anh' },
+    { id: 'qhqt', name: 'Quan hệ quốc tế' },
   ],
 };
 
@@ -64,6 +75,15 @@ const BUSINESS_SUBJECTS: Subject[] = [
   { id: 'mgt101', code: 'MGT101', name: 'Quản trị học', credits: 3 },
 ];
 
+const HUMANITIES_SUBJECTS: Subject[] = [
+  { id: 'nvx101', code: 'NVX101', name: 'Dẫn luận ngôn ngữ học', credits: 3 },
+  { id: 'nvx102', code: 'NVX102', name: 'Tâm lý học đại cương', credits: 3 },
+  { id: 'nvx103', code: 'NVX103', name: 'Xã hội học đại cương', credits: 3 },
+  { id: 'nvx104', code: 'NVX104', name: 'Phương pháp nghiên cứu khoa học', credits: 3 },
+  { id: 'nvx201', code: 'NVX201', name: 'Nhập môn báo chí', credits: 3 },
+  { id: 'nvx202', code: 'NVX202', name: 'Lịch sử quan hệ quốc tế', credits: 3 },
+];
+
 /** Môn học theo ngành (mã ngành → danh sách môn). Mọi trường dùng chung danh sách mẫu này. */
 export const MOCK_SUBJECTS: Record<string, Subject[]> = {
   se: IT_SUBJECTS,
@@ -74,6 +94,10 @@ export const MOCK_SUBJECTS: Record<string, Subject[]> = {
   ba: BUSINESS_SUBJECTS,
   mkt: BUSINESS_SUBJECTS,
   fin: BUSINESS_SUBJECTS,
+  bc: HUMANITIES_SUBJECTS,
+  tl: HUMANITIES_SUBJECTS,
+  nna: HUMANITIES_SUBJECTS,
+  qhqt: HUMANITIES_SUBJECTS,
 };
 
 export interface StoredAccount {

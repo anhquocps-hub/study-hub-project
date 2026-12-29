@@ -18,7 +18,7 @@ function SuggestedGroupCard({ item: { group, fit, reasons } }: { item: Suggested
       </h3>
       <ReasonList reasons={reasons} />
       <p className={styles.slots}>
-        {group.memberCount} / {group.maxMembers} thành viên
+        {group.memberCount}/{group.maxMembers} thành viên
       </p>
     </li>
   );

@@ -1,4 +1,5 @@
 .section {
+  container-type: inline-size;
   scroll-margin-top: 80px; /* không bị header dính che khi nhảy tới */
   display: flex;
   flex-direction: column;
@@ -37,7 +38,7 @@
   gap: var(--space-2);
   min-width: 0;
   padding: var(--space-4);
-  border: 1px solid transparent;
+  border: 1px solid var(--color-border);
   border-radius: var(--ui-radius-md);
   background: var(--color-surface-container);
 }
@@ -95,6 +96,58 @@
 .cardLink:has(a:focus-visible) {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
+}
+
+/* Cột hẹp bên phải bảng tin: bỏ khung thẻ, ngăn cách bằng đường kẻ */
+@container (max-width: 300px) {
+  .grid {
+    gap: 0;
+  }
+
+  .card {
+    padding: var(--space-3) 0 var(--space-4);
+    border-width: 0 0 1px;
+    border-radius: 0;
+    background: none;
+  }
+
+  .card:last-child {
+    border-bottom: 0;
+  }
+
+  .cardLink:hover {
+    border-color: var(--color-border);
+  }
+
+  .cardLink:hover .name a {
+    color: var(--color-primary);
+  }
+
+  .name {
+    font-size: var(--font-size-md);
+    line-height: 21px;
+  }
+}
+
+/* Điện thoại: một hàng vuốt ngang, thẻ sau ló ra để biết còn nữa; bài viết không bị đẩy xuống */
+@media (max-width: 640px) {
+  .grid {
+    display: flex;
+    margin: 0 -12px;
+    padding: 2px 12px;
+    overflow-x: auto;
+    scroll-padding: 0 12px;
+    scroll-snap-type: x proximity;
+  }
+
+  .card {
+    flex: 0 0 82%;
+    scroll-snap-align: start;
+  }
+
+  .card:only-child {
+    flex-basis: 100%;
+  }
 }
 
 .panel {

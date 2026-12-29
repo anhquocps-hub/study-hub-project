@@ -1,9 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import iconFilter from '../assets/figma/feed-filter.svg';
-import iconSearchBtn from '../assets/figma/feed-search-btn.svg';
 import iconSearch from '../assets/figma/feed-search.svg';
-import { useMajors, useUniversities } from '../features/academic';
+import { majorLabel, useMajors, useUniversities } from '../features/academic';
 import { CommunityCard, type Community } from '../features/communities';
 import { PostCard, postsApi, useViewer, type Post } from '../features/posts';
 import {
@@ -27,7 +26,7 @@ import {
   type SearchTab,
 } from '../features/search';
 import { ApiError, GENERIC_ERROR } from '../services/http-client';
-import { ErrorState, IconX, Skeleton } from '../shared/ui';
+import { ErrorState, IconSearch, IconX, Skeleton } from '../shared/ui';
 import styles from './SearchPage.module.css';
 
 const TABS = searchTabSchema.options;
@@ -150,7 +149,7 @@ export function SearchPage() {
   if (search.counts) lastCounts.current = search.counts;
   const counts = lastCounts.current;
   const { state: universities } = useUniversities();
-  const { state: majors } = useMajors(filters.universityId ?? '');
+  const { state: majors } = useMajors(filters.universityId ?? '', true);
 
   const write = (next: { q?: string; tab?: SearchTab; filters?: SearchFilters }) => {
     const merged = new URLSearchParams();
@@ -170,7 +169,10 @@ export function SearchPage() {
   const labelOf = (key: FilterKey, value: string) => {
     if (key === 'universityId')
       return universities.status === 'success' ? (universities.data.find((item) => item.id === value)?.name ?? value) : value;
-    if (key === 'majorId') return majors.status === 'success' ? (majors.data.find((item) => item.id === value)?.name ?? value) : value;
+    if (key === 'majorId') {
+      const major = majors.status === 'success' ? majors.data.find((item) => item.id === value) : undefined;
+      return major ? majorLabel(major) : value;
+    }
     if (key === 'term') return termLabel(value);
     if (key === 'role') return ROLE_LABELS[value as keyof typeof ROLE_LABELS];
     if (key === 'level') return LEVEL_LABELS[value as keyof typeof LEVEL_LABELS];
@@ -193,7 +195,6 @@ export function SearchPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.glow} aria-hidden="true" />
       <header>
         <h1 className={styles.title}>{q ? <>Kết quả cho “{q}”</> : 'Khám phá'}</h1>
         <p className={styles.subtitle}>Tìm bài viết, bạn học, cộng đồng và nhóm theo trường, môn học hoặc kỹ năng.</p>
@@ -214,7 +215,7 @@ export function SearchPage() {
             />
           </label>
           <button type="submit" className={styles.primaryBtn} aria-label="Tìm kiếm">
-            <img src={iconSearchBtn} alt="" />
+            <IconSearch size={16} />
             <span className={styles.btnText}>Tìm kiếm</span>
           </button>
         </form>

@@ -24,6 +24,7 @@ const UNIVERSITIES = [
   { id: 'hcmut', name: 'ĐH Bách khoa – ĐHQG-HCM (HCMUT)' },
   { id: 'hcmus', name: 'ĐH Khoa học Tự nhiên – ĐHQG-HCM (HCMUS)' },
   { id: 'ueh', name: 'ĐH Kinh tế TP.HCM (UEH)' },
+  { id: 'ussh', name: 'ĐH Khoa học Xã hội và Nhân văn – ĐHQG-HCM (USSH)' },
 ];
 
 const IT_MAJORS = [
@@ -38,6 +39,13 @@ const UEH_MAJORS = [
   { id: 'ba', name: 'Quản trị kinh doanh' },
   { id: 'mkt', name: 'Marketing' },
   { id: 'fin', name: 'Tài chính – Ngân hàng' },
+];
+
+const USSH_MAJORS = [
+  { id: 'bc', name: 'Báo chí' },
+  { id: 'tl', name: 'Tâm lý học' },
+  { id: 'nna', name: 'Ngôn ngữ Anh' },
+  { id: 'qhqt', name: 'Quan hệ quốc tế' },
 ];
 
 export async function seed() {
@@ -70,17 +78,19 @@ export async function seed() {
     }
   }
 
-  for (const m of UEH_MAJORS) {
-    const majorId = `ueh_${m.id}`;
-    await prisma.major.upsert({
-      where: { id: majorId },
-      update: { name: m.name },
-      create: {
-        id: majorId,
-        name: m.name,
-        universityId: 'ueh',
-      },
-    });
+  for (const [uni, majors] of [['ueh', UEH_MAJORS], ['ussh', USSH_MAJORS]] as const) {
+    for (const m of majors) {
+      const majorId = `${uni}_${m.id}`;
+      await prisma.major.upsert({
+        where: { id: majorId },
+        update: { name: m.name },
+        create: {
+          id: majorId,
+          name: m.name,
+          universityId: uni,
+        },
+      });
+    }
   }
   console.log('✓ Seed danh sách ngành học thành công');
 
@@ -192,12 +202,23 @@ const BUSINESS_SUBJECTS = [
   { code: 'MGT101', name: 'Quản trị học', credits: 3 },
 ];
 
+/** Mã môn là mã mẫu, không phải mã thật của trường. */
+const HUMANITIES_SUBJECTS = [
+  { code: 'NVX101', name: 'Dẫn luận ngôn ngữ học', credits: 3 },
+  { code: 'NVX102', name: 'Tâm lý học đại cương', credits: 3 },
+  { code: 'NVX103', name: 'Xã hội học đại cương', credits: 3 },
+  { code: 'NVX104', name: 'Phương pháp nghiên cứu khoa học', credits: 3 },
+  { code: 'NVX201', name: 'Nhập môn báo chí', credits: 3 },
+  { code: 'NVX202', name: 'Lịch sử quan hệ quốc tế', credits: 3 },
+];
+
 /** Mỗi trường một bộ môn; mọi ngành của trường dùng chung danh sách mẫu. Trả về id môn theo `${trường}:${mã}`. */
 async function seedSubjects(): Promise<Map<string, string>> {
   const ids = new Map<string, string>();
   const plans = [
     ...['hcmute', 'uit', 'hcmut', 'hcmus'].map((uni) => ({ uni, subjects: IT_SUBJECTS, majors: IT_MAJORS })),
     { uni: 'ueh', subjects: BUSINESS_SUBJECTS, majors: UEH_MAJORS },
+    { uni: 'ussh', subjects: HUMANITIES_SUBJECTS, majors: USSH_MAJORS },
   ];
   for (const { uni, subjects, majors } of plans) {
     for (const s of subjects) {
@@ -352,6 +373,13 @@ const COMMUNITIES = [
     visibility: CommunityVisibility.SCHOOL_ONLY,
     universityId: 'uit',
     description: 'Cộng đồng chung của sinh viên ĐH Công nghệ Thông tin.',
+  },
+  {
+    name: 'Sinh viên USSH',
+    type: CommunityType.UNIVERSITY,
+    visibility: CommunityVisibility.SCHOOL_ONLY,
+    universityId: 'ussh',
+    description: 'Cộng đồng chung của sinh viên ĐH Khoa học Xã hội và Nhân văn.',
   },
   {
     name: 'Web Development Việt Nam',

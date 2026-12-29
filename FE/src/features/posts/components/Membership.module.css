@@ -109,6 +109,7 @@
   display: flex;
   gap: 4px;
   border-bottom: 1px solid var(--ui-border);
+  overflow-x: auto;
 }
 
 .tab {
@@ -120,6 +121,8 @@
   font: inherit;
   font-weight: 500;
   cursor: pointer;
+  flex: none;
+  white-space: nowrap;
 }
 
 .tabActive {
@@ -256,5 +259,12 @@
   .action,
   .tab {
     min-height: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  .tab {
+    padding: 8px 10px;
+    font-size: var(--font-size-sm);
   }
 }

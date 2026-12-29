@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react';
-import iconApply from '../../../assets/figma/filter-apply.svg';
 import iconClose from '../../../assets/figma/filter-close.svg';
 import iconHeader from '../../../assets/figma/filter-header.svg';
 import iconMajor from '../../../assets/figma/filter-major.svg';
@@ -7,8 +6,8 @@ import iconReset from '../../../assets/figma/filter-reset.svg';
 import iconArrows from '../../../assets/figma/filter-select-arrows.svg';
 import iconSubject from '../../../assets/figma/filter-subject.svg';
 import iconUniversity from '../../../assets/figma/filter-university.svg';
-import { DialogFrame, DialogFrameTitle } from '../../../shared/ui';
-import { useMajors, useUniversities } from '../../academic';
+import { DialogFrame, DialogFrameTitle, IconArrowRight } from '../../../shared/ui';
+import { majorLabel, useMajors, useUniversities } from '../../academic';
 import { postTypeSchema } from '../../posts/model/post-schemas';
 import {
   groupStatusSchema,
@@ -83,7 +82,7 @@ function Field({ label, htmlFor, children }: { label: string; htmlFor: string; c
 export function AdvancedFilterModal({ tab, value, onApply, onClose }: AdvancedFilterModalProps) {
   const [draft, setDraft] = useState<SearchFilters>(value);
   const { state: universities } = useUniversities();
-  const { state: majors } = useMajors(draft.universityId ?? '');
+  const { state: majors } = useMajors(draft.universityId ?? '', true);
   const allowed = new Set<FilterKey>(TAB_FILTERS[tab]);
   const show = (...keys: FilterKey[]) => keys.some((key) => allowed.has(key));
 
@@ -176,7 +175,7 @@ export function AdvancedFilterModal({ tab, value, onApply, onClose }: AdvancedFi
                   {majors.status === 'success' &&
                     majors.data.map((item) => (
                       <option key={item.id} value={item.id}>
-                        {item.name}
+                        {majorLabel(item)}
                       </option>
                     ))}
                 </select>
@@ -279,7 +278,7 @@ export function AdvancedFilterModal({ tab, value, onApply, onClose }: AdvancedFi
             </button>
             <button type="submit" className={styles.apply}>
               Áp dụng bộ lọc
-              <img src={iconApply} alt="" />
+              <IconArrowRight size={16} />
             </button>
           </div>
         </footer>

@@ -1,5 +1,5 @@
 // Mock Profile API, dùng khi VITE_USE_MOCK_API=true. Dữ liệu nằm ở src/test/mock-db.ts.
-import { MOCK_MAJORS, MOCK_UNIVERSITIES, mockDb } from '../../../test/mock-db';
+import { MOCK_MAJORS, mockDb } from '../../../test/mock-db';
 import { ApiError } from '../../../services/http-client';
 import { mockSchool } from '../../../test/mock-school';
 import type { ProfileUpdate } from '../model/profile-form';
@@ -27,16 +27,13 @@ export async function updateMyProfile(input: ProfileUpdate): Promise<Profile> {
   const current = mockDb.getProfile(sessionUserId);
   if (!current) throw new ApiError(404, 'Không tìm thấy người dùng.');
 
-  const university = MOCK_UNIVERSITIES.find((item) => item.id === input.universityId);
-  if (!university) throw new ApiError(400, 'Dữ liệu không hợp lệ.', { universityId: 'Trường không tồn tại.' });
-  const major = (MOCK_MAJORS[input.universityId] ?? []).find((item) => item.id === input.majorId);
+  const major = (MOCK_MAJORS[current.university?.id ?? ''] ?? []).find((item) => item.id === input.majorId);
   if (!major) throw new ApiError(400, 'Dữ liệu không hợp lệ.', { majorId: 'Ngành không thuộc trường đã chọn.' });
 
   return mockDb.saveProfile({
     ...current,
     fullName: input.fullName,
     studentId: input.studentId,
-    university,
     major,
     cohort: input.cohort,
     bio: input.bio,

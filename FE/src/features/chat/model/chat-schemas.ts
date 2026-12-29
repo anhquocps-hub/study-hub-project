@@ -6,7 +6,7 @@ export type GroupRole = z.infer<typeof groupRoleSchema>;
 export const ROLE_LABELS: Record<GroupRole, string> = { OWNER: 'Trưởng nhóm', MODERATOR: 'Điều hành', MEMBER: 'Thành viên' };
 
 /** Màu của nhãn nhỏ (badge) cạnh tên kênh, vai trò, số đếm. */
-export const toneSchema = z.enum(['accent', 'green', 'purple', 'red', 'muted', 'solid']);
+export const toneSchema = z.enum(['accent', 'green', 'neutral', 'red', 'muted', 'solid']);
 export type Tone = z.infer<typeof toneSchema>;
 
 const badgeSchema = z.object({ text: z.string(), tone: toneSchema });

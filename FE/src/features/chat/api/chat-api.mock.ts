@@ -68,7 +68,7 @@ const ROOMS: RoomBase[] = [
         id: 'g-roles',
         name: 'Phân công & Chuyên môn',
         channels: [
-          ch('et-fe', 'frontend-react', { icon: 'terminal', badge: { text: 'v1.2', tone: 'purple' } }),
+          ch('et-fe', 'frontend-react', { icon: 'terminal', badge: { text: 'v1.2', tone: 'neutral' } }),
           ch('et-be', 'backend-dotnet', { icon: 'server' }),
           ch('et-ui', 'ui-ux-design', { icon: 'palette' }),
         ],
@@ -94,7 +94,7 @@ const ROOMS: RoomBase[] = [
           ch('db-general', 'general-csdl', { hasUnread: true }),
           ch('db-info', 'thong-tin-mon-hoc', { emoji: 'ℹ️', badge: { text: '3 TC', tone: 'muted' } }),
           ch('db-pin', 'tai-nguyen-ghim', { emoji: '📌', badge: { text: '8', tone: 'accent' } }),
-          ch('db-ta', 'giang-vien-tro-giang', { emoji: '👥', badge: { text: '2', tone: 'purple' } }),
+          ch('db-ta', 'giang-vien-tro-giang', { emoji: '👥', badge: { text: '2', tone: 'neutral' } }),
           ch('db-noti', 'thong-bao-giang-vien', { icon: 'megaphone', badge: { text: '2', tone: 'red' } }),
           ch('db-deadline', 'de-cuong-deadline', { icon: 'calendar' }),
         ],
@@ -142,7 +142,7 @@ function simpleRoom(summary: RoomSummary): RoomBase {
 
 const MY_ROOMS: RoomSummary[] = [
   { id: 'expense-tracker', kind: 'SPACE', name: 'Expense Tracker', badge: { text: 'Project', tone: 'green' } },
-  { id: 'on-thi-csdl', kind: 'SPACE', name: 'Ôn thi CSDL DB01', badge: { text: 'Study', tone: 'purple' } },
+  { id: 'on-thi-csdl', kind: 'SPACE', name: 'Ôn thi CSDL DB01', badge: { text: 'Study', tone: 'neutral' } },
 ];
 
 const today = (time: string) => {

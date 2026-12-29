@@ -95,7 +95,7 @@ export async function createCommunity(input: CreateCommunityInput): Promise<Comm
   if (input.universityId && (input.universityId !== myUniversityId || !mockSchool.isVerified(userId, myUniversityId))) {
     throw new ApiError(
       403,
-      'Bạn cần xác minh là sinh viên của trường này để tạo cộng đồng gắn với trường.',
+      'Chỉ tài khoản đã xác minh là sinh viên của trường này mới tạo được cộng đồng gắn với trường.',
       {},
       { code: 'SCHOOL_NOT_VERIFIED' },
     );
@@ -123,7 +123,7 @@ export async function joinCommunity(communityId: string): Promise<Community> {
   if (community.membership !== 'NONE') return community; // bấm 2 lần: không tạo thêm yêu cầu
   if (community.joinBlocker === 'BANNED') throw new ApiError(403, 'Bạn đã bị chặn khỏi cộng đồng này.');
   if (community.joinBlocker === 'NOT_VERIFIED') {
-    throw new ApiError(403, 'Hãy xác minh bạn là sinh viên của trường để tham gia cộng đồng này.', {}, { code: 'SCHOOL_NOT_VERIFIED' });
+    throw new ApiError(403, 'Cộng đồng này chỉ dành cho tài khoản đã xác minh là sinh viên của trường.', {}, { code: 'SCHOOL_NOT_VERIFIED' });
   }
   if (!community.canJoin)
     throw new ApiError(403, `Chỉ sinh viên ${community.university?.shortName ?? 'cùng trường'} được tham gia cộng đồng này.`);

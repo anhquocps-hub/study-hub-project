@@ -16,8 +16,8 @@ Mỗi sinh viên có hồ sơ cho biết học trường nào, ngành gì, đang
 ## 2. Phạm vi
 
 **Trong phạm vi**
-- Danh mục trường, ngành, môn (dữ liệu seed).
-- Onboarding sau đăng ký: chọn trường, ngành và các môn đang học.
+- Danh mục trường, ngành, môn (dữ liệu seed). Trường và ngành Admin sửa được ở trang quản trị ([F14b](../F14b-dang-ky-email-truong/spec.md)).
+- Onboarding sau đăng ký: chọn ngành và các môn đang học; trường lấy theo email đã đăng ký.
 - Xem hồ sơ của mình và của người khác; sửa hồ sơ của mình.
 - Vòng "Độ hoàn thiện hồ sơ".
 - Ảnh đại diện và ảnh bìa: tải lên (cắt ảnh ở trình duyệt), gỡ ảnh.
@@ -25,12 +25,12 @@ Mỗi sinh viên có hồ sơ cho biết học trường nào, ngành gì, đang
 
 **Ngoài phạm vi**
 - Mục "Dự án" trên hồ sơ: luôn trả danh sách rỗng.
-- Thêm trường, ngành, môn từ giao diện: danh mục chỉ đổi qua seed.
+- Thêm môn vào danh mục từ giao diện (trừ môn người dùng tạo khi đăng bài, BR-F05-11). Người dùng tự đổi trường.
 - Ẩn hồ sơ, chặn người dùng, theo dõi người dùng.
 
 ## 3. User story
 
-- **US-F02-01:** Là sinh viên mới, tôi muốn chọn trường, ngành và môn đang học ngay sau khi đăng ký, để app gợi ý đúng cộng đồng và nhóm.
+- **US-F02-01:** Là sinh viên mới, tôi muốn chọn ngành và môn đang học ngay sau khi đăng ký, để app gợi ý đúng cộng đồng và nhóm.
 - **US-F02-02:** Là sinh viên, tôi muốn ghi kỹ năng kèm trình độ, sở thích và link GitHub, để người tìm teammate biết tôi làm được gì.
 - **US-F02-03:** Là sinh viên, tôi muốn xem hồ sơ của người xin vào nhóm trước khi chấp nhận.
 
@@ -38,7 +38,8 @@ Mỗi sinh viên có hồ sơ cho biết học trường nào, ngành gì, đang
 
 - **BR-F02-01:** Hồ sơ "hoàn tất" (`profileCompleted`) khi có cả trường và ngành. Chưa hoàn tất thì chỉ vào được `/onboarding` (BR-F01-07).
 - **BR-F02-02:** Khi lưu thông tin học thuật ở onboarding:
-  - Ngành phải thuộc trường đã chọn, môn phải thuộc ngành đã chọn; sai thì 400 kèm lỗi ở đúng trường.
+  - Trường không đổi được, `universityId` nếu có gửi thì bị bỏ qua (BR-F14b-11).
+  - Ngành phải đang mở và thuộc trường của mình (ngành đã ẩn mà mình đang học thì giữ được, BR-F14b-19), môn phải thuộc ngành đã chọn; sai thì 400 kèm lỗi ở đúng trường.
   - Chọn tối đa 12 môn; môn trùng được gộp lại.
   - Lưu lần sau thì danh sách môn mới thay hẳn danh sách cũ.
 - **BR-F02-03:** Hồ sơ của người khác không có MSSV (trả `null`). Chỉ chính chủ và Admin thấy MSSV. Email không bao giờ có trong hồ sơ.
@@ -49,7 +50,7 @@ Mỗi sinh viên có hồ sơ cho biết học trường nào, ngành gì, đang
   - Link GitHub, LinkedIn, Portfolio phải bắt đầu bằng `http://` hoặc `https://`.
 - **BR-F02-05:** `PATCH /profiles/me` chỉ đổi những trường được gửi lên. Gửi `null` cho MSSV, khóa hoặc một link nghĩa là xóa giá trị đó.
 - **BR-F02-06:** Lưu hồ sơ hay lưu thông tin học thuật xong thì chỉ mục tìm kiếm của người đó được cập nhật ngay (F06). Tìm theo kỹ năng và trình độ dựa vào dữ liệu này.
-- **BR-F02-07:** Độ hoàn thiện hồ sơ do FE tính trên 6 mục: trường và ngành, khóa, giới thiệu, kỹ năng, sở thích, có ít nhất một link.
+- **BR-F02-07:** Độ hoàn thiện hồ sơ do FE tính trên 6 mục: ngành, khóa, giới thiệu, kỹ năng, sở thích, có ít nhất một link.
 - **BR-F02-08:** Khách chưa đăng nhập cũng xem được hồ sơ công khai; danh mục trường, ngành, môn không cần đăng nhập.
 - **BR-F02-09:** Hồ sơ có tab **Giới thiệu | Bài viết**, hồ sơ của chính mình có thêm **Đã lưu** (chỉ chủ hồ sơ thấy). Tab "Bài viết" chỉ có bài người xem được xem (bài cộng đồng: chỉ thành viên, BR-F03-12). `/saved` chuyển sang `/profile/me?tab=saved`.
 - **BR-F02-10:** Ảnh đại diện và ảnh bìa:
@@ -62,7 +63,8 @@ Mỗi sinh viên có hồ sơ cho biết học trường nào, ngành gì, đang
 
 | Trường | Bắt buộc | Ràng buộc | Ghi chú |
 |---|---|---|---|
-| Trường, ngành | Có (để hoàn tất hồ sơ) | Ngành thuộc trường | |
+| Trường | Có | Theo đuôi email lúc đăng ký | Chỉ để xem |
+| Ngành | Có (để hoàn tất hồ sơ) | Thuộc trường, đang mở | |
 | Môn đang học | Không | Tối đa 12, thuộc ngành | Chỉ sửa ở onboarding |
 | Họ tên | Có | 2–50 ký tự | |
 | MSSV | Không | ≤ 20 ký tự, chỉ chữ không dấu và số | Ẩn với người khác |
@@ -75,7 +77,7 @@ Mỗi sinh viên có hồ sơ cho biết học trường nào, ngành gì, đang
 
 ## 6. Luồng chính
 
-1. Đăng ký xong (F01), FE mở `/onboarding`. Người dùng chọn trường, sau đó chọn ngành (danh sách lọc theo trường), rồi các môn (lọc theo ngành).
+1. Đăng ký xong (F01), FE mở `/onboarding`. Trường hiện sẵn, người dùng chọn ngành (danh sách của trường đó), rồi các môn (lọc theo ngành).
 2. Bấm **Hoàn tất**: FE gọi `PUT /profiles/me/academic`, BE đánh dấu hồ sơ hoàn tất, FE vào bảng tin.
 3. Ở `/profile/me`, bấm **Chỉnh sửa hồ sơ** để mở `/profile/edit`. Sửa xong thì lưu; còn thay đổi chưa lưu thì thanh dưới trang nhắc.
 4. Người khác xem hồ sơ ở `/users/:userId`, mở từ tên tác giả, thành viên hay kết quả tìm kiếm.
@@ -114,7 +116,7 @@ Endpoint của trường, ngành, môn và thông tin học thuật đã có tro
 
 ## 9. Giao diện
 
-- **`/onboarding`:** ba ô chọn nối nhau. Đổi trường thì xóa ngành và môn đã chọn.
+- **`/onboarding`:** trường chỉ để xem, rồi tới ô chọn ngành và danh sách môn. Đổi ngành thì xóa môn đã chọn.
 - **`/profile/me` và `/users/:userId`:** phần đầu trang (ảnh bìa 3:1, ảnh đại diện, tên, trường, ngành, khóa), bên dưới là các tab (BR-F02-09). Tab Giới thiệu gồm Kỹ năng, Sở thích, Liên kết và Dự án; mục nào trống thì hiện câu gợi ý. Trong lúc tải hiện khung xương (skeleton).
   - Hồ sơ của mình: nút máy ảnh ở góc avatar và nút "Đổi ảnh bìa" (luôn hiện, không chỉ khi rê chuột). Chưa có ảnh thì bấm là mở chọn ảnh; có ảnh rồi thì menu "Tải ảnh mới lên" / "Gỡ ảnh" (có xác nhận).
   - Hộp thoại cắt ảnh: kéo hoặc phím mũi tên để chọn vùng, thanh trượt hoặc phím +/− để phóng to.
@@ -125,8 +127,8 @@ Endpoint của trường, ngành, môn và thông tin học thuật đã có tro
 
 - ~~**Q-F02-01 (bảo mật):**~~ Đã sửa 24/12: `GET /users/:id` thêm `authorize(ADMIN)`, test AC-F02-12.
 - ~~**Q-F02-02:** Không đặt được ảnh đại diện.~~ — *Đã xử lý 24/12:* BR-F02-10.
-- **Q-F02-03:** `PATCH /profiles/me` nhận `universityId` / `majorId` nhưng không kiểm tra chúng có tồn tại và ngành có thuộc trường không. Onboarding (`PUT /profiles/me/academic`) thì có kiểm. — *Đề xuất:* dùng chung phần kiểm tra của `AcademicService`. — *Chặn:* không.
-- **Q-F02-04:** Nhóm `/profiles/*` và `/universities`, `/majors` chưa có trong `openapi.yaml`. — *Chặn:* không.
+- ~~**Q-F02-03:** `PATCH /profiles/me` không kiểm tra trường và ngành.~~ — *Đã xử lý 29/12:* không nhận `universityId` nữa, ngành dùng chung phần kiểm tra với onboarding (F14b).
+- **Q-F02-04:** Nhóm `/profiles/*` (trừ `/profiles/me/academic`) chưa có trong `openapi.yaml`. — *Chặn:* không.
 - **Q-F02-05:** Hồ sơ của tài khoản `BANNED` vẫn xem được. — *Đề xuất:* trả 404, giống cách F06 đã ẩn người bị khóa khỏi kết quả tìm kiếm. — *Chặn:* không.
 
 ## Lịch sử
@@ -136,3 +138,4 @@ Endpoint của trường, ngành, môn và thông tin học thuật đã có tro
 | 22/12 | Viết bù theo code hiện tại | Trưởng nhóm |
 | 24/12 | Đóng Q-F02-01: `GET /users/:id` chỉ Admin (AC-F02-12) | Trưởng nhóm |
 | 24/12 | Ảnh đại diện, ảnh bìa (BR-F02-10); tab Bài viết / Đã lưu trên hồ sơ (BR-F02-09); AC-F02-08 → 11 | Trưởng nhóm |
+| 29/12 | Trường lấy theo email đăng ký, không tự đổi được; Admin quản lý trường và ngành (F14b); đóng Q-F02-03 | Trưởng nhóm |

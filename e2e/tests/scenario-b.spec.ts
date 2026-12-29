@@ -63,7 +63,7 @@ test('Kịch bản B — lọc nhóm học theo môn / lớp / giảng viên, v�
     const group = results.first();
     await expect(group).toContainText(`Cơ sở dữ liệu · ${classCode}`);
     await expect(group).toContainText('Đang tuyển');
-    await expect(group).toContainText('0 / 3 thành viên');
+    await expect(group).toContainText('1/4 thành viên');
 
     await group.getByRole('link', { name: 'Xem và xin vào' }).click();
     await expect(b.page).toHaveURL(/\/posts\//);
@@ -92,7 +92,7 @@ test('Kịch bản B — lọc nhóm học theo môn / lớp / giảng viên, v�
   await test.step('Thẻ nhóm của B giờ dẫn thẳng vào Space', async () => {
     await b.page.goto(`/search?tab=groups&classCode=${encodeURIComponent(classCode)}`);
     const group = b.page.getByRole('tabpanel').locator('article').first();
-    await expect(group).toContainText('1 / 3 thành viên');
+    await expect(group).toContainText('2/4 thành viên');
     await expect(group.getByRole('link', { name: /Vào nhóm/ })).toBeVisible();
   });
 

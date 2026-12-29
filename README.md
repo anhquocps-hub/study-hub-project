@@ -1,6 +1,6 @@
 # UniSpace
 
-Monorepo đơn giản gồm React (`FE`), Node.js/Express (`BE`) và PostgreSQL. Docker Compose chỉ chạy database trong giai đoạn phát triển.
+Monorepo đơn giản gồm React (`FE`), Node.js/Express (`BE`) và PostgreSQL. Docker Compose chạy database, kèm hộp thư thử Mailpit nếu cần, trong giai đoạn phát triển.
 
 ## Yêu cầu
 
@@ -41,6 +41,25 @@ Monorepo đơn giản gồm React (`FE`), Node.js/Express (`BE`) và PostgreSQL.
 `FE/.env.example` bật API thật cho mọi tính năng (`VITE_REAL_API_FEATURES`). Muốn xem giao diện với dữ liệu giả, không cần BE, thì để trống dòng đó.
 
 Trên PowerShell, dùng `Copy-Item .env.example .env` thay cho `cp` nếu cần. Nếu PowerShell chặn `npm.ps1`, dùng `npm.cmd` thay cho `npm`.
+
+## Xem mail trên máy (Mailpit)
+
+Mặc định `BE/.env` để trống SMTP nên mã OTP chỉ in ra terminal BE. Muốn xem mail như người dùng nhận:
+
+1. Tại thư mục gốc: `docker compose up -d mailpit`.
+2. Điền vào các dòng `SMTP_*` có sẵn trong `BE/.env`, rồi khởi động lại BE:
+
+   ```sh
+   SMTP_HOST=localhost
+   SMTP_PORT=1025
+   SMTP_USER=dev
+   SMTP_PASS=dev
+   SMTP_FROM="UniSpace <no-reply@unispace.local>"
+   ```
+
+3. Mở `http://localhost:8025`. Mail quên mật khẩu và mã đăng ký đều vào đây, kể cả gửi tới địa chỉ không có thật như `22520001@gm.uit.edu.vn`. Không có mail nào ra ngoài Internet.
+
+Đã điền SMTP mà Mailpit chưa chạy thì mail không gửi được: trang quên mật khẩu vẫn báo đã gửi, lỗi chỉ hiện ở terminal BE. Muốn quay lại in mã ra terminal, để trống các dòng `SMTP_*`. Mail trong Mailpit mất khi container bị xóa hoặc khởi động lại.
 
 ## Database và migration
 
@@ -87,8 +106,9 @@ Kịch bản demo và cách chuẩn bị trước buổi demo: [specs/demo.md](s
 | `npm run db:seed` | Thêm dữ liệu mẫu; chạy lại nhiều lần không tạo trùng |
 | `npm run db:seed:extra` | Chạy sau `db:seed`: thêm khoảng 25 người dùng, 70 bài, 240 bình luận, 12 Space có chat, yêu cầu tham gia, lời mời, thông báo, báo cáo. Chạy lại không tạo trùng. `db:reset` không chạy lệnh này |
 | `npm run db:reset` | **Xóa sạch** database, chạy lại migration và seed — dùng trước buổi demo |
+| `npm run db:demo` | **Xóa sạch** database rồi chạy `db:reset` và `db:seed:extra`: dữ liệu đầy đủ cho mọi kịch bản demo. Khác với `db:seed:demo` (chỉ dựng dữ liệu quay video chặn thành viên) |
 | `npm run db:reindex` | Dựng lại chỉ mục tìm kiếm (F06) |
-| `npm run db:cleanup-e2e` | Xóa tài khoản và dữ liệu do E2E tạo (`e2e-*@example.com`) |
+| `npm run db:cleanup-e2e` | Xóa tài khoản và dữ liệu do E2E tạo (email bắt đầu bằng `e2e-`) |
 
 ## Kiểm thử
 

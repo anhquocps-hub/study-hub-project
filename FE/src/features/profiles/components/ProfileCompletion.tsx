@@ -3,7 +3,7 @@ import type { ProfileFormValues } from '../model/profile-form';
 import styles from './ProfileForm.module.css';
 
 const CHECKS: { label: string; isDone: (values: ProfileFormValues) => boolean }[] = [
-  { label: 'trường và ngành', isDone: (v) => v.universityId !== '' && v.majorId !== '' },
+  { label: 'ngành học', isDone: (v) => v.majorId !== '' },
   { label: 'khóa', isDone: (v) => v.cohort.trim() !== '' },
   { label: 'giới thiệu', isDone: (v) => v.bio.trim() !== '' },
   { label: 'kỹ năng', isDone: (v) => v.skills.length > 0 },
