@@ -12,7 +12,7 @@
 5. Chạy E2E một lần để chắc mọi thứ ổn: `cd e2e && npm test`. Phải thấy `2 passed`.
 6. Quay video dự phòng: `E2E_VIDEO=1 E2E_SLOWMO=300 npm test`. Lấy file `test-results/**/video.webm`, đổi tên theo kịch bản rồi để sẵn trên máy.
 7. Chạy lại `cd BE && npm run db:reset` để xóa dữ liệu vừa tạo khi quay video.
-8. Nạp dữ liệu đông người dùng cho kịch bản C: `cd BE && npm run db:seed:extra` (khoảng 30 người dùng, 85 bài, 12 nhóm có chat). Kịch bản A và B vẫn chạy được trên dữ liệu này.
+8. Nạp dữ liệu đông người dùng cho kịch bản C: `cd BE && npm run db:seed:extra` (khoảng 30 người dùng, 85 bài, 12 nhóm có chat). Kịch bản A và B vẫn chạy được trên dữ liệu này. Bước 7 và 8 gộp được thành một lệnh: `cd BE && npm run db:demo`.
 
 **Ngay trước khi demo:**
 
@@ -52,7 +52,7 @@ Làm trước A và B để người xem thấy sản phẩm khi đã có ngư�
 | 10 | A, B | Cả hai bấm **Campus Market** ở **KHÔNG GIAN NHÓM**. A gõ "Chào cả nhóm, tối nay họp kickoff nhé" → Enter. B trả lời "Ok anh" | Tin hiện ngay bên kia, không cần F5. Danh sách thành viên có Phong, Hương Giang, Thảo | "Ai được nhận cũng vào cùng một không gian, không phải lập nhóm Zalo riêng." |
 | 11 | A | **KHÔNG GIAN NHÓM** → **Hệ điều hành · OS203.L03** | Khoảng 20 tin nhắn cũ, có tin trả lời (trích tin gốc ở trên). Danh sách kênh có `#general` và `#tai-lieu` | "Đây là nhóm học đã làm việc được vài tuần." |
 
-**Lưu ý:** bước 6–10 thay đổi dữ liệu (Campus Market sẽ đủ người). Muốn tập lại thì chạy `cd BE && npm run db:reset` rồi `npm run db:seed:extra`.
+**Lưu ý:** bước 6–10 thay đổi dữ liệu (Campus Market sẽ đủ người). Muốn tập lại thì chạy `cd BE && npm run db:demo`.
 
 ## 3. Kịch bản A — Project (khoảng 5 phút)
 
@@ -99,7 +99,7 @@ Dữ liệu mẫu đã có vài nhóm lớp `DB01` của giảng viên "Nguyễn
 | 6 | A, B | Cả hai vào nhóm "Cơ sở dữ liệu · DB01" ở **KHÔNG GIAN NHÓM**. A gửi "Tối nay ôn chương 3 nhé", B trả lời "Ok, mình chuẩn bị đề cương" | Tin hiện ngay hai bên | |
 | 7 | B | Quay lại trang tìm kiếm (nút Back hoặc dán lại link bộ lọc) | Thẻ nhóm giờ là **1 / 3 thành viên**, nút đổi thành **Vào nhóm** | "Thông tin số chỗ cập nhật ngay, người đã vào thì đi thẳng vào nhóm." |
 
-**Nếu bước 3 ra 2 thẻ trở lên:** bạn đã tập B trước đó mà chưa reset. Chạy `npm run db:reset` rồi `npm run db:seed:extra`, hoặc dùng mã lớp khác như `DB02` ở cả bước 1 và 3.
+**Nếu bước 3 ra 2 thẻ trở lên:** bạn đã tập B trước đó mà chưa reset. Chạy `npm run db:demo`, hoặc dùng mã lớp khác như `DB02` ở cả bước 1 và 3.
 
 ## 5. Kịch bản D — Quản trị hệ thống (khoảng 5–6 phút)
 
@@ -118,7 +118,7 @@ Dữ liệu mẫu đã có vài nhóm lớp `DB01` của giảng viên "Nguyễn
 | Hai tài khoản `spam.shop`, `fake.recruiter` | 2 báo cáo **Đã xử lý** (đã khóa) |
 | Cộng đồng "CTF & An toàn thông tin" của Đỗ Quốc Khánh | Chờ duyệt |
 
-Trước khi bắt đầu, thanh bên admin phải hiện **1 mới** ở mục 2 và **5** ở mục 5. Nếu số khác, dữ liệu đã bị dùng: chạy lại `npm run db:reset` rồi `npm run db:seed:extra`.
+Trước khi bắt đầu, thanh bên admin phải hiện **1 mới** ở mục 2 và **5** ở mục 5. Nếu số khác, dữ liệu đã bị dùng: chạy lại `npm run db:demo`.
 
 ### D1. Sinh viên báo cáo vi phạm (1 phút)
 
@@ -180,7 +180,7 @@ Trước khi bắt đầu, thanh bên admin phải hiện **1 mới** ở mục 
 - **Thiếu giờ:** bỏ bước 3, 6, 12, 21–23, 32–35.
 - **Nếu bị hỏi "gỡ bài rồi báo cáo của bài Tuyển cộng tác viên thì sao":** mở báo cáo đó ở Xử lý báo cáo → **Gỡ nội dung**. Cả 2 báo cáo đóng cùng lúc như bước 11.
 - **Nếu số trên thanh bên không đổi:** bấm sang mục khác rồi quay lại. Số tải lại theo mỗi thao tác, F5 cũng được.
-- **Tập lại:** các bước 4, 11, 14, 17, 20, 22 thay đổi dữ liệu (bước 29–34 tự trả lại nếu làm đủ bước mở khóa). Chạy `cd BE && npm run db:reset` rồi `npm run db:seed:extra`, sau đó kiểm tra thanh bên hiện **1 mới** và **5**.
+- **Tập lại:** các bước 4, 11, 14, 17, 20, 22 thay đổi dữ liệu (bước 29–34 tự trả lại nếu làm đủ bước mở khóa). Chạy `cd BE && npm run db:demo`, sau đó kiểm tra thanh bên hiện **1 mới** và **5**.
 
 ## 6. Phần thêm, nếu còn thời gian (khoảng 4 phút)
 

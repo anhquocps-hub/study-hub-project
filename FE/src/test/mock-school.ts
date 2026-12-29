@@ -12,6 +12,7 @@ export const MOCK_SCHOOL_DOMAINS: Record<string, string[]> = {
   hcmut: ['hcmut.edu.vn'],
   hcmute: ['student.hcmute.edu.vn'],
   ueh: ['st.ueh.edu.vn'],
+  ussh: ['hcmussh.edu.vn'],
 };
 
 interface Challenge {

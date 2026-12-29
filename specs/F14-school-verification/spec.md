@@ -54,7 +54,7 @@ Xác minh chứng minh **người dùng thuộc trường**, không chứng minh
 | `school_verifications` | Mỗi người tối đa một dòng: `user_id` (unique), `university_id`, `email` (unique), `verified_at` |
 | `school_email_challenges` | Mã đang chờ: `user_id`, `university_id`, `email`, `code_hash`, `attempts`, `expires_at`. Giữ 1 ngày để đếm số lần gửi |
 
-Seed: tên miền 5 trường mẫu (uit `gm.uit.edu.vn`, hcmus `student.hcmus.edu.vn`, hcmut `hcmut.edu.vn`, hcmute `student.hcmute.edu.vn`, ueh `st.ueh.edu.vn`); chỉ điền khi trường chưa có tên miền. Tài khoản mẫu `@studyhub.vn` được đánh dấu đã xác minh. Mỗi trường có một cộng đồng chung do Admin tạo.
+Seed: tên miền 6 trường mẫu (uit `gm.uit.edu.vn`, hcmus `student.hcmus.edu.vn`, hcmut `hcmut.edu.vn`, hcmute `student.hcmute.edu.vn`, ueh `st.ueh.edu.vn`, ussh `hcmussh.edu.vn`); chỉ điền khi trường chưa có tên miền. Tài khoản mẫu `@studyhub.vn` được đánh dấu đã xác minh. Mỗi trường có một cộng đồng chung do Admin tạo.
 
 ## 6. Luồng chính
 
@@ -101,7 +101,7 @@ Thêm vào dữ liệu có sẵn: `schoolVerified` ở hồ sơ, thành viên c�
 
 ## 10. Câu hỏi còn mở
 
-- **Q-F14-01:** Tên miền email của các trường mẫu là dự đoán, cần đối chiếu với từng trường trước khi deploy (Admin sửa được trên giao diện).
+- **Q-F14-01:** Đối chiếu tên miền 29/12: hcmute, hcmus, hcmut, ussh khớp tài liệu các trường công bố; uit do trưởng nhóm xác nhận. Còn **ueh** `st.ueh.edu.vn` là dự đoán, cần kiểm tra trước khi deploy (Admin sửa được trên giao diện). Đuôi của hcmut và ussh được dùng chung với cán bộ nên chỉ chứng minh là người của trường, không chắc là sinh viên.
 - **Q-F14-02:** Khi deploy cần dịch vụ gửi mail có SPF/DKIM; gửi từ SMTP cá nhân dễ bị mail trường chặn hoặc đẩy vào Spam.
 - **Q-F14-03:** Chưa giới hạn số lần gửi theo IP (đã có giới hạn theo tài khoản).
 
@@ -110,3 +110,4 @@ Thêm vào dữ liệu có sẵn: `schoolVerified` ở hồ sơ, thành viên c�
 | Ngày | Nội dung | Người sửa |
 |---|---|---|
 | 24/12 | Tạo spec, triển khai đủ BE / FE / test / e2e H | Trưởng nhóm |
+| 29/12 | Thêm trường mẫu USSH; đối chiếu tên miền các trường (Q-F14-01) | Trưởng nhóm |

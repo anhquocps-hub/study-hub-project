@@ -23,8 +23,8 @@ Sinh viên tạo tài khoản bằng email, đăng nhập và giữ phiên an to
 - Giới hạn đăng nhập sai: khóa tạm 15 phút sau 5 lần sai (BR-F01-11).
 
 **Ngoài phạm vi**
-- Đăng nhập SSO, Google hay Zalo: nút hiển thị nhưng không làm gì.
-- "Ghi nhớ đăng nhập": ô hiển thị nhưng không đổi hành vi.
+- Đăng nhập SSO, Google hay Zalo: không làm. Giao diện không có nút nào cho các cách này.
+- Đổi email đăng nhập, tự xóa tài khoản.
 - Xác minh email khi đăng ký, đăng nhập bằng số điện thoại, xác thực 2 lớp.
 - Quản lý tài khoản của Admin (khóa, đổi vai trò). Phần này thuộc F12; hiện mới có trang `/admin/users`.
 
@@ -137,3 +137,4 @@ Chi tiết ở [`specs/api/openapi.yaml`](../api/openapi.yaml), tag `F01`. `/aut
 | 22/12 | Viết bù theo code hiện tại | Trưởng nhóm |
 | 24/12 | Giới hạn đăng nhập sai (BR-F01-11, AC-F01-11, 12); ân hạn refresh chỉ cho token xoay vòng (BR-F01-06, AC-F01-13); test API F01; đóng Q-F01-01, 04, 05 | Trưởng nhóm |
 | 24/12 | BE kiểm luật mật khẩu và MSSV (BR-F01-02, AC-F01-14); thêm `/auth/*` vào OpenAPI; đóng Q-F01-02, 03 | Trưởng nhóm |
+| 29/12 | Sửa phần ngoài phạm vi: nút SSO / Google / Zalo và ô "Ghi nhớ đăng nhập" đã gỡ khỏi giao diện; chốt không làm đổi email, tự xóa tài khoản, xác thực 2 lớp | Trưởng nhóm |
