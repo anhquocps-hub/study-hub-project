@@ -125,7 +125,7 @@ Test FE nhạy với việc máy bận. Đừng chạy cùng lúc với build ha
 
 ## Cấu hình
 
-- `BE/.env`: `DATABASE_URL`, `PORT`, `CLIENT_ORIGIN`.
+- `BE/.env`: `DATABASE_URL`, `PORT`, `CLIENT_ORIGIN` (địa chỉ FE; đặt sai thì mọi thao tác ghi bị 403 `ORIGIN_NOT_ALLOWED` và chat không kết nối được).
 - `FE/.env`: `VITE_API_BASE_URL`.
 - `compose.yaml`: tài khoản PostgreSQL mặc định chỉ dành cho phát triển cục bộ. Đổi thông tin này và `DATABASE_URL` tương ứng trước khi dùng ở môi trường khác.
 

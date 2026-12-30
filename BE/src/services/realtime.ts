@@ -1,6 +1,7 @@
 import type { Server as HttpServer } from 'node:http';
 import { Server, type Socket } from 'socket.io';
 import { verifyAccessToken } from '../utils/jwt.js';
+import { clientOrigin, isAllowedOrigin } from '../utils/origin.js';
 
 /**
  * Socket.IO của F09 (spec mục 8.2). Socket chỉ để server đẩy sự kiện xuống;
@@ -124,7 +125,7 @@ function disconnected(userId: string) {
       connections.delete(userId);
       typingAt.delete(userId);
       onPresence(userId, false);
-    }, PRESENCE_GRACE_MS),
+    }, PRESENCE_GRACE_MS).unref(),
   );
 }
 
@@ -133,7 +134,9 @@ const channelRoom = (channelId: string) => `channel:${channelId}`;
 
 export function initRealtime(server: HttpServer) {
   io = new Server(server, {
-    cors: { origin: process.env.CLIENT_ORIGIN ?? 'http://localhost:5173', credentials: true },
+    cors: { origin: clientOrigin(), credentials: true },
+    // BR-F01-13: CORS không áp dụng cho WebSocket, nên phải tự kiểm tra trang đang kết nối.
+    allowRequest: (req, callback) => callback(null, isAllowedOrigin(req.headers.origin)),
   });
 
   io.use((socket, next) => {

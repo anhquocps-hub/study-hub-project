@@ -65,6 +65,7 @@ Sinh viên tạo tài khoản bằng email trường, đăng nhập và giữ ph
   1. Thử 10 lần với cùng email + IP, hoặc 30 lần từ một IP (với bất kỳ email nào), trong 15 phút thì bị khóa thử mã 15 phút. Lớp theo IP bỏ qua địa chỉ loopback như BR-F01-11.
   2. Đang bị khóa thì nhận 429, mã `OTP_LOCKED`, header `Retry-After`, kể cả khi mã đúng.
   3. Email không có tài khoản cũng bị đếm như thường. Mã đúng thì xóa bộ đếm của cặp email + IP.
+- **BR-F01-13:** Chỉ trang UniSpace (`CLIENT_ORIGIN`) được dùng phiên đăng nhập của người dùng. Request ghi dữ liệu (POST, PUT, PATCH, DELETE) có `Origin` khác thì nhận 403, mã `ORIGIN_NOT_ALLOWED`; socket có `Origin` khác thì bị từ chối lúc kết nối. Không có `Origin` (curl, test) thì vẫn được chấp nhận.
 
 ## 5. Dữ liệu
 
@@ -100,6 +101,8 @@ Sinh viên tạo tài khoản bằng email trường, đăng nhập và giữ ph
 - **AC-F01-14:** *Given* gọi thẳng API *When* đăng ký với mật khẩu thiếu chữ số hoặc thiếu chữ cái *Then* nhận 400 ở đúng trường, không tạo tài khoản. Đặt lại mật khẩu với mật khẩu mới thiếu chữ số cũng nhận 400.
 - **AC-F01-15:** *Given* tài khoản đã nhận 5 mã đặt lại mật khẩu trong một giờ *When* xin thêm *Then* nhận cùng câu trả lời nhưng không có mã mới. Mã cũ nhất đã quá một giờ thì xin được tiếp.
 - **AC-F01-16:** *Given* đã thử mã OTP 10 lần với cùng email + IP *When* thử lần thứ 11 *Then* nhận 429 `OTP_LOCKED` kèm `Retry-After`, dù email có tài khoản hay không.
+- **AC-F01-17:** *Given* đang đăng nhập *When* một trang web khác gửi request ghi dữ liệu tới BE *Then* nhận 403 `ORIGIN_NOT_ALLOWED`, không có gì thay đổi. Trang UniSpace vẫn gọi bình thường.
+- **AC-F01-18:** *Given* đang đăng nhập *When* một trang web khác mở socket tới BE *Then* bị từ chối, không nhận được sự kiện nào.
 
 ## 8. API
 
@@ -147,3 +150,4 @@ Chi tiết ở [`specs/api/openapi.yaml`](../api/openapi.yaml), tag `F01`. `/aut
 | 29/12 | Đăng ký bằng email trường, nhập mã mới có tài khoản (F14b): sửa BR-F01-03, AC-F01-01, luồng, API | Trưởng nhóm |
 | 29/12 | Bỏ MSSV khỏi form đăng ký, lấy từ email trường (BR-F14b-22): sửa BR-F01-02, AC-F01-14 | Trưởng nhóm |
 | 30/12 | Giới hạn 5 mã đặt lại mật khẩu mỗi giờ (BR-F01-09) và số lần thử mã (BR-F01-12, AC-F01-15, 16) | Trưởng nhóm |
+| 30/12 | Chỉ nhận request ghi dữ liệu và socket từ trang UniSpace (BR-F01-13, AC-F01-17, 18) | Trưởng nhóm |

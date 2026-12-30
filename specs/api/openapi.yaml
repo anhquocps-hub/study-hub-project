@@ -7,6 +7,9 @@ info:
     Quy ước chung xem `specs/constitution.md` mục 3. Mỗi nhóm endpoint gắn tag theo mã feature (F05, F07…)
     và trỏ về spec tương ứng trong `specs/`.
 
+    Mọi request ghi dữ liệu (POST, PUT, PATCH, DELETE) có header `Origin` khác địa chỉ FE đều bị từ chối: 403
+    `ORIGIN_NOT_ALLOWED` (BR-F01-13). Không có `Origin` (công cụ test) thì vẫn được chấp nhận.
+
     Một số endpoint F02 Profile có từ trước khi áp dụng spec-driven chưa có trong file này.
   license:
     name: Private

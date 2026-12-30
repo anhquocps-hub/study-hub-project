@@ -2,6 +2,7 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
 import { errorHandler } from './middlewares/error.middleware.js';
+import { rejectForeignOrigin } from './middlewares/origin.middleware.js';
 import { academicRouter } from './routes/academic.routes.js';
 import { adminRouter, reportRouter } from './routes/admin.routes.js';
 import { authRouter } from './routes/auth.routes.js';
@@ -18,6 +19,7 @@ import { universityRouter } from './routes/university.routes.js';
 import { spaceRouter } from './routes/space.routes.js';
 import { suggestionRouter } from './routes/suggestion.routes.js';
 import { userRouter } from './routes/user.routes.js';
+import { clientOrigin } from './utils/origin.js';
 
 export const app = express();
 // Đứng sau reverse proxy thì đặt TRUST_PROXY (vd "1" hoặc "loopback") để req.ip là IP thật của người dùng
@@ -29,10 +31,11 @@ if (process.env.TRUST_PROXY) {
 
 app.use(
   cors({
-    origin: process.env.CLIENT_ORIGIN ?? 'http://localhost:5173',
+    origin: clientOrigin(),
     credentials: true,
   })
 );
+app.use(rejectForeignOrigin);
 app.use(cookieParser());
 app.use(express.json());
 
