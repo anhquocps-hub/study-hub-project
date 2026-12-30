@@ -54,6 +54,13 @@ function lockedError(ms: number) {
   ).withCode("LOGIN_LOCKED");
 }
 
+/** BR-F01-09: số mã đặt lại mật khẩu gửi tối đa cho một tài khoản mỗi giờ. */
+const MAX_RESET_OTPS_PER_HOUR = 5;
+const HOUR_MS = 60 * 60_000;
+/** BR-F01-12: số lần thử mã đặt lại mật khẩu, theo email + IP và theo IP. Đếm riêng với đăng nhập sai. */
+const resetOtpThrottle = new LoginThrottle({ maxFails: 10, ipMaxFails: 30, windowMs: 15 * 60_000, lockMs: 15 * 60_000 });
+setInterval(() => resetOtpThrottle.sweep(), 60_000).unref();
+
 export class AuthService {
   /** Cấp access token và refresh token cho người vừa đăng nhập hoặc vừa đăng ký xong. */
   static async issueSession(user: Pick<User, 'id' | 'email' | 'role' | 'fullName'>, profileCompleted: boolean): Promise<AuthResult> {
@@ -253,14 +260,17 @@ export class AuthService {
     const delivery = await prisma.$transaction(async (tx) => {
       await lockResetAccount(tx, user.id);
       const now = new Date();
-      const recent = await tx.passwordResetToken.findFirst({
+      const sent = await tx.passwordResetToken.findMany({
         where: {
           userId: user.id, type: ResetTokenType.OTP,
-          createdAt: { gt: new Date(now.getTime() - 60_000) },
+          createdAt: { gt: new Date(now.getTime() - HOUR_MS) },
         },
-        select: { id: true },
+        orderBy: { createdAt: 'desc' },
+        select: { createdAt: true },
       });
-      if (recent) return null;
+      // Không báo lỗi khi hết lượt: câu trả lời khác đi sẽ lộ email này có tài khoản.
+      if (sent.length >= MAX_RESET_OTPS_PER_HOUR) return null;
+      if (sent.length > 0 && now.getTime() - sent[0].createdAt.getTime() < 60_000) return null;
 
       const id = crypto.randomUUID();
       const otp = crypto.randomInt(100000, 1000000).toString();
@@ -289,8 +299,19 @@ export class AuthService {
     return response;
   }
 
-  static async verifyResetOtp(email: string, otp: string): Promise<{ resetToken: string }> {
+  static async verifyResetOtp(email: string, otp: string, ip = 'unknown'): Promise<{ resetToken: string }> {
     const invalidOtp = 'Mã OTP không hợp lệ hoặc đã hết hạn.';
+    const lockedMs = resetOtpThrottle.lockedFor(email, ip);
+    if (lockedMs > 0) {
+      throw new TooManyRequestsError(
+        `Bạn đã thử quá nhiều mã. Vui lòng thử lại sau ${Math.ceil(lockedMs / 60_000)} phút.`,
+        Math.ceil(lockedMs / 1000),
+      ).withCode('OTP_LOCKED');
+    }
+    // Đếm trước khi kiểm tra mã, để nhiều request gửi cùng lúc không vượt giới hạn; mã đúng thì xóa bộ đếm email + IP.
+    // Email không có tài khoản cũng bị đếm như thường, nên không lộ email nào tồn tại.
+    resetOtpThrottle.recordFailure(email, ip);
+
     const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
     if (!user) throw new BadRequestError(invalidOtp);
 
@@ -328,6 +349,7 @@ export class AuthService {
     });
 
     if (!resetToken) throw new BadRequestError(invalidOtp);
+    resetOtpThrottle.recordSuccess(email, ip);
     return { resetToken };
   }
 

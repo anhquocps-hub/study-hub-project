@@ -49,7 +49,7 @@ Sinh viên tạo tài khoản bằng email trường, đăng nhập và giữ ph
 - **BR-F01-08:** Tài khoản `BANNED` bị từ chối (403) khi đăng nhập, khi refresh và ở mọi API cần đăng nhập. BE kiểm trạng thái ở mỗi request, nên bị khóa giữa phiên cũng bị đẩy ra ngay; FE về trang đăng nhập và hiện lý do.
 - **BR-F01-09:** Luồng quên mật khẩu:
   1. Gửi email: luôn trả cùng một câu, dù email có tồn tại hay không.
-  2. Mã OTP có 6 chữ số, hết hạn sau 5 phút. Mỗi tài khoản xin mã tối đa 1 lần mỗi 60 giây; mã mới làm mã cũ hết hiệu lực.
+  2. Mã OTP có 6 chữ số, hết hạn sau 5 phút. Mỗi tài khoản xin mã tối đa 1 lần mỗi 60 giây và 5 mã mỗi giờ; quá giới hạn thì không gửi mã nhưng câu trả lời vẫn như cũ. Mã mới làm mã cũ hết hiệu lực.
   3. Nhập sai mã 5 lần thì mã bị hủy.
   4. Mã đúng thì đổi lấy reset token, hết hạn sau 10 phút và chỉ dùng một lần.
   5. Đặt mật khẩu mới xong thì mọi phiên đang mở của tài khoản bị thu hồi.
@@ -61,6 +61,10 @@ Sinh viên tạo tài khoản bằng email trường, đăng nhập và giữ ph
   4. Còn ≤ 2 lần thử thì câu báo sai kèm "Còn N lần thử trước khi bị tạm khóa 15 phút."
   5. Đăng nhập đúng thì xóa bộ đếm của cặp email + IP.
   6. Ngưỡng đổi được bằng `LOGIN_MAX_FAILS`, `LOGIN_IP_MAX_FAILS`, `LOGIN_LOCK_MINUTES`. Đứng sau reverse proxy thì đặt `TRUST_PROXY` để BE lấy đúng IP người dùng. Chạy nhiều tiến trình BE thì mỗi tiến trình đếm riêng.
+- **BR-F01-12:** Giới hạn thử mã OTP đặt lại mật khẩu (đếm trong bộ nhớ, riêng với BR-F01-11):
+  1. Thử 10 lần với cùng email + IP, hoặc 30 lần từ một IP (với bất kỳ email nào), trong 15 phút thì bị khóa thử mã 15 phút. Lớp theo IP bỏ qua địa chỉ loopback như BR-F01-11.
+  2. Đang bị khóa thì nhận 429, mã `OTP_LOCKED`, header `Retry-After`, kể cả khi mã đúng.
+  3. Email không có tài khoản cũng bị đếm như thường. Mã đúng thì xóa bộ đếm của cặp email + IP.
 
 ## 5. Dữ liệu
 
@@ -94,10 +98,12 @@ Sinh viên tạo tài khoản bằng email trường, đăng nhập và giữ ph
 - **AC-F01-12:** *Given* đã sai 4 lần *When* đăng nhập đúng *Then* bộ đếm về 0 (sai thêm 4 lần vẫn chỉ là 401).
 - **AC-F01-13:** *Given* vừa đăng xuất, hoặc vừa đặt lại mật khẩu *When* dùng lại refresh token cũ (dù chưa tới 15 giây) *Then* nhận 401.
 - **AC-F01-14:** *Given* gọi thẳng API *When* đăng ký với mật khẩu thiếu chữ số hoặc thiếu chữ cái *Then* nhận 400 ở đúng trường, không tạo tài khoản. Đặt lại mật khẩu với mật khẩu mới thiếu chữ số cũng nhận 400.
+- **AC-F01-15:** *Given* tài khoản đã nhận 5 mã đặt lại mật khẩu trong một giờ *When* xin thêm *Then* nhận cùng câu trả lời nhưng không có mã mới. Mã cũ nhất đã quá một giờ thì xin được tiếp.
+- **AC-F01-16:** *Given* đã thử mã OTP 10 lần với cùng email + IP *When* thử lần thứ 11 *Then* nhận 429 `OTP_LOCKED` kèm `Retry-After`, dù email có tài khoản hay không.
 
 ## 8. API
 
-Chi tiết ở [`specs/api/openapi.yaml`](../api/openapi.yaml), tag `F01`. `/auth/login` có thêm phản hồi 429 `LOGIN_LOCKED` (BR-F01-11).
+Chi tiết ở [`specs/api/openapi.yaml`](../api/openapi.yaml), tag `F01`. `/auth/login` có thêm phản hồi 429 `LOGIN_LOCKED` (BR-F01-11), `/auth/verify-reset-otp` có 429 `OTP_LOCKED` (BR-F01-12).
 
 | Method | Path | Mục đích |
 |---|---|---|
@@ -140,3 +146,4 @@ Chi tiết ở [`specs/api/openapi.yaml`](../api/openapi.yaml), tag `F01`. `/aut
 | 29/12 | Sửa phần ngoài phạm vi: nút SSO / Google / Zalo và ô "Ghi nhớ đăng nhập" đã gỡ khỏi giao diện; chốt không làm đổi email, tự xóa tài khoản, xác thực 2 lớp | Trưởng nhóm |
 | 29/12 | Đăng ký bằng email trường, nhập mã mới có tài khoản (F14b): sửa BR-F01-03, AC-F01-01, luồng, API | Trưởng nhóm |
 | 29/12 | Bỏ MSSV khỏi form đăng ký, lấy từ email trường (BR-F14b-22): sửa BR-F01-02, AC-F01-14 | Trưởng nhóm |
+| 30/12 | Giới hạn 5 mã đặt lại mật khẩu mỗi giờ (BR-F01-09) và số lần thử mã (BR-F01-12, AC-F01-15, 16) | Trưởng nhóm |

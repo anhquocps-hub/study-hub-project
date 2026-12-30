@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { prisma } from '../db/client.js';
 import { AuthService } from '../services/auth.service.js';
-import { BadRequestError } from '../utils/errors.js';
+import { BadRequestError, TooManyRequestsError } from '../utils/errors.js';
 import { comparePassword } from '../utils/hash.js';
 import { setResetOtpSenderForTest } from '../utils/mailer.js';
 
@@ -56,6 +56,24 @@ try {
   assert.equal(await prisma.refreshToken.count({ where: { ...account, revokedAt: null } }), 0);
   const updated = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
   assert.ok(await comparePassword(password, updated.passwordHash));
+
+  // AC-F01-15: 5 mã mỗi giờ; mã cũ nhất quá một giờ thì xin được tiếp.
+  await ageOtp();
+  await AuthService.forgotPassword(email);
+  assert.equal(deliveries.length, 5);
+  await ageOtp();
+  assert.deepEqual(await AuthService.forgotPassword(email), generic);
+  assert.equal(deliveries.length, 5, 'mã thứ 6 trong giờ không được gửi');
+  const oldest = await grants.findFirstOrThrow({ where: { ...account, type: 'OTP' } });
+  await grants.update({ where: { id: oldest.id }, data: { createdAt: new Date(Date.now() - 61 * 60_000) } });
+  await AuthService.forgotPassword(email);
+  assert.equal(deliveries.length, 6);
+
+  // AC-F01-16: một IP dò mã trên nhiều email thì bị khóa sau 30 lần; IP khác không bị ảnh hưởng.
+  const attempt = (n: number, ip: string) => AuthService.verifyResetOtp(`do-${n}-${email}`, '000000', ip);
+  for (let n = 0; n < 30; n++) await assert.rejects(attempt(n, '203.0.113.9'), BadRequestError);
+  await assert.rejects(attempt(30, '203.0.113.9'), TooManyRequestsError);
+  await assert.rejects(attempt(30, '203.0.113.10'), BadRequestError);
   console.log('OTP PostgreSQL tests passed');
 } finally {
   setResetOtpSenderForTest(null);

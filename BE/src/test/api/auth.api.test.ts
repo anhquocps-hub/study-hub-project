@@ -147,6 +147,39 @@ test('AC-F01-09: OTP nhập sai 5 lần thì mã bị hủy, kể cả nhập đ
   assert.equal((await send('POST', '/auth/verify-reset-otp', { email: user.email, otp: '654321' })).status, 400);
 });
 
+test('AC-F01-15: tối đa 5 mã đặt lại mật khẩu mỗi giờ; hết lượt vẫn trả cùng một câu', async () => {
+  const user = await signUp('gioihanma', 'hcmute');
+  const otps = { userId: user.id, type: 'OTP' as const };
+  const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+  for (const minutes of [50, 40, 30, 20, 10]) {
+    await prisma.passwordResetToken.create({
+      data: { ...otps, tokenHash: crypto.randomUUID(), createdAt: ago(minutes), expiresAt: ago(minutes - 5), usedAt: ago(minutes) },
+    });
+  }
+  const forgot = (email: string) => send('POST', '/auth/forgot-password', { email });
+
+  const capped = await forgot(user.email);
+  const unknown = await forgot(`khong-co-${RUN}@example.com`);
+  assert.equal(capped.status, 200);
+  assert.deepEqual(capped.json, unknown.json, 'không lộ email có tài khoản');
+  assert.equal(await prisma.passwordResetToken.count({ where: otps }), 5, 'không tạo mã thứ 6');
+});
+
+test('AC-F01-16: thử mã OTP 10 lần thì khóa (429 OTP_LOCKED), kể cả mã đúng và email không có tài khoản', async () => {
+  const user = await signUp('thuma', 'hcmute');
+  await seedOtp(user.id, '654321');
+  for (const email of [user.email, `khong-otp-${RUN}@example.com`]) {
+    const verify = (otp: string) => send('POST', '/auth/verify-reset-otp', { email, otp });
+    // Gửi cùng lúc: vẫn chỉ 10 lần được kiểm tra
+    const replies = await Promise.all(Array.from({ length: 15 }, () => verify('111111')));
+    assert.equal(replies.filter((r) => r.status === 400).length, 10, email);
+    assert.equal(replies.filter((r) => r.status === 429).length, 5, email);
+    const locked = await verify('654321');
+    assert.equal(locked.status, 429, email);
+    assert.equal(locked.json.code, 'OTP_LOCKED');
+  }
+});
+
 test('AC-F01-11: sai mật khẩu 5 lần thì khóa đăng nhập 15 phút (429 + Retry-After), kể cả khi sau đó nhập đúng', async () => {
   const user = await signUp('khoa', 'hcmute');
   const replies = [];

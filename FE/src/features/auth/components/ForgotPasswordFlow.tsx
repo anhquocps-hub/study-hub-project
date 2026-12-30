@@ -178,6 +178,7 @@ function OtpStep({
       <div className={styles.otpArea}>
         <OtpInput value={otp} onChange={setOtp} error={isExpired ? 'expired' : undefined} />
         <p className={styles.micro}>Có thể dán cả 6 số cùng lúc.</p>
+        <p className={styles.micro}>Không thấy thư? Hãy kiểm tra mục Spam. Mỗi tài khoản nhận tối đa 5 mã trong một giờ.</p>
 
         {isExpired && <Alert>Mã đã hết hạn, vui lòng gửi lại mã.</Alert>}
         {!isExpired && verifyError && <Alert>{verifyError}</Alert>}
