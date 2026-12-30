@@ -123,7 +123,7 @@ export class AuthController {
 
   static async verifyResetOtp(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const result = await AuthService.verifyResetOtp(req.body.email, req.body.otp);
+      const result = await AuthService.verifyResetOtp(req.body.email, req.body.otp, req.ip);
       res.status(200).json(result);
     } catch (error) {
       next(error);

@@ -137,8 +137,9 @@ export function initRealtime(server: HttpServer) {
   });
 
   io.use((socket, next) => {
-    const token = tokenFrom(socket);
     try {
+      // Trong try: cookie sai định dạng làm decodeURIComponent ném lỗi, để lọt ra ngoài sẽ dừng cả server.
+      const token = tokenFrom(socket);
       if (!token) throw new Error('missing');
       socket.data.userId = verifyAccessToken(token).userId;
       next();

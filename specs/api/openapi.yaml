@@ -306,7 +306,7 @@ paths:
       tags: [F01]
       operationId: forgotPassword
       summary: Gửi mã OTP 6 số đặt lại mật khẩu qua email (BR-F01-09)
-      description: Luôn trả cùng một câu dù email có tài khoản hay không. Gửi lại trong 60 giây thì không gửi mã mới.
+      description: Luôn trả cùng một câu dù email có tài khoản hay không. Gửi lại trong 60 giây, hoặc quá 5 mã trong một giờ, thì không gửi mã mới.
       security: []
       requestBody:
         required: true
@@ -332,7 +332,9 @@ paths:
       tags: [F01]
       operationId: verifyResetOtp
       summary: Đổi mã OTP lấy `resetToken` (BR-F01-09)
-      description: Mã sống 10 phút. Nhập sai 5 lần thì mã bị hủy.
+      description: |
+        Mã sống 5 phút. Nhập sai 5 lần thì mã bị hủy. Thử quá 10 lần với cùng email + IP, hoặc 30 lần từ một IP,
+        trong 15 phút thì trả 429 `OTP_LOCKED` kèm `Retry-After` (BR-F01-12).
       security: []
       requestBody:
         required: true
@@ -356,6 +358,16 @@ paths:
                   resetToken: { type: string, pattern: '^[a-f0-9]{64}$' }
         '400':
           $ref: '#/components/responses/BadRequest'
+        '429':
+          description: Thử mã quá nhiều lần (`code = OTP_LOCKED`)
+          headers:
+            Retry-After:
+              description: Số giây còn phải chờ
+              schema: { type: integer }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
   /auth/reset-password:
     post:
