@@ -4,6 +4,7 @@
   gap: 0;
   padding: 24px;
   color: var(--ui-text);
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .muted {
@@ -44,9 +45,8 @@
 }
 
 .totalCount {
-  font-family: var(--font-mono);
   font-weight: 600;
-  color: var(--ui-accent);
+  color: var(--ui-text);
 }
 
 .globalActions {
@@ -69,12 +69,11 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
+  height: 36px;
   padding: 8px 12px;
   border: 0;
-  border-radius: var(--ui-radius-xs);
+  border-radius: var(--ui-radius-sm);
   background: var(--ui-chip);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   font-size: var(--font-size-xs);
   font-weight: 500;
   line-height: 16px;
@@ -88,14 +87,13 @@
 }
 
 .primarySmall {
-  height: 32px;
+  height: 36px;
   padding: 8px 12px;
-  border-radius: var(--ui-radius-xs);
+  border-radius: var(--ui-radius-sm);
   background: var(--ui-accent);
   font-size: var(--font-size-xs);
   font-weight: 500;
   color: var(--ui-on-accent);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--ui-accent) 20%, transparent);
   cursor: default;
 }
 
@@ -109,29 +107,19 @@
 
 .stat {
   display: grid;
-  gap: 8px;
-  padding: 14px;
-  border-radius: var(--ui-radius-xs);
+  gap: 4px;
+  padding: 16px;
+  border-radius: var(--ui-radius-md);
   background: var(--ui-card);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--ui-border-soft);
 }
 
 .statLabel {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
   font-size: var(--font-size-xs);
   font-weight: 500;
   line-height: 20px;
-  letter-spacing: 0.55px;
-  color: var(--ui-text-3);
-}
-
-.liveDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ui-green);
+  color: var(--ui-text-2);
 }
 
 .statValueRow {
@@ -141,27 +129,10 @@
 }
 
 .statValue {
-  font-family: var(--font-mono);
   font-size: var(--font-size-3xl);
   font-weight: 600;
   line-height: 32px;
-}
-
-.stat_text,
-.stat_accent {
-  color: var(--ui-text);
-}
-
-.stat_green {
-  color: var(--ui-green);
-}
-
-.stat_purple {
-  color: var(--ui-purple);
-}
-
-.stat_red {
-  color: var(--ui-red);
+  font-variant-numeric: tabular-nums;
 }
 
 .statAside {
@@ -170,77 +141,12 @@
   color: var(--ui-text-2);
 }
 
-.statAside_text {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  color: var(--ui-green);
-}
-
-.statAside_purple {
-  padding: 0 6px;
-  border-radius: var(--ui-radius-xs);
-  background: var(--ui-purple-strong);
-  font-size: var(--font-size-xs);
-  color: var(--ui-purple-text);
-}
-
-.statAside_red {
-  padding: 0 6px;
-  border-radius: var(--ui-radius-xs);
-  background: var(--ui-red-strong);
-  font-size: var(--font-size-xs);
-  color: var(--ui-red-text);
-}
-
-.statAside_accent {
-  color: var(--ui-accent);
-}
-
-.statBar {
-  display: block;
-  height: 4px;
-  margin-top: 4px;
-  overflow: hidden;
-  border-radius: 12px;
-  background: var(--ui-chip-high);
-}
-
-.statBar > span {
-  display: block;
-  height: 100%;
-  border-radius: 12px;
-}
-
-.bar_text {
-  background: var(--ui-accent);
-}
-
-.bar_green {
-  background: var(--ui-green);
-}
-
-.bar_purple {
-  background: var(--ui-purple);
-}
-
-.bar_red {
-  background: var(--ui-red);
-}
-
-.bar_accent {
-  background: var(--ui-accent-strong);
-}
-
 /* ——— Tìm kiếm & lọc ——— */
 .toolbar {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 16px;
-  padding: 12px;
-  border-radius: var(--ui-radius-xs);
-  background: var(--ui-card);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
 .searchBox {
@@ -259,11 +165,11 @@
 
 .searchBox input {
   width: 100%;
-  height: 32px;
+  height: 36px;
   padding: 8px 12px 8px 32px;
-  border: 1px solid transparent;
-  border-radius: var(--ui-radius-xs);
-  background: var(--ui-bg-lowest);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-card);
   font: inherit;
   font-size: var(--font-size-xs);
   color: var(--ui-text);
@@ -310,11 +216,11 @@
   justify-content: space-between;
   gap: 8px;
   min-width: 192px;
-  height: 32px;
+  height: 36px;
   padding: 8px 28px 8px 12px;
-  border: 1px solid transparent;
-  border-radius: var(--ui-radius-xs);
-  background: var(--ui-bg-lowest);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-card);
   font: inherit;
   font-size: var(--font-size-xs);
   line-height: 16px;
@@ -386,13 +292,15 @@
 /* ——— Bảng ——— */
 .tableCard {
   overflow: hidden;
-  border-radius: var(--ui-radius-xs);
+  border-radius: var(--ui-radius-md);
   background: var(--ui-card);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--ui-border-soft);
 }
 
 .tableScroll {
   overflow-x: auto;
+  container-type: inline-size;
 }
 
 .table {
@@ -402,12 +310,11 @@
 }
 
 .table th {
-  padding: 20px 12px;
-  background: var(--ui-chip);
+  padding: 12px;
+  background: var(--ui-card-low);
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 16px;
-  letter-spacing: 0.55px;
   text-align: left;
   color: var(--ui-text-3);
   white-space: nowrap;
@@ -419,17 +326,13 @@
   vertical-align: middle;
 }
 
-.table tbody tr:nth-child(even) {
-  background: var(--ui-card-low);
-}
-
 .table tbody tr:hover,
 .rowSelected {
   background: color-mix(in srgb, var(--ui-accent) 5%, transparent) !important;
 }
 
 /* Bảng rộng hơn khung (8 cột): cột Thao tác ghim ở mép phải, các cột khác cuộn ngang bên dưới. */
-@media (min-width: 768px) {
+@container (min-width: 740px) {
   .table th:last-child,
   .table td:last-child {
     position: sticky;
@@ -439,15 +342,11 @@
   }
 
   .table th:last-child {
-    background: var(--ui-chip);
+    background: var(--ui-card-low);
   }
 
   .table td:last-child {
     background: var(--ui-card);
-  }
-
-  .table tbody tr:nth-child(even) td:last-child {
-    background: var(--ui-card-low);
   }
 }
 
@@ -562,22 +461,19 @@
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 2px 8px;
   max-width: 170px;
 }
 
 .chip {
-  padding: 2px 6px;
-  border-radius: var(--ui-radius-xs);
-  background: var(--ui-chip);
   font-size: var(--font-size-xs);
   line-height: 16px;
-  color: var(--ui-accent);
+  color: var(--ui-text-2);
 }
 
 .chipRole {
   background: var(--ui-bg-lowest);
-  color: var(--ui-purple);
+  color: var(--ui-neutral);
 }
 
 .date {
@@ -601,7 +497,6 @@
 }
 
 .trustScore {
-  font-family: var(--font-mono);
   font-size: var(--font-size-xs);
   font-weight: 600;
   line-height: 16px;
@@ -759,7 +654,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  background: var(--ui-chip);
+  border-top: 1px solid var(--ui-border-soft);
 }
 
 .pageInfo {
@@ -817,7 +712,6 @@
 
 .pageCurrent {
   background: var(--ui-accent);
-  font-family: var(--font-mono);
   font-weight: 600;
   color: var(--ui-on-accent);
 }
@@ -847,4 +741,44 @@
   font-size: var(--font-size-md);
   font-weight: 600;
   color: var(--ui-text);
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: 16px 12px 32px;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .stat {
+    padding: 12px;
+  }
+
+  .searchBox,
+  .filterCluster,
+  .selectWrap,
+  .select {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .searchBox input,
+  .select {
+    height: 44px;
+  }
+
+  .iconButton {
+    width: 44px;
+    height: 44px;
+  }
+
+  .pageNav,
+  .pageButton {
+    min-width: 40px;
+    height: 40px;
+  }
 }

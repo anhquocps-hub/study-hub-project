@@ -4,8 +4,11 @@ import { Link } from 'react-router';
 import { useAuth } from '../../auth';
 import { Avatar, ErrorState, Skeleton } from '../../../shared/ui';
 import { useChannelMessages, type ChatMessage } from '../hooks/useChat';
+import { useTyping } from '../hooks/useTyping';
 import { ChatComposer } from './ChatComposer';
 import { continuesGroup, MessageItem } from './MessageItem';
+import { SeenLabel } from './ReadReceipts';
+import { TypingIndicator } from './TypingIndicator';
 import styles from './ChatWorkspace.module.css';
 
 const NEAR_BOTTOM = 80;
@@ -17,6 +20,8 @@ interface DirectChatProps {
   partner: { id: string; fullName: string; avatarUrl: string | null; universityName: string | null };
   /** false khi hai người không còn là bạn bè: chỉ đọc lại tin cũ. */
   canMessage: boolean;
+  /** F13: lần cuối người kia đọc cuộc trò chuyện, null = chưa đọc. */
+  otherReadAt: string | null;
   /** Màn hẹp: nút quay lại danh sách cuộc trò chuyện. */
   backTo?: string;
 }
@@ -25,10 +30,17 @@ interface DirectChatProps {
  * Khung chat 1-1. Dùng chung tải tin / realtime / gửi lạc quan với chat nhóm (useChannelMessages),
  * chỉ khác phần đầu (người nhận thay cho tên kênh) và không có thanh kênh bên trái.
  */
-export function DirectChat({ channelId, partner, canMessage, backTo }: DirectChatProps) {
+export function DirectChat({ channelId, partner, canMessage, otherReadAt, backTo }: DirectChatProps) {
   const { user } = useAuth();
   const viewer = useMemo(() => (user ? { id: user.id, fullName: user.fullName, avatarUrl: null, role: null } : null), [user]);
   const chat = useChannelMessages(channelId, viewer);
+  const { typingNames, notifyTyping } = useTyping(channelId);
+  const last = chat.items[chat.items.length - 1];
+  const isSeen =
+    last?.status === 'sent' &&
+    last.author.id === viewer?.id &&
+    otherReadAt !== null &&
+    Date.parse(otherReadAt) >= Date.parse(last.createdAt);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [newCount, setNewCount] = useState(0);
   const streamRef = useRef<HTMLDivElement>(null);
@@ -60,6 +72,11 @@ export function DirectChat({ channelId, partner, canMessage, backTo }: DirectCha
     if (!isNewTail || atBottom.current || last?.author.id === viewer?.id) scrollToBottom();
     else setNewCount((count) => count + 1);
   }, [chat.items, viewer?.id, scrollToBottom]);
+
+  // "Đã xem" hiện thêm một dòng ở cuối: đang ở đáy thì cuộn theo để không bị che
+  useLayoutEffect(() => {
+    if (atBottom.current && streamRef.current) streamRef.current.scrollTop = streamRef.current.scrollHeight;
+  }, [isSeen]);
 
   useEffect(() => {
     lastId.current = null;
@@ -157,6 +174,7 @@ export function DirectChat({ channelId, partner, canMessage, backTo }: DirectCha
                   />
                 );
               })}
+              {isSeen && <SeenLabel />}
             </>
           )}
         </div>
@@ -167,6 +185,7 @@ export function DirectChat({ channelId, partner, canMessage, backTo }: DirectCha
         )}
       </div>
 
+      {canMessage && <TypingIndicator names={typingNames} />}
       {canMessage ? (
         <ChatComposer
           kind="SPACE"
@@ -175,6 +194,7 @@ export function DirectChat({ channelId, partner, canMessage, backTo }: DirectCha
           replyTo={replyTo}
           onCancelReply={() => setReplyTo(null)}
           onSend={chat.send}
+          onTyping={notifyTyping}
         />
       ) : (
         <div className={styles.readOnlyBar} role="note">

@@ -60,6 +60,8 @@ export function SelectField({
             fieldControl,
             fieldWithTrailing,
             'tw:cursor-pointer tw:appearance-none',
+            // <select> luôn khớp :read-only: bỏ kiểu ô khóa của fieldControl
+            'tw:read-only:cursor-pointer tw:read-only:bg-field tw:read-only:text-foreground',
             // đang hiện dòng "Chọn …"
             "tw:has-[option[value='']:checked]:text-subtle-foreground",
             'tw:[&_option]:bg-card tw:[&_option]:text-foreground',

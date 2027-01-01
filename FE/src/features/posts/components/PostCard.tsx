@@ -1,17 +1,6 @@
-import { Bookmark, Lock } from "lucide-react";
+import { Bookmark, Clock, Heart, Lock, MessageCircle, Share2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
-import iconClock from "../../../assets/figma/post-clock.svg";
-import iconComment from "../../../assets/figma/post-comment.svg";
-import iconCourse from "../../../assets/figma/post-course.svg";
-import iconGoal from "../../../assets/figma/post-goal.svg";
-import iconLevel from "../../../assets/figma/post-level.svg";
-import iconLike from "../../../assets/figma/post-like.svg";
-import iconRoles from "../../../assets/figma/post-roles.svg";
-import iconShare from "../../../assets/figma/post-share.svg";
-import iconStack from "../../../assets/figma/post-stack.svg";
-import iconSubject from "../../../assets/figma/post-subject.svg";
-import iconTimeline from "../../../assets/figma/post-timeline.svg";
 import { getErrorMessage } from "../../../services/http-client";
 import {
   Avatar,
@@ -92,7 +81,7 @@ const CONFIRM_TEXT: Record<
   },
 };
 
-/** Dòng ngay dưới tên tác giả: tên project hoặc môn học + lớp. */
+/** Tên project hoặc môn học + lớp: tiêu đề của bài tuyển khi bài không có tiêu đề riêng. */
 function headline(r: Recruitment): string | null {
   if (r.project) return r.project.projectName;
   const g = r.studyGroup;
@@ -102,124 +91,64 @@ function headline(r: Recruitment): string | null {
     : `${g.subjectName} • Không theo lớp`;
 }
 
+const RECRUITMENT_KIND_LABELS: Record<Recruitment["kind"], string> = {
+  PROJECT: "Tìm đồng đội",
+  STUDY_GROUP: "Tìm nhóm học",
+};
+
+/** Nhóm đông hơn số này thì chỉ ghi số, không vẽ chấm. */
+const MAX_DOTS = 10;
+
 function Progress({ recruitment }: { recruitment: Recruitment }) {
   const { current, total, percent } = memberProgress(recruitment);
   return (
     <div className={styles.progress}>
-      <p className={styles.progressHead}>
-        <span>Tiến độ lập nhóm (tính cả chủ bài)</span>
-        <span className={styles.progressValue}>
-          {current}/{total} thành viên
-        </span>
-      </p>
       <div
-        className={styles.track}
+        className={styles.dots}
         role="progressbar"
         aria-valuenow={percent}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-label="Tiến độ lập nhóm"
       >
-        <span className={styles.fill} style={{ width: `${percent}%` }} />
+        {total <= MAX_DOTS &&
+          Array.from({ length: total }, (_, index) => (
+            <i key={index} className={index < current ? styles.dotOn : undefined} />
+          ))}
       </div>
+      <span title="Tính cả chủ bài">
+        {current}/{total} thành viên
+      </span>
     </div>
   );
 }
 
-function ProjectBox({ recruitment }: { recruitment: Recruitment }) {
-  const project = recruitment.project;
-  if (!project) return null;
-  const items = [
-    {
-      label: "Tech stack",
-      icon: iconStack,
-      value: project.techStack.join(", "),
-    },
-    {
-      label: "Vị trí cần tuyển",
-      icon: iconRoles,
-      value: project.roles.map((r) => `${r.role} × ${r.count}`).join(", "),
-    },
-    {
-      label: "Yêu cầu trình độ",
-      icon: iconLevel,
-      value: project.levels.length
-        ? project.levels.map((l) => SKILL_LEVEL_LABELS[l]).join(", ")
-        : "Không yêu cầu",
-    },
-    { label: "Thời lượng", icon: iconTimeline, value: project.duration ?? "—" },
-  ];
-  return (
-    <div className={styles.specBox}>
-      <dl className={styles.specGrid}>
-        {items.map((item) => (
-          <div key={item.label} className={styles.specItem}>
-            <img src={item.icon} alt="" className={styles.specIcon} />
-            <div>
-              <dt className={styles.label}>{item.label}</dt>
-              <dd className={styles.specValue}>{item.value}</dd>
-            </div>
-          </div>
-        ))}
-      </dl>
-      <Progress recruitment={recruitment} />
-    </div>
-  );
-}
-
-function StudyGroupBox({ recruitment }: { recruitment: Recruitment }) {
-  const g = recruitment.studyGroup;
-  if (!g) return null;
-  const items = [
-    {
-      label: "Môn học & mã lớp",
-      value: g.classBased
-        ? `${g.subjectName} • Lớp ${g.classCode}`
-        : `${g.subjectName} • Không theo lớp`,
-    },
-    { label: "Giảng viên", value: g.teacher ?? "—" },
-    {
-      label: "Năm học / học kỳ",
-      value: `${g.academicYear} • ${SEMESTER_LABELS[g.semester]}`,
-    },
-    { label: "Lịch học / review", value: g.schedule ?? "—", purple: true },
-    { label: "Hình thức", value: LEARNING_MODE_LABELS[g.learningMode] },
-    {
-      label: "Trường",
-      value: g.majorName
-        ? `${shortUniversityName(g.universityName)} • ${g.majorName}`
-        : g.universityName,
-    },
-  ];
-  return (
-    <div className={`${styles.specBox} ${styles.studyBox}`}>
-      <dl className={styles.studyGrid}>
-        {items.map((item) => (
-          <div key={item.label}>
-            <dt className={styles.label}>{item.label}</dt>
-            <dd
-              className={
-                item.purple
-                  ? `${styles.studyValue} ${styles.purpleText}`
-                  : styles.studyValue
-              }
-            >
-              {item.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      {g.goal && (
-        <p className={styles.goal}>
-          <img src={iconGoal} alt="" />
-          <span>
-            <strong>Mục tiêu:</strong> {g.goal}
-          </span>
-        </p>
-      )}
-      <Progress recruitment={recruitment} />
-    </div>
-  );
+/** Thông tin tuyển dạng nhãn + giá trị; mục chưa điền thì bỏ qua. */
+function facts({ project, studyGroup: g }: Recruitment): [string, string][] {
+  const items: [string, string | null | undefined][] = project
+    ? [
+        ["Vị trí cần tuyển", project.roles.map((r) => `${r.role} × ${r.count}`).join(", ")],
+        [
+          "Yêu cầu trình độ",
+          project.levels.length ? project.levels.map((l) => SKILL_LEVEL_LABELS[l]).join(", ") : "Không yêu cầu",
+        ],
+        ["Tech stack", project.techStack.join(", ")],
+        ["Thời lượng", project.duration],
+      ]
+    : g
+      ? [
+          ["Lịch học", g.schedule],
+          ["Hình thức", LEARNING_MODE_LABELS[g.learningMode]],
+          ["Mục tiêu", g.goal],
+          ["Giảng viên", g.teacher],
+          ["Học kỳ", `${SEMESTER_LABELS[g.semester]}, ${g.academicYear}`],
+          [
+            "Trường",
+            g.majorName ? `${shortUniversityName(g.universityName)} • ${g.majorName}` : g.universityName,
+          ],
+        ]
+      : [];
+  return items.filter((item): item is [string, string] => Boolean(item[1]));
 }
 
 export function PostCard({
@@ -247,8 +176,8 @@ export function PostCard({
   const canManage = isMine && onEdit !== undefined && onDelete !== undefined;
   const commentsId = `post-${post.id}-comments`;
   const { author, recruitment, seeking } = post;
-  const isStudy = post.type === "FIND_STUDY_GROUP";
   const courseLine = recruitment && headline(recruitment);
+  const heading = post.title ?? courseLine;
   const canSetStatus =
     isMine && recruitment !== null && onRecruitmentAction !== undefined;
   // BR-F05-05: chỉ mở lại được khi nhóm còn chỗ.
@@ -324,89 +253,46 @@ export function PostCard({
   };
 
   return (
-    <article className={styles.card} aria-labelledby={`post-${post.id}`}>
+    <article
+      className={defaultCommentsOpen ? `${styles.card} ${styles.detail}` : styles.card}
+      aria-labelledby={`post-${post.id}`}
+    >
       <header className={styles.header}>
         <div className={styles.author}>
           <Link to={`/users/${author.id}`} className={styles.avatarLink}>
             <Avatar
               name={author.fullName}
               src={author.avatarUrl}
-              className={
-                isStudy
-                  ? `${styles.avatar} ${styles.avatarStudy}`
-                  : styles.avatar
-              }
+              className={styles.avatar}
             />
           </Link>
           <div className={styles.authorInfo}>
-            <p className={styles.authorRow}>
-              <Link to={`/users/${author.id}`} className={styles.authorName}>
-                {author.fullName}
-              </Link>
+            <Link to={`/users/${author.id}`} className={styles.authorName}>
+              {author.fullName}
+            </Link>
+            <p className={styles.meta}>
               {author.universityName && (
-                <>
-                  <span className={styles.dot}>•</span>
-                  <span
-                    className={
-                      isStudy
-                        ? `${styles.chip} ${styles.chipStudy}`
-                        : styles.chip
-                    }
-                    title={author.universityName}
-                  >
-                    {shortUniversityName(author.universityName)}
-                  </span>
-                </>
+                <span title={author.universityName}>{shortUniversityName(author.universityName)}</span>
               )}
+              {author.cohort && <span>{author.cohort}</span>}
               {post.community && (
-                <>
-                  <span className={styles.dot}>•</span>
-                  <Link
-                    to={`/communities/${post.community.id}`}
-                    className={`${styles.chip} ${styles.chipCommunity}`}
-                    title={`Chỉ thành viên ${post.community.name} xem được bài này`}
-                  >
-                    <Lock size={12} aria-hidden="true" />
-                    {post.community.name}
-                    <span className={styles.srOnly}> (chỉ thành viên)</span>
-                  </Link>
-                </>
-              )}
-              {/* Dấu • đi cùng thời gian để khi xuống dòng không bị bỏ lơ lửng cuối dòng trên. */}
-              <span className={styles.meta}>
-                <span className={`${styles.dot} ${styles.metaDot}`}>•</span>
-                {author.cohort && `${author.cohort} • `}
                 <Link
-                  to={`/posts/${post.id}`}
-                  className={styles.timeLink}
-                  title={formatFullDate(post.createdAt)}
+                  to={`/communities/${post.community.id}`}
+                  className={styles.chipCommunity}
+                  title={`Chỉ thành viên ${post.community.name} xem được bài này`}
                 >
-                  <time dateTime={post.createdAt}>
-                    {timeAgo(post.createdAt)}
-                  </time>
+                  <Lock size={12} aria-hidden="true" />
+                  {post.community.name}
+                  <span className={styles.srOnly}> (chỉ thành viên)</span>
+                </Link>
+              )}
+              <span>
+                <Link to={`/posts/${post.id}`} className={styles.timeLink} title={formatFullDate(post.createdAt)}>
+                  <time dateTime={post.createdAt}>{timeAgo(post.createdAt)}</time>
                 </Link>
                 {post.isEdited && " (đã sửa)"}
               </span>
             </p>
-            {courseLine && (
-              <p
-                className={
-                  isStudy
-                    ? `${styles.course} ${styles.courseStudy}`
-                    : styles.course
-                }
-              >
-                <img src={isStudy ? iconSubject : iconCourse} alt="" />
-                {courseLine}
-                {recruitment && recruitment.status !== "RECRUITING" && (
-                  <span
-                    className={`${styles.status} ${recruitment.status === "FULL" ? styles.statusFull : styles.statusClosed}`}
-                  >
-                    {RECRUITMENT_STATUS_LABELS[recruitment.status]}
-                  </span>
-                )}
-              </p>
-            )}
           </div>
         </div>
         {hasMenu && (
@@ -489,11 +375,25 @@ export function PostCard({
         )}
       </header>
 
+      <div className={styles.main}>
       <div className={styles.body}>
-        {post.title && (
-          <h2 id={`post-${post.id}`} className={styles.title}>
-            {post.title}
+        {heading && (
+          <h2 id={post.title ? `post-${post.id}` : undefined} className={styles.title}>
+            {defaultCommentsOpen ? heading : <Link to={`/posts/${post.id}`}>{heading}</Link>}
           </h2>
+        )}
+        {recruitment && (
+          <p className={styles.kind}>
+            {RECRUITMENT_KIND_LABELS[recruitment.kind]}
+            {post.title && courseLine && ` • ${courseLine}`}
+            {recruitment.status !== "RECRUITING" && (
+              <span
+                className={`${styles.status} ${recruitment.status === "FULL" ? styles.statusFull : styles.statusClosed}`}
+              >
+                {RECRUITMENT_STATUS_LABELS[recruitment.status]}
+              </span>
+            )}
+          </p>
         )}
         <p
           id={post.title ? undefined : `post-${post.id}`}
@@ -508,19 +408,27 @@ export function PostCard({
 
       <PostAttachments attachments={post.attachments} />
 
-      {recruitment?.kind === "PROJECT" && (
-        <ProjectBox recruitment={recruitment} />
-      )}
-      {recruitment?.kind === "STUDY_GROUP" && (
-        <StudyGroupBox recruitment={recruitment} />
-      )}
-
-      {recruitment && currentUser && onRecruitmentChange && (
-        <JoinAction
-          post={post}
-          recruitment={recruitment}
-          onChange={(next) => onRecruitmentChange(post, next)}
-        />
+      {recruitment && (
+        <>
+          <dl className={styles.facts}>
+            {facts(recruitment).map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className={styles.join}>
+            <Progress recruitment={recruitment} />
+            {currentUser && onRecruitmentChange && (
+              <JoinAction
+                post={post}
+                recruitment={recruitment}
+                onChange={(next) => onRecruitmentChange(post, next)}
+              />
+            )}
+          </div>
+        </>
       )}
 
       {seeking && currentUser && !isMine && (
@@ -530,19 +438,12 @@ export function PostCard({
       )}
 
       {seeking && (
-        <ul className={styles.tags} aria-label="Hồ sơ tìm project">
+        <ul className={styles.skills} aria-label="Hồ sơ tìm project">
           <li className={`${styles.skill} ${styles.seekingRole}`}>
             Muốn làm: {seeking.desiredRole}
           </li>
-          {seeking.skills.map((skill, index) => (
+          {seeking.skills.map((skill) => (
             <li key={skill.name} className={styles.skill}>
-              <span
-                className={
-                  index < 2
-                    ? styles.skillDot
-                    : `${styles.skillDot} ${styles.skillDotPurple}`
-                }
-              />
               {skill.name}
               {skill.level && (
                 <span className={styles.skillLevel}>
@@ -553,7 +454,7 @@ export function PostCard({
           ))}
           {seeking.availableTime && (
             <li className={`${styles.skill} ${styles.available}`}>
-              <img src={iconClock} alt="" />
+              <Clock size={14} aria-hidden="true" />
               {seeking.availableTime}
             </li>
           )}
@@ -564,7 +465,8 @@ export function PostCard({
         <ul className={styles.tags}>
           {post.tags.map((tag) => (
             <li key={tag} className={styles.tag}>
-              #{tag}
+              <span className={styles.hash}>#</span>
+              {tag}
             </li>
           ))}
         </ul>
@@ -587,20 +489,20 @@ export function PostCard({
           onClick={() => run(() => onToggleLike(post))}
           disabled={busy}
         >
-          <img src={iconLike} alt="" />
+          <Heart size={18} aria-hidden="true" fill={post.likedByMe ? "currentColor" : "none"} />
           {post.likeCount}
         </button>
         <button
           type="button"
           className={
-            isCommentsOpen ? `${styles.action} ${styles.liked}` : styles.action
+            isCommentsOpen ? `${styles.action} ${styles.on}` : styles.action
           }
           aria-label={`Bình luận (${post.commentCount})`}
           aria-expanded={isCommentsOpen}
           aria-controls={isCommentsOpen ? commentsId : undefined}
           onClick={() => setIsCommentsOpen((open) => !open)}
         >
-          <img src={iconComment} alt="" />
+          <MessageCircle size={18} aria-hidden="true" />
           {post.commentCount}
         </button>
         <button
@@ -608,12 +510,12 @@ export function PostCard({
           className={styles.action}
           onClick={() => setIsShareOpen(true)}
         >
-          <img src={iconShare} alt="" />
+          <Share2 size={18} aria-hidden="true" />
           Chia sẻ
         </button>
         <button
           type="button"
-          className={saved ? `${styles.action} ${styles.liked}` : styles.action}
+          className={`${styles.action} ${styles.save} ${saved ? styles.on : ""}`}
           aria-pressed={saved}
           aria-label="Lưu bài viết"
           title={saved ? "Bỏ lưu" : "Lưu để xem lại"}
@@ -621,12 +523,13 @@ export function PostCard({
           disabled={isSaving}
         >
           <Bookmark
-            size={14}
+            size={18}
             aria-hidden="true"
             fill={saved ? "currentColor" : "none"}
           />
         </button>
       </footer>
+      </div>
 
       {isShareOpen && (
         <SharePostDialog post={post} onClose={() => setIsShareOpen(false)} />

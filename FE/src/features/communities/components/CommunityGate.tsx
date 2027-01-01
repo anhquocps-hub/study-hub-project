@@ -20,7 +20,7 @@ export function CommunityGate({ community, onChange }: Props) {
         ? 'Yêu cầu tham gia của bạn đang chờ chủ cộng đồng hoặc điều hành viên duyệt. Khi được duyệt, bạn sẽ nhận thông báo và xem được tin nhắn, tài liệu.'
         : 'Đây là cộng đồng riêng tư. Chỉ thành viên mới xem được tin nhắn và tài liệu. Gửi yêu cầu để chủ cộng đồng hoặc điều hành viên duyệt.'
       : community.joinBlocker === 'NOT_VERIFIED'
-        ? `Cộng đồng này chỉ dành cho sinh viên ${community.university?.shortName} đã xác minh. Xác minh trường bằng email trường để tham gia và xem nội dung.`
+        ? `Cộng đồng này chỉ dành cho sinh viên ${community.university?.shortName} đã xác minh. Tài khoản của bạn không đăng ký bằng email trường nên không tham gia được.`
         : `Cộng đồng này chỉ dành cho sinh viên ${community.university?.shortName}. Trường trong hồ sơ của bạn không khớp nên không thể tham gia.`;
 
   return (

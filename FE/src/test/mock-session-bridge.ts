@@ -4,12 +4,12 @@
  * (đăng nhập, đăng ký, khôi phục phiên) thì tạo tài khoản mock tương ứng và mở phiên mock cho người đó;
  * đăng xuất hoặc hết phiên thì đóng phiên mock.
  */
-import type { LoginInput, RegisterInput, User } from '../features/auth/model/auth-schemas';
+import type { LoginInput, User } from '../features/auth/model/auth-schemas';
 import { mockDb } from './mock-db';
 
 interface BridgeableAuthApi {
   login: (input: LoginInput) => Promise<User>;
-  register: (input: RegisterInput) => Promise<User>;
+  confirmSignup: (signupId: string, code: string) => Promise<User>;
   logout: () => Promise<void>;
   getMe: () => Promise<User | null>;
 }
@@ -28,7 +28,7 @@ export function withMockSessionBridge<T extends BridgeableAuthApi>(api: T): T {
   return {
     ...api,
     login: async (input: LoginInput) => syncSession(await api.login(input)) as User,
-    register: async (input: RegisterInput) => syncSession(await api.register(input)) as User,
+    confirmSignup: async (signupId: string, code: string) => syncSession(await api.confirmSignup(signupId, code)) as User,
     getMe: async () => syncSession(await api.getMe()),
     logout: async () => {
       try {

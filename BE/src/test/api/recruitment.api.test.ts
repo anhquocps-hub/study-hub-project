@@ -169,7 +169,7 @@ test('BR-F05-06: owner sửa thông tin tuyển, maxMembers tính lại theo vai
 
 test('BR-F04-09 (3): bài nhóm học của môn đang học lên bảng tin, kể cả khác trường', async () => {
   const it204 = await subjectId('hcmute_se', 'IT204');
-  await an.call('PUT', '/profiles/me/academic', { universityId: 'hcmute', majorId: 'hcmute_se', subjectIds: [it204] });
+  await an.call('PUT', '/profiles/me/academic', { majorId: 'hcmute_se', subjectIds: [it204] });
   // Bình (UIT) đăng nhóm học môn CSDL của HCMUTE (nhóm liên trường, BR-F05-07)
   const post = await binh.call('POST', '/posts', await studyGroup({ teacher: 'Trần B', classCode: 'DB02' }));
   assert.equal(post.status, 201, post.text);

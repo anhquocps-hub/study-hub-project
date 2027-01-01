@@ -14,7 +14,7 @@ const REAL_USER: User = {
 function fakeRealApi() {
   return {
     login: vi.fn().mockResolvedValue(REAL_USER),
-    register: vi.fn().mockResolvedValue(REAL_USER),
+    confirmSignup: vi.fn().mockResolvedValue(REAL_USER),
     logout: vi.fn().mockResolvedValue(undefined),
     getMe: vi.fn().mockResolvedValue(REAL_USER),
     requestPasswordReset: vi.fn().mockResolvedValue(undefined),

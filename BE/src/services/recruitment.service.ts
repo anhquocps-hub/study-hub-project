@@ -9,6 +9,7 @@ import type {
   StudyGroupInput,
   UpdateRecruitmentDto,
 } from '../validations/recruitment.validation.js';
+import { assertMajor } from './academic.service.js';
 import type { Actor } from './community.service.js';
 import { reindexPost, searchTextOf } from './search-index.js';
 
@@ -117,15 +118,10 @@ function projectData(project: ProjectInput) {
  * BR-F05-11: môn chọn từ danh sách; tên môn mới trùng không dấu với môn sẵn có thì dùng môn đó,
  * chưa có thì tạo và gắn vào ngành.
  */
-async function resolveStudyGroup(tx: Prisma.TransactionClient, sg: StudyGroupInput) {
+async function resolveStudyGroup(tx: Prisma.TransactionClient, sg: StudyGroupInput, currentMajorId: string | null) {
   const university = await tx.university.findUnique({ where: { id: sg.universityId } });
   if (!university) throw new BadRequestError('Trường không tồn tại.', { 'studyGroup.universityId': 'Trường không tồn tại.' });
-  if (sg.majorId) {
-    const major = await tx.major.findUnique({ where: { id: sg.majorId } });
-    if (major?.universityId !== sg.universityId) {
-      throw new BadRequestError('Ngành không thuộc trường đã chọn.', { 'studyGroup.majorId': 'Ngành không thuộc trường đã chọn.' });
-    }
-  }
+  if (sg.majorId) await assertMajor(tx, sg.universityId, sg.majorId, currentMajorId, 'studyGroup.majorId');
 
   if (sg.subjectId) {
     const subject = await tx.subject.findUnique({
@@ -154,11 +150,12 @@ async function resolveStudyGroup(tx: Prisma.TransactionClient, sg: StudyGroupInp
   return subject.id;
 }
 
-async function studyGroupData(tx: Prisma.TransactionClient, sg: StudyGroupInput) {
+/** `currentMajorId`: ngành bài đang có. Sửa bài thì giữ được ngành đã ẩn, đăng bài mới thì không (BR-F14b-21). */
+async function studyGroupData(tx: Prisma.TransactionClient, sg: StudyGroupInput, currentMajorId: string | null = null) {
   return {
     universityId: sg.universityId,
     majorId: sg.majorId,
-    subjectId: await resolveStudyGroup(tx, sg),
+    subjectId: await resolveStudyGroup(tx, sg, currentMajorId),
     academicYear: sg.academicYear,
     semester: sg.semester,
     classBased: sg.classBased,
@@ -232,7 +229,7 @@ export class RecruitmentService {
       await tx.recruitment.update({ where: { id: row.id }, data: { maxMembers, status } });
       if (dto.project) await tx.projectRequirement.update({ where: { recruitmentId: row.id }, data: projectData(dto.project) });
       if (dto.studyGroup) {
-        await tx.studyGroupDetail.update({ where: { recruitmentId: row.id }, data: await studyGroupData(tx, dto.studyGroup) });
+        await tx.studyGroupDetail.update({ where: { recruitmentId: row.id }, data: await studyGroupData(tx, dto.studyGroup, row.studyGroup?.majorId ?? null) });
       }
       await reindexPost(postId, tx);
     });

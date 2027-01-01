@@ -199,3 +199,4 @@ Q-F03-02 (admin duyệt cộng đồng trường) được giải quyết bằng
 | 24/12 | Thêm mục "6. Trường & xác minh" (tên miền email của trường) và thu hồi xác minh trường trong ngăn chi tiết người dùng — xem F14 (BR-F14-07, AC-F14-08) | Trưởng nhóm |
 | 24/12 | Admin gỡ ảnh hồ sơ vi phạm: endpoint riêng và `REMOVE_CONTENT` cho báo cáo hồ sơ (BR-F12-06, BR-F12-20, AC-F12-17 → 19) | Trưởng nhóm |
 | 27/12 | Đóng Q-F12-01: người báo cáo nhận kết quả xử lý (F11b, BR-F11b-05) | Huy Tuấn |
+| 29/12 | Mục "Trường & xác minh" đổi tên thành "Trường", thêm trường và quản lý ngành; bỏ thu hồi xác minh — xem F14b | Trưởng nhóm |

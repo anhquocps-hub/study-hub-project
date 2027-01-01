@@ -4,8 +4,12 @@ import { z } from 'zod';
 import { API_BASE_URL, refreshAuthSession, request } from '../../../services/http-client';
 import {
   channelMembersSchema,
+  channelReaderSchema,
+  channelReadEventSchema,
+  typingEventSchema,
   notificationSettingSchema,
   type ChannelMembers,
+  type ChannelReader,
   type GroupKind,
   type MuteFor,
   type NotificationSetting,
@@ -83,6 +87,16 @@ export async function getChannelMembers(channelId: string, signal?: AbortSignal)
   return channelMembersSchema.parse(await request(`/channels/${encodeURIComponent(channelId)}/members`, { signal }));
 }
 
+/** F13: mỗi thành viên đã đọc kênh Space tới tin nào. */
+export async function getChannelReads(channelId: string, signal?: AbortSignal): Promise<ChannelReader[]> {
+  return z.array(channelReaderSchema).parse(await request(`/channels/${encodeURIComponent(channelId)}/reads`, { signal }));
+}
+
+/** F13: báo mình đã đọc tới tin này. Mốc chỉ tăng, gửi tin cũ hơn thì BE giữ nguyên. */
+export async function markChannelRead(channelId: string, messageId: string): Promise<void> {
+  await request(`/channels/${encodeURIComponent(channelId)}/read`, { method: 'POST', body: JSON.stringify({ messageId }) });
+}
+
 export async function listNotificationSettings(signal?: AbortSignal): Promise<NotificationSetting[]> {
   return z.array(notificationSettingSchema).parse(await request('/me/notification-settings', { signal }));
 }
@@ -115,7 +129,7 @@ let windowHooked = false;
 /** Sự kiện gửi riêng cho người dùng (F11...), gắn lại khi tạo socket mới. */
 const userListeners = new Map<string, Set<(payload: unknown) => void>>();
 
-const EVENT_TYPES = ['MESSAGE_CREATED', 'MESSAGE_UPDATED', 'MESSAGE_DELETED', 'CHANNEL_ACCESS_REVOKED'] as const;
+const EVENT_TYPES = ['MESSAGE_CREATED', 'MESSAGE_UPDATED', 'MESSAGE_DELETED', 'CHANNEL_ACCESS_REVOKED', 'TYPING', 'CHANNEL_READ'] as const;
 
 function channelOf(type: (typeof EVENT_TYPES)[number], payload: Record<string, unknown>): string | null {
   if (type === 'MESSAGE_CREATED' || type === 'MESSAGE_UPDATED') {
@@ -129,6 +143,8 @@ function channelOf(type: (typeof EVENT_TYPES)[number], payload: Record<string, u
 function toEvent(type: (typeof EVENT_TYPES)[number], payload: Record<string, unknown>): ChatEvent | null {
   try {
     if (type === 'MESSAGE_CREATED' || type === 'MESSAGE_UPDATED') return { type, message: messageSchema.parse(payload.message) };
+    if (type === 'TYPING') return { type, ...typingEventSchema.parse(payload) };
+    if (type === 'CHANNEL_READ') return { type, ...channelReadEventSchema.parse(payload) };
     return { type, ...payload } as ChatEvent;
   } catch {
     return null; // bỏ qua sự kiện sai định dạng thay vì làm sập màn hình chat
@@ -203,6 +219,11 @@ export function subscribe(
       s.emit('channel:leave', { channelId });
     }
   };
+}
+
+/** F13: báo đang gõ / thôi gõ. Mất kết nối thì bỏ qua: tín hiệu cũ gửi lại sau không còn ý nghĩa. */
+export function sendTyping(channelId: string, typing: boolean) {
+  if (socket?.connected) socket.emit(typing ? 'typing:start' : 'typing:stop', { channelId });
 }
 
 /** Nghe một sự kiện gửi riêng cho người dùng đang đăng nhập (ví dụ NOTIFICATION_CREATED, hay 'connect'). Trả về hàm hủy. */

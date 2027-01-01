@@ -74,7 +74,7 @@ interface PostFormModalProps {
   searchCommunityMembers?: (communityId: string, query: string, signal: AbortSignal) => Promise<MentionCandidate[]>;
 }
 
-const TAG_TONES = ['accent', 'accent', 'green', 'purple'] as const;
+const TAG_TONES = ['accent', 'accent', 'green', 'neutral'] as const;
 
 function seekingValues(seeking: Seeking | null): PostFormInput['seeking'] {
   if (!seeking) return { skills: [{ name: '', level: '' }], desiredRole: '', availableTime: '' };
@@ -210,7 +210,11 @@ export function PostFormModal({
 
   const type = watch('type');
   const currentSubject = post?.recruitment?.studyGroup
-    ? { subjectId: post.recruitment.studyGroup.subjectId, subjectName: post.recruitment.studyGroup.subjectName }
+    ? {
+        subjectId: post.recruitment.studyGroup.subjectId,
+        subjectName: post.recruitment.studyGroup.subjectName,
+        majorId: post.recruitment.studyGroup.majorId,
+      }
     : null;
 
   const submit = handleSubmit(async (values) => {

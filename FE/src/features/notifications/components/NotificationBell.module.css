@@ -36,10 +36,11 @@
 }
 
 /* Màn hẹp: chuông không nằm sát mép phải (còn avatar), neo right:0 làm panel tràn mép trái.
-   Header có backdrop-filter nên là khối chứa của fixed → panel trải theo bề ngang header. */
+   Neo theo màn hình, ngay dưới header cao 64px. */
 @media (max-width: 640px) {
   .panel {
     position: fixed;
+    top: 72px;
     left: 12px;
     right: 12px;
     width: auto;

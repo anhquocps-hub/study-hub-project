@@ -9,23 +9,21 @@
 .digit {
   width: 100%;
   height: 64px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-xs);
-  background: var(--ui-chip-high);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-sm);
+  background: var(--ui-card);
   color: var(--text-primary);
-  font-family: var(--font-mono);
   font-size: var(--font-size-3xl);
   font-weight: 600;
   text-align: center;
   caret-color: var(--ui-accent);
+  font-variant-numeric: tabular-nums;
 }
 
 .digit:focus {
   outline: none;
   border-color: var(--ui-accent-strong);
-  background: var(--ui-card);
-  box-shadow: 0 0 15px color-mix(in srgb, var(--ui-accent-strong) 35%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-accent) 25%, transparent);
 }
 
 .digit:disabled {

@@ -42,6 +42,8 @@ model Major {
   name         String
   universityId String             @map("university_id")
   university   University         @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  /// F14b: có giá trị = đã ẩn khỏi danh sách chọn; hồ sơ và bài đang dùng giữ nguyên.
+  archivedAt   DateTime?          @map("archived_at")
   profiles     Profile[]
   studyGroups  StudyGroupDetail[]
   subjects     MajorSubject[]
@@ -119,7 +121,6 @@ model User {
   passwordResets        PasswordResetToken[]
   /// F14: xác minh trường bằng email trường. Chỉ có hiệu lực khi trùng với universityId hiện tại.
   schoolVerification    SchoolVerification?
-  schoolEmailChallenges SchoolEmailChallenge[]
 
   createdCommunities     Community[]                @relation("CommunityCreator")
   communityMemberships   CommunityMember[]
@@ -143,6 +144,7 @@ model User {
   postMentions           PostMention[]
   messages               Message[]                  @relation("MessageAuthor")
   messageMentions        MessageMention[]
+  channelReads           ChannelRead[]
   notificationSettings   GroupNotificationSetting[]
   notifications          Notification[]             @relation("NotificationRecipient")
   causedNotifications    Notification[]             @relation("NotificationActor")
@@ -466,6 +468,7 @@ model Channel {
   messages Message[]
   /// Kênh riêng của một cuộc trò chuyện 1-1 (không thuộc Space hay community).
   direct   DirectConversation?
+  reads    ChannelRead[]
 
   @@unique([spaceId, name])
   @@unique([communityId, name])
@@ -779,6 +782,7 @@ model Message {
 
   attachments Upload[]
   mentions    MessageMention[]
+  readMarks   ChannelRead[]
 
   @@unique([authorId, clientId])
   @@index([channelId, seq])
@@ -797,6 +801,23 @@ model MessageMention {
   @@id([messageId, userId])
   @@index([userId])
   @@map("message_mentions")
+}
+
+/// Mốc "đã đọc tới" của mỗi người trong một kênh Space (BR-F13-05). Mốc chỉ tăng theo Message.seq.
+/// Tin nhắn riêng không dùng bảng này mà dùng DirectConversation.readAtA / readAtB (BR-F13-06).
+model ChannelRead {
+  channelId         String   @map("channel_id")
+  channel           Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  userId            String   @map("user_id")
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadMessageId String   @map("last_read_message_id")
+  lastReadMessage   Message  @relation(fields: [lastReadMessageId], references: [id], onDelete: Cascade)
+  readAt            DateTime @default(now()) @map("read_at")
+
+  @@id([channelId, userId])
+  @@index([userId])
+  @@index([lastReadMessageId])
+  @@map("channel_reads")
 }
 
 /// Mức thông báo tin nhắn của một nhóm. Chưa có dòng = mặc định (Space: ALL, cộng đồng: MENTIONS).
@@ -904,18 +925,22 @@ model SchoolVerification {
   @@map("school_verifications")
 }
 
-/// F14: mã 6 số đang chờ nhập. Gửi mã mới thì mã cũ bị xóa.
-model SchoolEmailChallenge {
-  id           String   @id @default(uuid())
-  userId       String   @map("user_id")
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  universityId String   @map("university_id")
-  email        String
-  codeHash     String   @map("code_hash")
-  attempts     Int      @default(0)
-  expiresAt    DateTime @map("expires_at")
-  createdAt    DateTime @default(now()) @map("created_at")
+/// F14b: đăng ký chờ nhập mã. Chưa có tài khoản cho tới khi nhập đúng mã; quá 24 giờ thì bị dọn.
+model SignupChallenge {
+  id              String     @id @default(uuid())
+  signupTokenHash String     @unique @map("signup_token_hash")
+  email           String
+  fullName        String     @map("full_name")
+  passwordHash    String     @map("password_hash")
+  studentId       String?    @map("student_id")
+  codeHash        String     @map("code_hash")
+  attempts        Int        @default(0)
+  expiresAt       DateTime   @map("expires_at")
+  /// Các lần gửi mã, để tính giới hạn gửi theo email.
+  sentAt          DateTime[] @map("sent_at")
+  createdAt       DateTime   @default(now()) @map("created_at")
 
-  @@index([userId, createdAt])
-  @@map("school_email_challenges")
+  @@index([email])
+  @@index([createdAt])
+  @@map("signup_challenges")
 }

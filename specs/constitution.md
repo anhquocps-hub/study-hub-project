@@ -9,7 +9,7 @@ Tài liệu này là luật nền cho mọi spec, plan và PR. Spec của từng
   - **Kịch bản A (Project):** A đăng ký → tạo profile có skill React → đăng Find Teammate → B tìm "React" → thấy bài → Request Join → A chấp nhận → Space tự tạo → A và B chat realtime.
   - **Kịch bản B (Study):** A đăng Find Study Group (HCMUTE, CSDL, 2026–2027, HK1, giảng viên, lớp DB01) → B tìm đúng môn và lớp → Request Join → chấp nhận → Space → chat realtime.
 - **Ưu tiên khi thiếu thời gian:** P0 (Community, Find Teammate, Find Study Group, Search, Realtime Chat) không bao giờ bị cắt. Thứ tự cắt: Read receipt → Typing → Online → nhiều loại reaction → Share/Repost → thông báo nâng cao → file trong DM → thống kê nâng cao.
-- **Ngoài phạm vi MVP:** voice/video call, chia sẻ màn hình, AI matching/recommendation, custom role kiểu Discord, Kanban, tài liệu cộng tác, lịch nâng cao, xác thực bằng email trường, private channel.
+- **Ngoài phạm vi MVP:** voice/video call, chia sẻ màn hình, gợi ý bằng AI (AI matching/recommendation; gợi ý theo luật cố định là F16), custom role kiểu Discord, Kanban, tài liệu cộng tác, lịch nâng cao, xác thực bằng email trường, private channel.
 
 ## 2. Công nghệ
 

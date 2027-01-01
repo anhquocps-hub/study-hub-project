@@ -11,7 +11,7 @@
   outline: none;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 20px;
 }
 
 /* Bình luận đã ghim: nhóm riêng trên cùng, tách khỏi danh sách thường bằng một đường kẻ */
@@ -65,8 +65,12 @@
 }
 
 .comment[data-highlighted] > .commentMain > .bubble {
+  border-radius: var(--radius-xs);
   background: var(--color-primary-dim);
-  box-shadow: 0 0 0 2px var(--color-primary);
+  /* Bình luận không có khung: nới nền ra 4px bằng bóng rồi mới kẻ viền, để viền không dính chữ mà nội dung không xê dịch */
+  box-shadow: 0 0 0 4px var(--color-primary-dim);
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -95,14 +99,12 @@
 .composerAvatar {
   width: 32px;
   height: 32px;
-  border-radius: 10px;
   font-size: var(--font-size-xs);
 }
 
 .avatarSm {
   width: 24px;
   height: 24px;
-  border-radius: 8px;
   font-size: var(--font-size-xs);
 }
 
@@ -117,15 +119,12 @@
 .bubble {
   align-self: flex-start;
   max-width: 100%;
-  padding: 8px 12px;
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-chip);
 }
 
 .commentAuthor {
-  font-size: var(--font-size-xs);
-  font-weight: 500;
-  line-height: 16px;
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  line-height: 20px;
   color: var(--ui-text);
   text-decoration: none;
 }
@@ -135,8 +134,8 @@
 }
 
 .commentContent {
-  font-size: var(--font-size-sm);
-  line-height: 19px;
+  font-size: var(--font-size-md);
+  line-height: 1.6;
   color: var(--ui-text-2);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -147,7 +146,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
-  padding-left: 12px;
   font-size: var(--font-size-xs);
   line-height: 16px;
   color: var(--ui-text-3);
@@ -222,7 +220,6 @@
 
 .repliesToggle {
   align-self: flex-start;
-  padding-left: 12px;
   font-size: var(--font-size-xs);
   color: var(--ui-accent);
 }
@@ -268,10 +265,10 @@
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  padding: 6px 6px 6px 12px;
+  padding: 8px 8px 8px 14px;
   border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-card-low);
+  border-radius: 10px;
+  background: var(--color-field);
 }
 
 .composerBox:focus-within {
@@ -359,8 +356,9 @@
 }
 
 .deleted {
-  background: none;
-  border: 1px dashed var(--ui-border-soft);
+  padding: 8px 12px;
+  border: 1px dashed var(--ui-border);
+  border-radius: var(--radius-sm);
 }
 
 .deleted .commentContent {

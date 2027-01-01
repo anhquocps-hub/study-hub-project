@@ -1,11 +1,15 @@
-# E2E — hai kịch bản demo
+# E2E — kịch bản demo
 
-Playwright chạy hai kịch bản ở PRD mục 43 trên BE thật, chỉ thao tác qua giao diện, với tài khoản mới tạo mỗi lần chạy:
+Playwright chạy các kịch bản ở PRD mục 43 trên BE thật, chỉ thao tác qua giao diện, với tài khoản mới tạo mỗi lần chạy:
 
 | Test | Kịch bản |
 |---|---|
 | `tests/scenario-a.spec.ts` | A đăng ký → thêm kỹ năng React → đăng Find Teammate → B tìm "React" → xin vào → A chấp nhận → Space → chat realtime → F5 vẫn còn tin |
 | `tests/scenario-b.spec.ts` | A đăng Find Study Group (HCMUTE, Cơ sở dữ liệu, HK1, Teacher A, lớp DB01-…) → B lọc đúng môn / lớp / giảng viên / học kỳ → xin vào → chấp nhận → Space → chat |
+| `tests/scenario-h.spec.ts` | F14b: email ngoài trường bị từ chối → đăng ký bằng email HCMUTE, nhập mã → vào được cộng đồng nội bộ trường, hồ sơ có huy hiệu |
+| `tests/scenario-j.spec.ts` | F16: B được mời bổ sung hồ sơ → thêm kỹ năng → Bảng tin gợi ý bài của A kèm lý do → A thấy B trong "Đồng đội phù hợp", mời → B chấp nhận → Space |
+
+Mỗi test đăng ký bằng `e2e-*@student.hcmute.edu.vn`. Mã thật nằm trong email, nên test đặt mã đã biết vào database bằng `BE/src/db/e2e-signup-code.ts`. Để trống `SMTP_*` hoặc trỏ tới Mailpit khi chạy E2E, đừng dùng SMTP thật: mail sẽ gửi tới địa chỉ không có người nhận.
 
 Test cũng fail nếu trang có lỗi JS hoặc API trả 5xx.
 
@@ -23,7 +27,7 @@ Test cũng fail nếu trang có lỗi JS hoặc API trả 5xx.
    npm run report                     # xem báo cáo HTML, có trace và video của test fail
    ```
 
-Sau khi chạy, `global-teardown.ts` xóa các tài khoản `e2e-*@example.com` cùng bài viết và Space của họ. Đặt `E2E_KEEP_DATA=1` để giữ lại mà xem.
+Sau khi chạy, `global-teardown.ts` xóa các tài khoản có email bắt đầu bằng `e2e-` cùng bài viết và Space của họ. Đặt `E2E_KEEP_DATA=1` để giữ lại mà xem.
 
 Biến môi trường:
 

@@ -6,7 +6,7 @@ export type GroupRole = z.infer<typeof groupRoleSchema>;
 export const ROLE_LABELS: Record<GroupRole, string> = { OWNER: 'Trưởng nhóm', MODERATOR: 'Điều hành', MEMBER: 'Thành viên' };
 
 /** Màu của nhãn nhỏ (badge) cạnh tên kênh, vai trò, số đếm. */
-export const toneSchema = z.enum(['accent', 'green', 'purple', 'red', 'muted', 'solid']);
+export const toneSchema = z.enum(['accent', 'green', 'neutral', 'red', 'muted', 'solid']);
 export type Tone = z.infer<typeof toneSchema>;
 
 const badgeSchema = z.object({ text: z.string(), tone: toneSchema });
@@ -163,6 +163,23 @@ export const channelMembersSchema = z.object({
 });
 export type ChannelMembers = z.infer<typeof channelMembersSchema>;
 
+/** F13: một người và tin mới nhất người đó đã đọc tới trong kênh Space. */
+export const channelReaderSchema = z.object({
+  userId: z.string(),
+  fullName: z.string(),
+  avatarUrl: z.string().nullable(),
+  messageId: z.string(),
+});
+export type ChannelReader = z.infer<typeof channelReaderSchema>;
+
+export const channelReadEventSchema = z.object({ channelId: z.string(), userId: z.string(), messageId: z.string() });
+export const typingEventSchema = z.object({
+  channelId: z.string(),
+  userId: z.string(),
+  fullName: z.string(),
+  typing: z.boolean(),
+});
+
 /** Mức thông báo tin nhắn của một nhóm. */
 export const notifyLevelSchema = z.enum(['ALL', 'MENTIONS', 'NONE']);
 export type NotifyLevel = z.infer<typeof notifyLevelSchema>;
@@ -204,7 +221,9 @@ export const isMuted = (setting: Pick<NotificationSetting, 'mutedUntil'> | undef
 export type ChatEvent =
   | { type: 'MESSAGE_CREATED' | 'MESSAGE_UPDATED'; message: Message }
   | { type: 'MESSAGE_DELETED'; channelId: string; messageId: string }
-  | { type: 'CHANNEL_ACCESS_REVOKED'; channelId: string; reason: 'KICKED' | 'BANNED' | 'LEFT' | 'CHANNEL_DELETED' };
+  | { type: 'CHANNEL_ACCESS_REVOKED'; channelId: string; reason: 'KICKED' | 'BANNED' | 'LEFT' | 'CHANNEL_DELETED' }
+  | ({ type: 'TYPING' } & z.infer<typeof typingEventSchema>)
+  | ({ type: 'CHANNEL_READ' } & z.infer<typeof channelReadEventSchema>);
 
 /** Trạng thái kết nối realtime: `reconnected` = vừa kết nối lại, cần lấy tin bị lỡ (BR-F09-12). */
 export type ConnectionStatus = 'connected' | 'reconnecting' | 'reconnected';

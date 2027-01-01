@@ -34,13 +34,10 @@
 }
 
 .count {
-  padding: 0 8px;
-  border-radius: var(--radius-full);
-  background: var(--ui-accent-dim);
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 20px;
-  color: var(--ui-accent);
+  color: var(--ui-text-2);
   font-variant-numeric: tabular-nums;
 }
 
@@ -53,7 +50,7 @@
   padding: 0 var(--space-3);
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-sm);
-  background: var(--ui-bg-lowest);
+  background: var(--ui-card);
   color: var(--ui-text-2);
 }
 
@@ -76,20 +73,24 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
+  border: 1px solid var(--ui-border-soft);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-card);
+  box-shadow: var(--shadow-card);
 }
 
 .row {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-card);
+  padding: var(--space-3) var(--space-4);
+}
+
+.row + .row {
+  border-top: 1px solid var(--ui-border-soft);
 }
 
 .who {
@@ -189,11 +190,12 @@
 .empty {
   margin: 0;
   padding: var(--space-4);
-  border: 1px dashed var(--ui-border);
-  border-radius: var(--ui-radius-sm);
+  border: 1px solid var(--ui-border-soft);
+  border-radius: var(--ui-radius-md);
   font-size: var(--font-size-sm);
   line-height: 1.5;
   color: var(--ui-text-2);
+  background: var(--ui-card);
 }
 
 /* Màn hẹp: nút Duyệt / Từ chối xuống dòng dưới tên, vùng chạm 44px. */

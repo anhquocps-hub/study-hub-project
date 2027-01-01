@@ -4,37 +4,38 @@
  */
 :root {
   /* Nền và bề mặt */
-  --color-surface-lowest: #010f1f;
-  --color-surface: #051424;
-  --color-surface-low: #091829;
-  --color-surface-container: #0d1f33;
-  --color-surface-container-high: #13273f;
-  --color-surface-bright: #1c3554;
+  --color-surface-lowest: #1b1e21;
+  --color-surface: #17191c;
+  --color-surface-low: #1d2023;
+  --color-surface-container: #212428;
+  --color-surface-container-high: #2a2e33;
+  --color-surface-bright: #343940;
 
   /* Thương hiệu và hành động */
-  --color-primary: #06b6d4;
-  --color-primary-hover: #0891b2;
-  --color-primary-dim: rgba(6, 182, 212, 0.12);
-  --color-primary-glow: 0 0 16px rgba(6, 182, 212, 0.35);
-  --color-on-primary: #010f1f;
+  --color-primary: #67bfd0;
+  --color-primary-hover: #83cddb;
+  --color-primary-dim: rgba(103, 191, 208, 0.14);
+  --color-primary-glow: 0 0 0 3px rgba(103, 191, 208, 0.2);
+  --color-on-primary: #10272d;
 
   /* Ngữ nghĩa */
-  --color-success: #10b981;
-  --color-success-dim: rgba(16, 185, 129, 0.12);
-  --color-warning: #f59e0b;
-  --color-warning-dim: rgba(245, 158, 11, 0.12);
+  --color-success: #86c9a4;
+  --color-success-dim: rgba(134, 201, 164, 0.14);
+  --color-warning: #e5b567;
+  --color-warning-dim: rgba(229, 181, 103, 0.14);
   --color-danger: #dc2626; /* nền nút nguy hiểm: chữ trắng đạt 4.8:1 */
-  --color-danger-dim: rgba(239, 68, 68, 0.12);
-  --color-danger-text: #f87171; /* chữ báo lỗi: sáng hơn để đạt tương phản 4.5:1 trên nền tối */
-  --color-info: #8b5cf6;
-  --color-info-dim: rgba(139, 92, 246, 0.16);
-  --color-info-text: #c4b5fd;
+  --color-danger-dim: rgba(240, 138, 138, 0.14);
+  --color-danger-text: #f29a9a; /* chữ báo lỗi: sáng hơn để đạt tương phản 4.5:1 trên nền tối */
+  --color-info: #67bfd0;
+  --color-info-dim: rgba(103, 191, 208, 0.14);
+  --color-info-text: #8fd0dd;
 
   /* Chữ */
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #8391a7; /* ≥ 4.7:1 từ surface-lowest đến container-high; trên surface-bright chỉ 3.9:1 → dùng text-secondary */
-  --text-accent: #38bdf8;
+  --text-primary: #ececea;
+  --text-secondary: #b9bbbd;
+  --text-muted: #a3a7ac;
+  --text-accent: #7fcbd9;
+  --color-like: #f08a9a; /* tim đã thích */
 
   /* Khoảng cách */
   --space-1: 4px;
@@ -47,7 +48,7 @@
   --space-12: 48px;
 
   /* Bo góc */
-  --radius-xs: 4px;    /* checkbox, vạch nhỏ */
+  --radius-xs: 6px;    /* checkbox, vạch nhỏ */
   --radius-sm: 8px;    /* input, button, badge */
   --radius-md: 12px;   /* card */
   --radius-lg: 16px;   /* modal, popover */
@@ -57,11 +58,11 @@
   --color-border: rgba(255, 255, 255, 0.08);
   --color-border-strong: rgba(255, 255, 255, 0.16);
   --border-default: 1px solid var(--color-border);
-  --border-active: 1px solid rgba(6, 182, 212, 0.5);
+  --border-active: 1px solid rgba(103, 191, 208, 0.5);
   --color-field: var(--color-surface-lowest); /* nền ô nhập */
-  --color-overlay: rgba(1, 15, 31, 0.75);      /* nền tối phía sau hộp thoại */
-  --shadow-card: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
-  --shadow-modal: 0 20px 40px -10px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  --color-overlay: rgba(12, 13, 15, 0.7);      /* nền tối phía sau hộp thoại */
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-modal: 0 20px 40px -10px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
 
   /*
    * Thang cỡ chữ (design.md §4). Không viết cỡ chữ bằng px trong component; nhỏ nhất 12px.
@@ -70,6 +71,7 @@
   --font-size-xs: 12px;  /* caption, badge, nhãn phụ */
   --font-size-sm: 13px;  /* metadata, code */
   --font-size-md: 14px;  /* nội dung chính */
+  --font-size-reading: 15px; /* nội dung bài viết, bình luận */
   --font-size-lg: 16px;  /* tiêu đề thẻ, ô nhập */
   --font-size-xl: 18px;  /* tiêu đề mục, tiêu đề hộp thoại */
   --font-size-2xl: 20px;
@@ -84,7 +86,7 @@
    * Bộ --ui-* (khung ứng dụng: Header, Aside, Feed, Chat) giữ tên cũ cho CSS đang dùng, nhưng nền, chữ,
    * viền và màu nhấn đều trỏ về token --color-* / --text-* ở trên: một màu primary cho cả sản phẩm,
    * theme sáng tự đổi theo. Code mới dùng thẳng --color-* / --text-*.
-   * Riêng các màu ngữ nghĩa (green, purple, red, amber) vẫn khai báo ở đây.
+   * --ui-neutral-* là nhãn trung tính (mã môn, vai trò phụ); sản phẩm không dùng màu tím.
    */
   --ui-bg: var(--color-surface);
   --ui-bg-lowest: var(--color-surface-lowest);
@@ -101,23 +103,23 @@
   --ui-text: var(--text-primary);
   --ui-text-2: var(--text-secondary);
   --ui-text-3: var(--text-muted);
-  --ui-green: #4edea3;
-  --ui-green-dim: rgba(27, 189, 133, 0.3);
-  --ui-purple: #c0c1ff;
-  --ui-purple-strong: #3131c0;
-  --ui-purple-dim: rgba(49, 49, 192, 0.3);
-  --ui-red: #ffb4ab;
-  --ui-red-strong: #93000a;
+  --ui-green: var(--color-success);
+  --ui-green-dim: var(--color-success-dim);
+  --ui-neutral: var(--text-secondary);
+  --ui-neutral-strong: var(--color-surface-container-high);
+  --ui-neutral-dim: var(--color-surface-container-high);
+  --ui-red: #f2aaa3;
+  --ui-red-strong: #6b2a28;
   --ui-red-text: #ffdad6;   /* chữ trên nền --ui-red-strong */
-  --ui-on-red: #690005;     /* chữ trên nền --ui-red */
-  --ui-purple-text: #b0b2ff;
-  --ui-amber: #fbbf24;
+  --ui-on-red: #47100d;     /* chữ trên nền --ui-red */
+  --ui-neutral-text: var(--text-secondary);
+  --ui-amber: var(--color-warning);
   /* Icon SVG trong assets/figma vẽ sẵn màu cho nền tối; theme sáng làm tối chúng đi */
   --ui-icon-filter: none;
-  --ui-radius-xs: 2px;
-  --ui-radius-sm: 4px;
-  --ui-radius-md: 8px;
-  --ui-radius-lg: 12px;
+  --ui-radius-xs: 6px;
+  --ui-radius-sm: 8px;
+  --ui-radius-md: 12px;
+  --ui-radius-lg: 16px;
 }
 
 /*
@@ -126,53 +128,47 @@
  */
 :root[data-theme='light'] {
   --color-surface-lowest: #ffffff;
-  --color-surface: #f3f6fa;
-  --color-surface-low: #edf1f6;
+  --color-surface: #f7f7f5;
+  --color-surface-low: #f3f3f0;
   --color-surface-container: #ffffff;
-  --color-surface-container-high: #e7edf4;
-  --color-surface-bright: #d9e2ec;
+  --color-surface-container-high: #f0f0ed;
+  --color-surface-bright: #e8e8e4;
 
-  /* ≥ 4.7:1 cả trên nền chip tô màu (#d9e2ec); chữ trắng trên nút 6.2:1. Kiểm tra bằng e2e/tests/ui-audit.spec.ts */
-  --color-primary: #0c6a84;
-  --color-primary-hover: #0a5669;
-  --color-primary-dim: rgba(12, 106, 132, 0.12);
-  --color-primary-glow: 0 0 12px rgba(12, 106, 132, 0.25);
+  /* Đủ 4.5:1 cả trên nền chip (#e8e8e4) và trên nút chữ trắng. Kiểm tra bằng e2e/tests/ui-audit.spec.ts */
+  --color-primary: #0d6d87;
+  --color-primary-hover: #0a596f;
+  --color-primary-dim: rgba(13, 109, 135, 0.1);
+  --color-primary-glow: 0 0 0 3px rgba(13, 109, 135, 0.15);
   --color-on-primary: #ffffff;
 
-  --color-success: #036b4e; /* ≥ 4.9:1 trên nền badge xanh */
-  --color-success-dim: rgba(5, 150, 105, 0.12);
-  --color-warning: #92400e;
-  --color-warning-dim: rgba(217, 119, 6, 0.12);
+  --color-success: #2b6749; /* ≥ 4.5:1 trên nền badge xanh */
+  --color-success-dim: rgba(47, 111, 79, 0.1);
+  --color-warning: #855008;
+  --color-warning-dim: rgba(180, 115, 20, 0.12);
   --color-danger: #dc2626;
   --color-danger-dim: rgba(220, 38, 38, 0.1);
   --color-danger-text: #b91c1c;
-  --color-info: #7c3aed;
-  --color-info-dim: rgba(124, 58, 237, 0.1);
-  --color-info-text: #6d28d9;
+  --color-info: #0d6d87;
+  --color-info-dim: rgba(13, 109, 135, 0.1);
+  --color-info-text: #0a596f;
 
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #5b6b80;
-  --text-accent: #0369a1;
+  --text-primary: #262626;
+  --text-secondary: #50504d;
+  --text-muted: #646460;
+  --text-accent: #0d6d87;
+  --color-like: #c8384f;
 
-  --color-border: rgba(15, 23, 42, 0.12);
-  --color-border-strong: rgba(15, 23, 42, 0.22);
+  --color-border: rgba(38, 38, 30, 0.1);
+  --color-border-strong: rgba(38, 38, 30, 0.2);
   --border-default: 1px solid var(--color-border);
-  --border-active: 1px solid rgba(12, 106, 132, 0.6);
-  --color-overlay: rgba(15, 23, 42, 0.45);
-  --shadow-card: 0 4px 20px -4px rgba(15, 23, 42, 0.1);
-  --shadow-modal: 0 20px 40px -10px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.08);
+  --border-active: 1px solid rgba(13, 109, 135, 0.6);
+  --color-overlay: rgba(30, 30, 28, 0.45);
+  --shadow-card: 0 1px 2px rgba(38, 38, 30, 0.05);
+  --shadow-modal: 0 20px 40px -10px rgba(38, 38, 30, 0.22), 0 0 0 1px rgba(38, 38, 30, 0.06);
 
-  --ui-green: #036b4e;
-  --ui-green-dim: rgba(16, 185, 129, 0.18);
-  --ui-purple: #4338ca;
-  --ui-purple-strong: #e0e7ff;
-  --ui-purple-dim: rgba(99, 102, 241, 0.16);
   --ui-red: #b91c1c;
   --ui-red-strong: #fee2e2;
   --ui-red-text: #991b1b;
   --ui-on-red: #ffffff;
-  --ui-purple-text: #4338ca;
-  --ui-amber: #92400e; /* #b45309 chỉ 3.9:1 trên nền cam nhạt */
   --ui-icon-filter: brightness(0.55) saturate(1.3);
 }

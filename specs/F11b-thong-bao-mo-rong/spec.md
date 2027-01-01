@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Trạng thái** | Review (việc giao nhóm, 24/12) |
+| **Trạng thái** | Approved (29/12, trưởng nhóm) |
 | **Ưu tiên** | P2 |
 | **Ước lượng** | 3 ngày cho 1 BE + 1 FE |
 | **Phụ thuộc** | F11 bản tối thiểu (đã có chuông, bảng `notifications`, realtime), F04 (bình luận, lượt thích, nhắc tên), F12 (báo cáo) |
@@ -18,7 +18,7 @@ Hiện chuông chỉ báo yêu cầu tham gia, lời mời và kết bạn. Ngư
   - Bình luận bài của tôi.
   - Trả lời bình luận của tôi.
   - Thích bài của tôi (gộp nhiều lượt).
-  - Nhắc tên tôi trong bài hoặc bình luận.
+  - Nhắc tên tôi trong bài viết.
   - Báo cáo của tôi đã được xử lý.
 - Trang `/notifications`:
   - Xem toàn bộ thông báo, cuộn để tải thêm (API đã có phân trang cursor).
@@ -31,6 +31,7 @@ Hiện chuông chỉ báo yêu cầu tham gia, lời mời và kết bạn. Ngư
 - Cài đặt tắt từng loại thông báo.
 - Thông báo tin nhắn chat (đã có dấu chưa đọc ở thanh trái).
 - Xóa thông báo.
+- Nhắc tên trong bình luận: hiện chỉ bài viết (`PostMention`) và tin nhắn (`MessageMention`) lưu người được nhắc, bình luận thì chưa.
 
 ## 3. User story
 
@@ -42,11 +43,11 @@ Hiện chuông chỉ báo yêu cầu tham gia, lời mời và kết bạn. Ngư
 
 - **BR-F11b-01:** Không tự báo cho chính mình: tự bình luận bài mình, tự thích, tự nhắc tên mình thì không tạo thông báo.
 - **BR-F11b-02:** Trả lời một bình luận báo cho người viết bình luận đó (`REPLY_CREATED`). Nếu người đó cũng là chủ bài thì chỉ gửi **một** thông báo, loại `REPLY_CREATED`. Người được trả lời không còn xem được bài (đã rời cộng đồng) thì không báo.
-- **BR-F11b-03:** Lượt thích được **gộp**. Nếu chủ bài còn thông báo `POST_LIKED` chưa đọc cho cùng bài, cập nhật thông báo đó thay vì tạo mới, ghi người thích gần nhất và tổng số. Ví dụ: "Bình và 4 người khác đã thích bài của bạn". Bỏ thích thì không xóa thông báo. Tổng số là số người đang thích bài lúc báo, không tính chủ bài; thông báo được cập nhật thì lên đầu danh sách.
-- **BR-F11b-04:** Nhắc tên tạo `MENTIONED` cho mỗi người được nhắc, **chỉ khi** người đó xem được nội dung. Ví dụ: không báo nếu bài nằm trong cộng đồng riêng tư mà người đó không phải thành viên. Sửa bài thêm người được nhắc thì chỉ báo người mới.
-- **BR-F11b-05:** Khi admin xử lý hoặc bác bỏ báo cáo, mỗi người đã báo cáo nội dung đó nhận `REPORT_RESOLVED`, kèm kết quả: "đã xử lý" hoặc "không vi phạm". **Không** lộ tên admin, **không** kèm ghi chú nội bộ. Xử lý một báo cáo thì đóng mọi báo cáo đang mở của nội dung đó nên báo cho tất cả; bác bỏ chỉ đóng một báo cáo nên chỉ báo người gửi báo cáo đó. Việc này đóng Q-F12-01.
+- **BR-F11b-03:** Lượt thích được **gộp**. Nếu chủ bài còn thông báo `POST_LIKED` chưa đọc cho cùng bài, cập nhật thông báo đó thay vì tạo mới, ghi người thích gần nhất và tổng số. Hai lượt thích cùng lúc cũng chỉ ra một thông báo. Ví dụ: "Bình và 4 người khác đã thích bài của bạn". Bỏ thích thì không xóa thông báo. Tổng số là số người đang thích bài lúc báo, không tính chủ bài; thông báo được cập nhật thì lên đầu danh sách.
+- **BR-F11b-04:** Nhắc tên trong bài viết tạo `MENTIONED` cho mỗi người được nhắc, **chỉ khi** người đó xem được nội dung. Ví dụ: không báo nếu bài nằm trong cộng đồng riêng tư mà người đó không phải thành viên. Sửa bài thêm người được nhắc thì chỉ báo người mới.
+- **BR-F11b-05:** Khi admin xử lý hoặc bác bỏ báo cáo, mỗi người đã báo cáo nội dung đó nhận `REPORT_RESOLVED`, kèm kết quả: "đã xử lý" hoặc "không vi phạm". **Không** lộ tên admin: lưu `actorId = null` nên API trả `actor: null`, và giao diện không ghi là tài khoản đã bị xóa. **Không** kèm ghi chú nội bộ. Xử lý một báo cáo thì đóng mọi báo cáo đang mở của nội dung đó nên báo cho tất cả; bác bỏ chỉ đóng một báo cáo nên chỉ báo người gửi báo cáo đó. Việc này đóng Q-F12-01.
 - **BR-F11b-06:** Bình luận hoặc bài bị xóa: thông báo cũ vẫn còn, nhưng bấm vào thì hiện "Nội dung không còn nữa". Không trả lỗi 500.
-- **BR-F11b-07:** Mọi thông báo mới đi qua `notifyUser` ([`notification.service.ts`](../../BE/src/services/notification.service.ts)), nên realtime và số chưa đọc trên chuông tự cập nhật như các loại hiện có. Lưu thông báo **sau** khi giao dịch chính thành công. Tạo thông báo lỗi thì không được làm hỏng thao tác chính.
+- **BR-F11b-07:** Mọi thông báo mới đi qua `notifyUser` ([`notification.service.ts`](../../BE/src/services/notification.service.ts)), nên realtime và số chưa đọc trên chuông tự cập nhật như các loại hiện có. `notifyUser` cần nhận `actorId: string | null` cho `REPORT_RESOLVED`. **Ngoại lệ:** `POST_LIKED` dùng hàm riêng, vì `notifyUser` chỉ tạo mới. Hàm này cập nhật thông báo chưa đọc hoặc tạo mới trong một transaction có khóa, rồi vẫn phát `NOTIFICATION_CREATED`. Lưu thông báo **sau** khi giao dịch chính thành công. Tạo thông báo lỗi thì không được làm hỏng thao tác chính.
 
 ## 5. Dữ liệu
 
@@ -56,7 +57,7 @@ Không cần bảng mới. Trường `type` của `Notification` thêm các giá
 |---|---|
 | COMMENT_CREATED / REPLY_CREATED | `postId`, `commentId`, `excerpt` (60 ký tự đầu) |
 | POST_LIKED | `postId`, `excerpt`, `count` |
-| MENTIONED | `postId`, `commentId?`, `excerpt` |
+| MENTIONED | `postId`, `excerpt` |
 | REPORT_RESOLVED | `targetType`, `outcome: RESOLVED / REJECTED`, `label` (tên nội dung) |
 
 Cập nhật chú thích trường `type` trong `schema.prisma` và `UserNotificationType`.
@@ -73,7 +74,7 @@ Cập nhật chú thích trường `type` trong `schema.prisma` và `UserNotific
 - **AC-F11b-02:** *Given* C trả lời bình luận của B trên bài của A *Then* B nhận `REPLY_CREATED`, A nhận `COMMENT_CREATED`. Nếu B chính là A thì A chỉ nhận 1 thông báo.
 - **AC-F11b-03:** *Given* 3 người lần lượt thích bài của A, A chưa mở chuông *Then* A chỉ có 1 thông báo, `count = 3`, tên người thích gần nhất.
 - **AC-F11b-04:** *Given* bài trong cộng đồng riêng tư nhắc tên D (không phải thành viên) và E (thành viên) *Then* chỉ E nhận `MENTIONED`.
-- **AC-F11b-05:** *Given* B và C cùng báo cáo một bài *When* admin gỡ nội dung *Then* B và C mỗi người nhận 1 `REPORT_RESOLVED` với `outcome = RESOLVED`, không có tên admin.
+- **AC-F11b-05:** *Given* B và C cùng báo cáo một bài *When* admin gỡ nội dung *Then* B và C mỗi người nhận 1 `REPORT_RESOLVED` với `outcome = RESOLVED` và `actor` là `null`.
 - **AC-F11b-06:** *Given* thông báo trỏ tới bình luận đã bị xóa *When* bấm vào *Then* trang bài hiện "Nội dung không còn nữa", không lỗi.
 - **AC-F11b-07:** Trang `/notifications`: cuộn tải thêm, lọc chưa đọc, "Đánh dấu tất cả đã đọc" làm số trên chuông về 0. Có các trạng thái đang tải, rỗng, lỗi.
 
@@ -103,13 +104,11 @@ Chỗ phát sự kiện bình luận đã được đánh dấu sẵn, xem comme
 ## 11. Câu hỏi còn mở
 
 - **Q-F11b-01:** Người theo dõi bài (đã bình luận trước đó) có nhận thông báo khi có bình luận mới không? — *Đề xuất:* chưa làm, chỉ báo chủ bài và người được trả lời. — *Chặn:* không.
-- **Q-F11b-02:** Có làm nhắc tên trong **bình luận** không? Hiện chỉ bài viết lưu người được nhắc (`post_mentions`), bình luận thì chưa, nên cần thêm bảng. — *Hiện tại:* `MENTIONED` chỉ có ở bài viết. — *Chặn:* không.
 
 ## 12. Trạng thái triển khai
 
 - **BE:** thông báo bình luận, trả lời, thích, nhắc tên trong bài, kết quả báo cáo; `?unread=true`; `GET /comments/{commentId}`. Test: `notification.api.test.ts`, `admin.api.test.ts`, `post.api.test.ts`.
 - **FE:** câu chữ, biểu tượng và link cho các loại mới; "Xem tất cả" ở chuông; trang `/notifications`; mở từ thông báo thì cuộn tới và tô sáng bình luận. Test: `NotificationBell.test.tsx`, `NotificationCenter.test.tsx`, `PostDetailPage.test.tsx`.
-- **Chưa làm:** nhắc tên trong bình luận (Q-F11b-02).
 
 ## Lịch sử
 
@@ -117,7 +116,5 @@ Chỗ phát sự kiện bình luận đã được đánh dấu sẵn, xem comme
 |---|---|---|
 | 24/12/2026 | Tạo bản nháp, giao việc nhóm | Trưởng nhóm |
 | 27/12/2026 | Đưa spec vào repo; khai báo `COMMENT_CREATED`, `commentId`, `excerpt` trong `openapi.yaml` | Huy Tuấn |
-| 27/12/2026 | Khai báo `REPLY_CREATED` trong `openapi.yaml`; BR-F11b-02: không báo người được trả lời nếu họ không còn xem được bài | Huy Tuấn |
-| 27/12/2026 | Khai báo `POST_LIKED`, `MENTIONED`, `count` trong `openapi.yaml`; BR-F11b-03: nói rõ cách tính tổng số; thêm Q-F11b-02 | Huy Tuấn |
-| 27/12/2026 | Thêm `REPORT_RESOLVED`, `?unread=true` và `GET /comments/{commentId}` (khác bản đầu ghi không thêm endpoint); BR-F11b-05: nói rõ ai được báo khi bác bỏ | Huy Tuấn |
-| 27/12/2026 | Làm phần FE; thêm mục 12 trạng thái triển khai | Huy Tuấn |
+| 29/12/2026 | Sửa theo review: `REPORT_RESOLVED` không lưu admin, `POST_LIKED` có hàm gộp riêng, bỏ nhắc tên trong bình luận khỏi bản đầu; duyệt spec | Trưởng nhóm |
+| 01/01/2027 | Triển khai BE và FE (mục 12). Bổ sung so với bản duyệt, cần nhóm xác nhận ở PR code: `GET /comments/{commentId}`; không báo người được trả lời đã rời cộng đồng; cách tính tổng số lượt thích; ai được báo khi bác bỏ báo cáo | Huy Tuấn |

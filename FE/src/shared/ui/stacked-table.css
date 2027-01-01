@@ -1,8 +1,10 @@
 /*
- * Bảng xếp chồng cho màn hẹp, dùng với useStackedTable().
+ * Bảng xếp chồng khi khung chứa hẹp, dùng với useStackedTable().
+ * Đo theo bề rộng khung (thẻ bọc bảng có container-type: inline-size), không theo màn hình,
+ * vì thanh trái và cột chi tiết cũng chiếm chỗ.
  * Không đặt trong @layer và selector đủ mạnh để thắng CSS Module của từng bảng.
  */
-@media (max-width: 767px) {
+@container (max-width: 739px) {
   table[data-stacked] {
     min-width: 0 !important;
   }
@@ -60,5 +62,19 @@
   table[data-stacked] > tbody > tr > td > * {
     min-width: 0 !important;
     max-width: 100%;
+  }
+}
+
+/* Khung vừa (máy tính bảng): thông tin phụ xếp hai cột cho đỡ dài */
+@container (min-width: 560px) and (max-width: 739px) {
+  table[data-stacked] > tbody > tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+
+  table[data-stacked] > tbody > tr > td[data-label=''],
+  table[data-stacked] > tbody > tr > td:first-child {
+    grid-column: 1 / -1;
   }
 }

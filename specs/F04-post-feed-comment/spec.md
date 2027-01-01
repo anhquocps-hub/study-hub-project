@@ -81,7 +81,7 @@ FE đã có giao diện và mock cho phần này (`FE/src/features/posts`). Spec
   - Gõ `@` trong ô nội dung → gợi ý người theo tên (`GET /users/search`): chỉ thông tin công khai, không có chính mình và tài khoản bị khóa, người cùng trường xếp trước.
   - Bài lưu danh sách người được gắn thẻ (`mentionIds`, tối đa 20). Khi gửi, FE chỉ giữ người mà "@Tên" còn trong nội dung.
   - Thẻ bài hiện "@Tên" thành liên kết tới trang cá nhân. Thông báo cho người được gắn thẻ thuộc F11.
-- **BR-F04-17:** Dọn dữ liệu tạm. File đã upload mà không gắn vào bài hay tin nhắn nào sau `UPLOAD_ORPHAN_HOURS` giờ (mặc định 24) thì bị xóa cả bản ghi lẫn file; file đã gắn rồi bị gỡ khỏi bài khi sửa bài cũng tính là mồ côi. File nằm trong thư mục upload mà không có bản ghi, cũ hơn cùng mốc, cũng bị xóa. Không đụng tới ảnh hồ sơ (`uploads/profile`, F02 tự xóa ảnh cũ khi đổi). Cùng lúc xóa mã xác minh trường (F14) và mã đặt lại mật khẩu (F01) đã hết hạn quá một ngày. Việc dọn chạy khi BE khởi động, rồi mỗi giờ một lần; chạy tay bằng `npm run uploads:cleanup`.
+- **BR-F04-17:** Dọn dữ liệu tạm. File đã upload mà không gắn vào bài hay tin nhắn nào sau `UPLOAD_ORPHAN_HOURS` giờ (mặc định 24) thì bị xóa cả bản ghi lẫn file; file đã gắn rồi bị gỡ khỏi bài khi sửa bài cũng tính là mồ côi. File nằm trong thư mục upload mà không có bản ghi, cũ hơn cùng mốc, cũng bị xóa. Không đụng tới ảnh hồ sơ (`uploads/profile`, F02 tự xóa ảnh cũ khi đổi). Cùng lúc xóa đăng ký chờ nhập mã quá 24 giờ (F14b) và mã đặt lại mật khẩu (F01) đã hết hạn quá một ngày. Việc dọn chạy khi BE khởi động, rồi mỗi giờ một lần; chạy tay bằng `npm run uploads:cleanup`.
 
 ## 5. Dữ liệu
 

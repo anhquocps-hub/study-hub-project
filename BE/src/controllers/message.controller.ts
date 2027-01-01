@@ -9,6 +9,8 @@ import {
 } from '../validations/message.validation.js';
 import { NotificationSettingService, parseGroupKind } from '../services/group-notify.service.js';
 import { listChannelMembers } from '../services/presence.service.js';
+import { ReadService } from '../services/read.service.js';
+import { markChannelReadSchema } from '../validations/read.validation.js';
 import { requireUser } from './community.controller.js';
 
 type Handler = (req: Request, res: Response) => Promise<void>;
@@ -41,6 +43,14 @@ export const MessageController = {
   /** Thành viên của nhóm chứa kênh, chia trực tuyến / ngoại tuyến. */
   listMembers: handle(async (req, res) => {
     res.status(200).json(await listChannelMembers(getParamId(req.params.channelId), requireUser(req)));
+  }),
+  /** F13: báo đã đọc tới một tin. */
+  markRead: handle(async (req, res) => {
+    const { messageId } = markChannelReadSchema.parse(req.body ?? {});
+    res.status(200).json(await ReadService.mark(getParamId(req.params.channelId), requireUser(req), messageId));
+  }),
+  listReads: handle(async (req, res) => {
+    res.status(200).json(await ReadService.list(getParamId(req.params.channelId), requireUser(req)));
   }),
   listNotificationSettings: handle(async (req, res) => {
     res.status(200).json(await NotificationSettingService.listMine(requireUser(req).userId));

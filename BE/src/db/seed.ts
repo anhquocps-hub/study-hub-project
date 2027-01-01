@@ -24,6 +24,7 @@ const UNIVERSITIES = [
   { id: 'hcmut', name: 'ĐH Bách khoa – ĐHQG-HCM (HCMUT)' },
   { id: 'hcmus', name: 'ĐH Khoa học Tự nhiên – ĐHQG-HCM (HCMUS)' },
   { id: 'ueh', name: 'ĐH Kinh tế TP.HCM (UEH)' },
+  { id: 'ussh', name: 'ĐH Khoa học Xã hội và Nhân văn – ĐHQG-HCM (USSH)' },
 ];
 
 const IT_MAJORS = [
@@ -38,6 +39,13 @@ const UEH_MAJORS = [
   { id: 'ba', name: 'Quản trị kinh doanh' },
   { id: 'mkt', name: 'Marketing' },
   { id: 'fin', name: 'Tài chính – Ngân hàng' },
+];
+
+const USSH_MAJORS = [
+  { id: 'bc', name: 'Báo chí' },
+  { id: 'tl', name: 'Tâm lý học' },
+  { id: 'nna', name: 'Ngôn ngữ Anh' },
+  { id: 'qhqt', name: 'Quan hệ quốc tế' },
 ];
 
 export async function seed() {
@@ -70,17 +78,19 @@ export async function seed() {
     }
   }
 
-  for (const m of UEH_MAJORS) {
-    const majorId = `ueh_${m.id}`;
-    await prisma.major.upsert({
-      where: { id: majorId },
-      update: { name: m.name },
-      create: {
-        id: majorId,
-        name: m.name,
-        universityId: 'ueh',
-      },
-    });
+  for (const [uni, majors] of [['ueh', UEH_MAJORS], ['ussh', USSH_MAJORS]] as const) {
+    for (const m of majors) {
+      const majorId = `${uni}_${m.id}`;
+      await prisma.major.upsert({
+        where: { id: majorId },
+        update: { name: m.name },
+        create: {
+          id: majorId,
+          name: m.name,
+          universityId: uni,
+        },
+      });
+    }
   }
   console.log('✓ Seed danh sách ngành học thành công');
 
@@ -146,6 +156,9 @@ export async function seed() {
   const subjectIds = await seedSubjects();
   console.log('✓ Seed môn học theo ngành');
 
+  // Có môn học để tài khoản này thấy cả gợi ý nhóm học, không chỉ dự án (F16)
+  await linkSubjects(demoUser.id, 'hcmute', ['IT204', 'SE347'], subjectIds);
+
   const demoUsers = await seedScenarioUsers(defaultPasswordHash, subjectIds);
   console.log(`✓ Seed tài khoản kịch bản demo (${DEMO_USERS.map((u) => u.email).join(', ')} / demo1234)`);
 
@@ -189,12 +202,23 @@ const BUSINESS_SUBJECTS = [
   { code: 'MGT101', name: 'Quản trị học', credits: 3 },
 ];
 
+/** Mã môn là mã mẫu, không phải mã thật của trường. */
+const HUMANITIES_SUBJECTS = [
+  { code: 'NVX101', name: 'Dẫn luận ngôn ngữ học', credits: 3 },
+  { code: 'NVX102', name: 'Tâm lý học đại cương', credits: 3 },
+  { code: 'NVX103', name: 'Xã hội học đại cương', credits: 3 },
+  { code: 'NVX104', name: 'Phương pháp nghiên cứu khoa học', credits: 3 },
+  { code: 'NVX201', name: 'Nhập môn báo chí', credits: 3 },
+  { code: 'NVX202', name: 'Lịch sử quan hệ quốc tế', credits: 3 },
+];
+
 /** Mỗi trường một bộ môn; mọi ngành của trường dùng chung danh sách mẫu. Trả về id môn theo `${trường}:${mã}`. */
 async function seedSubjects(): Promise<Map<string, string>> {
   const ids = new Map<string, string>();
   const plans = [
     ...['hcmute', 'uit', 'hcmut', 'hcmus'].map((uni) => ({ uni, subjects: IT_SUBJECTS, majors: IT_MAJORS })),
     { uni: 'ueh', subjects: BUSINESS_SUBJECTS, majors: UEH_MAJORS },
+    { uni: 'ussh', subjects: HUMANITIES_SUBJECTS, majors: USSH_MAJORS },
   ];
   for (const { uni, subjects, majors } of plans) {
     for (const s of subjects) {
@@ -269,6 +293,18 @@ const DEMO_USERS = [
   },
 ];
 
+async function linkSubjects(userId: string, universityId: string, codes: string[], subjectIds: Map<string, string>) {
+  for (const code of codes) {
+    const subjectId = subjectIds.get(`${universityId}:${code}`);
+    if (!subjectId) continue;
+    await prisma.userSubject.upsert({
+      where: { userId_subjectId: { userId, subjectId } },
+      update: {},
+      create: { userId, subjectId },
+    });
+  }
+}
+
 async function seedScenarioUsers(passwordHash: string, subjectIds: Map<string, string>): Promise<string[]> {
   const ids: string[] = [];
   for (const u of DEMO_USERS) {
@@ -292,15 +328,7 @@ async function seedScenarioUsers(passwordHash: string, subjectIds: Map<string, s
         profile: { create: profile },
       },
     });
-    for (const code of u.subjects) {
-      const subjectId = subjectIds.get(`${u.universityId}:${code}`);
-      if (!subjectId) continue;
-      await prisma.userSubject.upsert({
-        where: { userId_subjectId: { userId: user.id, subjectId } },
-        update: {},
-        create: { userId: user.id, subjectId },
-      });
-    }
+    await linkSubjects(user.id, u.universityId, u.subjects, subjectIds);
     ids.push(user.id);
   }
   return ids;
@@ -345,6 +373,13 @@ const COMMUNITIES = [
     visibility: CommunityVisibility.SCHOOL_ONLY,
     universityId: 'uit',
     description: 'Cộng đồng chung của sinh viên ĐH Công nghệ Thông tin.',
+  },
+  {
+    name: 'Sinh viên USSH',
+    type: CommunityType.UNIVERSITY,
+    visibility: CommunityVisibility.SCHOOL_ONLY,
+    universityId: 'ussh',
+    description: 'Cộng đồng chung của sinh viên ĐH Khoa học Xã hội và Nhân văn.',
   },
   {
     name: 'Web Development Việt Nam',

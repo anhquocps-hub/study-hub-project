@@ -31,6 +31,7 @@ async function toView(row: Row, viewerId: string) {
   const isA = row.userAId === viewerId;
   const other = isA ? row.userB : row.userA;
   const readAt = isA ? row.readAtA : row.readAtB;
+  const otherReadAt = isA ? row.readAtB : row.readAtA;
   const last = row.channel.messages[0] ?? null;
   return {
     id: row.id,
@@ -43,6 +44,8 @@ async function toView(row: Row, viewerId: string) {
       createdAt: last.createdAt.toISOString(),
     },
     unread: Boolean(last && last.authorId !== viewerId && (!readAt || last.createdAt > readAt)),
+    /** BR-F13-06: để hiện "Đã xem" dưới tin cuối của mình. */
+    otherReadAt: otherReadAt?.toISOString() ?? null,
     canMessage: await areFriends(row.userAId, row.userBId),
   };
 }
@@ -98,10 +101,19 @@ export class DirectService {
 
   static async markRead(id: string, viewerId: string) {
     const row = await findMine(id, viewerId);
-    await prisma.directConversation.update({
-      where: { id },
-      data: row.userAId === viewerId ? { readAtA: new Date() } : { readAtB: new Date() },
+    const isA = row.userAId === viewerId;
+    const previous = isA ? row.readAtA : row.readAtB;
+    const readAt = new Date();
+    await prisma.directConversation.update({ where: { id }, data: isA ? { readAtA: readAt } : { readAtB: readAt } });
+    // Không có tin nào của người kia mới hơn lần đọc trước thì "Đã xem" không đổi, khỏi phát (AC-F13-04).
+    const seen = await prisma.message.findFirst({
+      where: { channelId: row.channelId, authorId: { not: viewerId }, createdAt: { gt: previous ?? new Date(0), lte: readAt } },
+      select: { id: true },
     });
+    if (!seen) return;
+    for (const userId of [row.userAId, row.userBId]) {
+      emitToUser(userId, 'DIRECT_READ', { conversationId: id, userId: viewerId, readAt: readAt.toISOString() });
+    }
   }
 
   /** Gọi sau khi một tin được lưu trong kênh 1-1: cập nhật thứ tự danh sách và báo cho cả hai người. */

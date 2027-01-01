@@ -3,7 +3,7 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: 20px 24px 64px;
+  padding: 24px 24px 64px;
   color: var(--ui-text);
 }
 
@@ -33,10 +33,6 @@
   display: flex;
   align-self: flex-start;
   gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-bg-lowest);
 }
 
 .tab {
@@ -65,15 +61,12 @@
 
 .tabActive,
 .tabActive:hover {
-  background: var(--ui-chip);
+  background: var(--ui-accent-dim);
   font-weight: 600;
   color: var(--ui-accent);
 }
 
 .count {
-  padding: 0 6px;
-  border-radius: 12px;
-  background: var(--ui-accent-dim);
   font-size: var(--font-size-xs);
   font-weight: 600;
   line-height: 18px;
@@ -95,12 +88,13 @@
   gap: 10px;
   height: 100%;
   padding: 16px;
-  border: 1px solid var(--ui-border);
+  border: 1px solid var(--ui-border-soft);
   border-radius: var(--ui-radius-md);
-  background: var(--ui-card-low);
+  background: var(--ui-card);
   color: inherit;
   text-decoration: none;
   transition: border-color 0.15s, background 0.15s;
+  box-shadow: var(--shadow-card);
 }
 
 .card:hover {
@@ -145,7 +139,7 @@
   margin-top: auto;
   padding: 8px 10px;
   border-radius: var(--ui-radius-sm);
-  background: var(--ui-bg-lowest);
+  background: var(--ui-card-low);
   font-size: var(--font-size-sm);
   line-height: 1.5;
   color: var(--ui-text-2);

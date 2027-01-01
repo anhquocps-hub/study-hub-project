@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { Prisma, ResetTokenType, Role, UserStatus } from '@prisma/client';
+import { Prisma, ResetTokenType, UserStatus, type User } from '@prisma/client';
 import { prisma } from '../db/client.js';
 import { TokenPayload, UserSummary } from '../types/auth.types.js';
 import {
@@ -15,19 +15,9 @@ import { comparePassword, hashPassword } from '../utils/hash.js';
 import { hashToken, signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/jwt.js';
 import { sendResetOtpEmail } from '../utils/mailer.js';
 import { liftIfExpired } from './ban.service.js';
-import { reindexUser } from './search-index.js';
 
 const formatVnDateTime = (date: Date) =>
   date.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
-
-export interface RegisterDto {
-  fullName: string;
-  email: string;
-  password: string;
-  universityId: string;
-  studentId?: string | null;
-  acceptTerms: boolean;
-}
 
 export interface LoginDto {
   email: string;
@@ -64,62 +54,16 @@ function lockedError(ms: number) {
   ).withCode("LOGIN_LOCKED");
 }
 
+/** BR-F01-09: số mã đặt lại mật khẩu gửi tối đa cho một tài khoản mỗi giờ. */
+const MAX_RESET_OTPS_PER_HOUR = 5;
+const HOUR_MS = 60 * 60_000;
+/** BR-F01-12: số lần thử mã đặt lại mật khẩu, theo email + IP và theo IP. Đếm riêng với đăng nhập sai. */
+const resetOtpThrottle = new LoginThrottle({ maxFails: 10, ipMaxFails: 30, windowMs: 15 * 60_000, lockMs: 15 * 60_000 });
+setInterval(() => resetOtpThrottle.sweep(), 60_000).unref();
+
 export class AuthService {
-  static async register(dto: RegisterDto): Promise<AuthResult> {
-    if (!dto.acceptTerms) {
-      throw new BadRequestError('Bạn cần đồng ý với điều khoản để tạo tài khoản.', {
-        acceptTerms: 'Bạn cần đồng ý với điều khoản để tạo tài khoản.',
-      });
-    }
-
-    const normalizedEmail = dto.email.trim().toLowerCase();
-
-    // Kiểm tra email trùng
-    const existing = await prisma.user.findUnique({
-      where: { email: normalizedEmail },
-    });
-    if (existing) {
-      throw new ConflictError('Email này đã được sử dụng.', {
-        email: 'Email đã được sử dụng.',
-      });
-    }
-
-    // Kiểm tra trường học nếu có truyền lên
-    if (dto.universityId) {
-      const university = await prisma.university.findUnique({
-        where: { id: dto.universityId },
-      });
-      if (!university) {
-        throw new BadRequestError('Trường học đã chọn không hợp lệ.', {
-          universityId: 'Trường học không tồn tại.',
-        });
-      }
-    }
-
-    const passwordHash = await hashPassword(dto.password);
-
-    // Tạo User kèm Profile ban đầu
-    const user = await prisma.user.create({
-      data: {
-        email: normalizedEmail,
-        passwordHash,
-        fullName: dto.fullName.trim(),
-        studentId: dto.studentId ? dto.studentId.trim() : null,
-        universityId: dto.universityId,
-        role: Role.USER,
-        status: UserStatus.ACTIVE,
-        profileCompleted: false, // Ban đầu chưa có ngành (major) nên false
-        profile: {
-          create: {
-            bio: '',
-            skills: [],
-            interests: [],
-          },
-        },
-      },
-    });
-    await reindexUser(user.id);
-
+  /** Cấp access token và refresh token cho người vừa đăng nhập hoặc vừa đăng ký xong. */
+  static async issueSession(user: Pick<User, 'id' | 'email' | 'role' | 'fullName'>, profileCompleted: boolean): Promise<AuthResult> {
     const payload: TokenPayload = {
       userId: user.id,
       email: user.email,
@@ -139,13 +83,7 @@ export class AuthService {
     });
 
     return {
-      user: {
-        id: user.id,
-        email: user.email,
-        fullName: user.fullName,
-        role: user.role,
-        profileCompleted: user.profileCompleted,
-      },
+      user: { id: user.id, email: user.email, fullName: user.fullName, role: user.role, profileCompleted },
       accessToken,
       refreshToken,
     };
@@ -194,37 +132,8 @@ export class AuthService {
       );
     }
 
-    const payload: TokenPayload = {
-      userId: user.id,
-      email: user.email,
-      role: user.role,
-    };
-
-    const accessToken = signAccessToken(payload);
-    const refreshToken = signRefreshToken(payload);
-
-    await prisma.refreshToken.create({
-      data: {
-        tokenHash: hashToken(refreshToken),
-        userId: user.id,
-        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      },
-    });
-
     // profileCompleted: true khi đã có cả trường và ngành
-    const isProfileCompleted = Boolean(user.universityId && user.profile?.majorId);
-
-    return {
-      user: {
-        id: user.id,
-        email: user.email,
-        fullName: user.fullName,
-        role: user.role,
-        profileCompleted: isProfileCompleted,
-      },
-      accessToken,
-      refreshToken,
-    };
+    return AuthService.issueSession(user, Boolean(user.universityId && user.profile?.majorId));
   }
 
   static async refresh(rawRefreshToken: string): Promise<AuthResult> {
@@ -351,14 +260,17 @@ export class AuthService {
     const delivery = await prisma.$transaction(async (tx) => {
       await lockResetAccount(tx, user.id);
       const now = new Date();
-      const recent = await tx.passwordResetToken.findFirst({
+      const sent = await tx.passwordResetToken.findMany({
         where: {
           userId: user.id, type: ResetTokenType.OTP,
-          createdAt: { gt: new Date(now.getTime() - 60_000) },
+          createdAt: { gt: new Date(now.getTime() - HOUR_MS) },
         },
-        select: { id: true },
+        orderBy: { createdAt: 'desc' },
+        select: { createdAt: true },
       });
-      if (recent) return null;
+      // Không báo lỗi khi hết lượt: câu trả lời khác đi sẽ lộ email này có tài khoản.
+      if (sent.length >= MAX_RESET_OTPS_PER_HOUR) return null;
+      if (sent.length > 0 && now.getTime() - sent[0].createdAt.getTime() < 60_000) return null;
 
       const id = crypto.randomUUID();
       const otp = crypto.randomInt(100000, 1000000).toString();
@@ -387,8 +299,19 @@ export class AuthService {
     return response;
   }
 
-  static async verifyResetOtp(email: string, otp: string): Promise<{ resetToken: string }> {
+  static async verifyResetOtp(email: string, otp: string, ip = 'unknown'): Promise<{ resetToken: string }> {
     const invalidOtp = 'Mã OTP không hợp lệ hoặc đã hết hạn.';
+    const lockedMs = resetOtpThrottle.lockedFor(email, ip);
+    if (lockedMs > 0) {
+      throw new TooManyRequestsError(
+        `Bạn đã thử quá nhiều mã. Vui lòng thử lại sau ${Math.ceil(lockedMs / 60_000)} phút.`,
+        Math.ceil(lockedMs / 1000),
+      ).withCode('OTP_LOCKED');
+    }
+    // Đếm trước khi kiểm tra mã, để nhiều request gửi cùng lúc không vượt giới hạn; mã đúng thì xóa bộ đếm email + IP.
+    // Email không có tài khoản cũng bị đếm như thường, nên không lộ email nào tồn tại.
+    resetOtpThrottle.recordFailure(email, ip);
+
     const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
     if (!user) throw new BadRequestError(invalidOtp);
 
@@ -426,6 +349,7 @@ export class AuthService {
     });
 
     if (!resetToken) throw new BadRequestError(invalidOtp);
+    resetOtpThrottle.recordSuccess(email, ip);
     return { resetToken };
   }
 

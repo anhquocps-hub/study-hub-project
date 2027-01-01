@@ -12,6 +12,7 @@ import {
   IconSearch,
   SelectField,
   Skeleton,
+  TextField,
 } from '../../../shared/ui';
 import { academicApi } from '../api';
 import { useMajors } from '../hooks/useMajors';
@@ -26,7 +27,7 @@ import {
 import styles from './AcademicOnboardingForm.module.css';
 
 /** Các ô mà BE có thể trả lỗi riêng (fieldErrors). */
-const SERVER_FIELDS = ['universityId', 'majorId', 'subjectIds'] as const;
+const SERVER_FIELDS = ['majorId', 'subjectIds'] as const;
 
 /** Bỏ dấu tiếng Việt để tìm "co so du lieu" vẫn ra "Cơ sở dữ liệu". */
 const normalize = (text: string) =>
@@ -38,7 +39,7 @@ interface AcademicOnboardingFormProps {
   onSaved: () => Promise<void>;
 }
 
-/** Chọn Trường → Ngành → Môn đang học. Đổi trường thì xóa ngành và môn; đổi ngành thì xóa môn. */
+/** Chọn Ngành → Môn đang học; đổi ngành thì xóa môn. Trường nhận ra từ email lúc đăng ký, chỉ để xem (BR-F14b-11). */
 export function AcademicOnboardingForm({ initial, onSaved }: AcademicOnboardingFormProps) {
   const {
     register,
@@ -51,23 +52,22 @@ export function AcademicOnboardingForm({ initial, onSaved }: AcademicOnboardingF
   } = useForm<AcademicFormValues>({
     resolver: zodResolver(academicFormSchema),
     defaultValues: {
-      universityId: initial.universityId ?? '',
       majorId: initial.majorId ?? '',
       subjectIds: initial.subjectIds,
     },
   });
-  const universityId = useWatch({ control, name: 'universityId' });
+  const universityId = initial.universityId ?? '';
   const majorId = useWatch({ control, name: 'majorId' });
-  const { state: universities, retry: retryUniversities } = useUniversities();
+  const { state: universities } = useUniversities();
   const { state: majors, retry: retryMajors } = useMajors(universityId);
   const { state: subjects, retry: retrySubjects } = useSubjects(universityId, majorId);
   const [query, setQuery] = useState('');
 
-  const universityOptions =
-    universities.status === 'success' ? universities.data.map((item) => ({ value: item.id, label: item.name })) : [];
+  const universityName =
+    universities.status === 'success' ? (universities.data.find((item) => item.id === universityId)?.name ?? '') : '';
   const majorOptions = majors.status === 'success' ? majors.data.map((item) => ({ value: item.id, label: item.name })) : [];
   const majorPlaceholder = !universityId
-    ? 'Chọn trường trước'
+    ? 'Tài khoản chưa có trường'
     : majors.status === 'loading'
       ? 'Đang tải danh sách ngành…'
       : 'Chọn ngành đang học…';
@@ -104,21 +104,13 @@ export function AcademicOnboardingForm({ initial, onSaved }: AcademicOnboardingF
       {errors.root?.server && <Alert>{errors.root.server.message}</Alert>}
 
       <div className={styles.row}>
-        <SelectField
+        <TextField
           label="Trường đại học"
-          required
-          placeholder={universities.status === 'loading' ? 'Đang tải danh sách trường…' : 'Chọn trường theo học…'}
-          options={universityOptions}
+          value={universityName}
+          placeholder={universities.status === 'loading' ? 'Đang tải…' : 'Chưa có trường'}
+          readOnly
           leadingIcon={<IconSchool />}
-          labelAside={universities.status === 'error' && retryButton(retryUniversities)}
-          error={errors.universityId?.message ?? (universities.status === 'error' ? 'Không tải được danh sách trường.' : undefined)}
-          value={universityId}
-          {...register('universityId', {
-            onChange: () => {
-              setValue('majorId', '');
-              setValue('subjectIds', []);
-            },
-          })}
+          hint="Theo email trường bạn đã đăng ký."
         />
         <SelectField
           label="Ngành học"
@@ -171,7 +163,7 @@ export function AcademicOnboardingForm({ initial, onSaved }: AcademicOnboardingF
               </p>
 
               {!majorId ? (
-                <p className={styles.placeholder}>Chọn trường và ngành để xem danh sách môn học.</p>
+                <p className={styles.placeholder}>Chọn ngành để xem danh sách môn học.</p>
               ) : subjects.status === 'loading' ? (
                 <div className={styles.grid} role="status" aria-label="Đang tải danh sách môn">
                   {[0, 1, 2, 3].map((key) => (

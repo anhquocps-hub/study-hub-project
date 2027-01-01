@@ -1,8 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react';
 import iconAttach from '../../../assets/figma/chat-attach.svg';
 import iconEmoji from '../../../assets/figma/chat-emoji.svg';
-import iconSend from '../../../assets/figma/chat-send.svg';
-import { EmojiPicker } from '../../../shared/ui';
+import { EmojiPicker, IconSend } from '../../../shared/ui';
 import { useAttachmentUploads, useMentionAutocomplete, type MentionCandidate, type UploadLimits } from '../../posts';
 import type { ChatMessage } from '../hooks/useChat';
 import { MESSAGE_MAX_ATTACHMENTS, MESSAGE_MAX_LENGTH, type Attachment, type ChatRoom } from '../model/chat-schemas';
@@ -28,11 +27,13 @@ interface ChatComposerProps {
   onSend: (content: string, attachments: Attachment[], replyTo: ChatMessage | null, mentionIds: string[]) => void;
   /** Gõ @ để nhắc tên: nguồn gợi ý (thành viên nhóm). Bỏ trống = không có nhắc tên (tin nhắn riêng). */
   mentionSearch?: (query: string, signal: AbortSignal) => Promise<MentionCandidate[]>;
+  /** F13: ô nhập có chữ hay không, gọi mỗi lần nội dung đổi. */
+  onTyping?: (hasText: boolean) => void;
 }
 
 const NO_MENTIONS = async () => [];
 
-export function ChatComposer({ kind, channelName, recipientName, replyTo, onCancelReply, onSend, mentionSearch }: ChatComposerProps) {
+export function ChatComposer({ kind, channelName, recipientName, replyTo, onCancelReply, onSend, mentionSearch, onTyping }: ChatComposerProps) {
   const [value, setValue] = useState('');
   const [mentions, setMentions] = useState<{ id: string; fullName: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -79,6 +80,7 @@ export function ChatComposer({ kind, channelName, recipientName, replyTo, onCanc
     // Chỉ giữ người mà "@Tên" vẫn còn trong nội dung (có thể đã xóa chữ sau khi chọn)
     onSend(content, attachments, replyTo, mentions.filter((m) => content.includes(`@${m.fullName}`)).map((m) => m.id));
     setValue('');
+    onTyping?.(false);
     setMentions([]);
     uploads.clear();
     onCancelReply();
@@ -108,6 +110,7 @@ export function ChatComposer({ kind, channelName, recipientName, replyTo, onCanc
     const start = el?.selectionStart ?? value.length;
     const end = el?.selectionEnd ?? value.length;
     setValue(value.slice(0, start) + emoji + value.slice(end));
+    onTyping?.(true);
     requestAnimationFrame(() => {
       el?.focus();
       el?.setSelectionRange(start + emoji.length, start + emoji.length);
@@ -156,6 +159,7 @@ export function ChatComposer({ kind, channelName, recipientName, replyTo, onCanc
             {...(mentionSearch ? mention.inputProps : {})}
             onChange={(event) => {
               setValue(event.target.value);
+              onTyping?.(event.target.value.trim() !== '');
               if (mentionSearch) mention.update();
             }}
             onSelect={mentionSearch ? mention.update : undefined}
@@ -187,7 +191,7 @@ export function ChatComposer({ kind, channelName, recipientName, replyTo, onCanc
             {kind === 'SPACE' && <span className={styles.hint}>Enter để gửi, Shift+Enter xuống dòng</span>}
             <button type="submit" className={styles.send}>
               Gửi
-              <img src={iconSend} alt="" />
+              <IconSend size={16} />
             </button>
           </div>
         </div>

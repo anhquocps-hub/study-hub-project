@@ -7,6 +7,9 @@ info:
     Quy ước chung xem `specs/constitution.md` mục 3. Mỗi nhóm endpoint gắn tag theo mã feature (F05, F07…)
     và trỏ về spec tương ứng trong `specs/`.
 
+    Mọi request ghi dữ liệu (POST, PUT, PATCH, DELETE) có header `Origin` khác địa chỉ FE đều bị từ chối: 403
+    `ORIGIN_NOT_ALLOWED` (BR-F01-13). Không có `Origin` (công cụ test) thì vẫn được chấp nhận.
+
     Một số endpoint F02 Profile có từ trước khi áp dụng spec-driven chưa có trong file này.
   license:
     name: Private
@@ -25,7 +28,7 @@ tags:
   - name: F03
     description: Cộng đồng (trường, môn, sở thích), tham gia / xin tham gia, quản lý thành viên, cài đặt — specs/F03-community/spec.md
   - name: F14
-    description: Xác minh trường bằng mã gửi vào email trường — specs/F14-school-verification/spec.md
+    description: Xác minh trường (làm lúc đăng ký bằng email trường, F14b) và tên miền email của trường — specs/F14-school-verification/spec.md
   - name: F04
     description: Bài viết, feed, bình luận, like, upload — specs/F04-post-feed-comment/spec.md
   - name: F05
@@ -36,6 +39,8 @@ tags:
     description: Space, kênh, thành viên — specs/F08-space-channel-member/spec.md
   - name: F06
     description: Tìm kiếm bài viết, người, cộng đồng, nhóm — specs/F06-search/spec.md
+  - name: F16
+    description: Gợi ý nhóm và đồng đội phù hợp, chấm điểm theo luật cố định — specs/F16-goi-y-phu-hop/spec.md
   - name: F11
     description: Thông báo (bản tối thiểu, sự kiện F07; socket `NOTIFICATION_CREATED`) — specs/F11-notifications/spec.md
   - name: F09
@@ -45,8 +50,17 @@ tags:
       `PRESENCE_CHANGED { userId, online }` (trạng thái giữ trong bộ nhớ, trễ 15 giây trước khi báo offline);
       phòng `user:<id>` nhận `GROUP_MESSAGE { kind, groupId, groupName, channelId, channelName, messageId, authorName, excerpt, mentioned }`
       khi có tin mới trong nhóm mà cài đặt thông báo cho phép báo.
+  - name: F13
+    description: |
+      Đang gõ và đã xem — specs/F13-dang-go-da-xem/spec.md. Client gửi `typing:start` / `typing:stop` `{ channelId }`
+      qua socket (kênh Space, kênh cộng đồng và tin nhắn riêng). Server kiểm tra quyền xem như `channel:join`
+      (kênh cộng đồng: quyền gửi tin), giới hạn số lần gửi,
+      ack báo lỗi nếu bị từ chối. Người khác trong phòng `channel:<id>` nhận `TYPING { channelId, userId, fullName, typing }`.
+      Đã xem trong kênh Space: phòng `channel:<id>` nhận
+      `CHANNEL_READ { channelId, userId, messageId }` khi mốc đọc của một người tăng. Tin nhắn riêng dùng
+      `otherReadAt` và `DIRECT_READ` (tag SOCIAL).
   - name: SOCIAL
-    description: Kết bạn và nhắn tin riêng 1-1 (chỉ giữa bạn bè). Tin nhắn đọc / gửi qua Chat API F09 bằng `channelId` của cuộc trò chuyện. Socket `user:<id>` nhận `FRIENDSHIP_CHANGED { userId }` và `DIRECT_UPDATED { conversationId }`.
+    description: Kết bạn và nhắn tin riêng 1-1 (chỉ giữa bạn bè). Tin nhắn đọc / gửi qua Chat API F09 bằng `channelId` của cuộc trò chuyện. Socket `user:<id>` nhận `FRIENDSHIP_CHANGED { userId }` và `DIRECT_UPDATED { conversationId }`; cả hai người nhận `DIRECT_READ { conversationId, userId, readAt }` khi một bên đọc tới tin mới (F13).
   - name: F12
     description: Báo cáo vi phạm và khu quản trị (thống kê, báo cáo, kiểm duyệt bài, cộng đồng). `/admin/*` chỉ cho ADMIN — specs/F12-report-admin/spec.md
 
@@ -55,10 +69,10 @@ paths:
     post:
       tags: [F01]
       operationId: register
-      summary: Đăng ký và đăng nhập luôn (BR-F01-01 → 03)
+      summary: Gửi form đăng ký, nhận mã qua email trường (BR-F14b-01 → 05)
       description: |
-        Thành công thì đặt hai cookie `httpOnly`: `accessToken` (15 phút) và `refreshToken` (7 ngày).
-        Mật khẩu 8–72 ký tự, có chữ cái và chữ số. MSSV tối đa 20 ký tự, chỉ chữ không dấu và số; chuỗi rỗng lưu `null`.
+        Chưa tạo tài khoản: BE lưu một đăng ký chờ và gửi mã 6 số tới email. Trường lấy từ đuôi email, `universityId` nếu có gửi thì bị bỏ qua.
+        Mật khẩu 8–72 ký tự, có chữ cái và chữ số. MSSV lấy từ email khi phần trước @ toàn chữ số, `studentId` nếu có gửi thì bị bỏ qua (BR-F14b-22).
       security: []
       requestBody:
         required: true
@@ -66,14 +80,85 @@ paths:
           application/json:
             schema:
               type: object
-              required: [fullName, email, password, universityId, acceptTerms]
+              required: [fullName, email, password, acceptTerms]
               properties:
                 fullName: { type: string, minLength: 2, maxLength: 50 }
-                email: { type: string, format: email, description: 'Không phân biệt hoa thường, được cắt khoảng trắng' }
+                email: { type: string, format: email, description: 'Email trường. Không phân biệt hoa thường, được cắt khoảng trắng', examples: [22520001@gm.uit.edu.vn] }
                 password: { type: string, minLength: 8, maxLength: 72, description: Có ít nhất một chữ cái và một chữ số }
-                universityId: { type: string, examples: [uit] }
-                studentId: { type: [string, 'null'], maxLength: 20, pattern: '^[A-Za-z0-9]*$' }
                 acceptTerms: { type: boolean, const: true }
+      responses:
+        '202':
+          $ref: '#/components/responses/PendingSignup'
+        '400':
+          description: Dữ liệu sai, hoặc `SCHOOL_EMAIL_REQUIRED` khi đuôi email không thuộc trường đang mở đăng ký
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Email đã có tài khoản (`fieldErrors.email`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/SignupCodeLimit'
+        '503':
+          $ref: '#/components/responses/SignupMailFailed'
+
+  /auth/register/resend:
+    post:
+      tags: [F01]
+      operationId: resendSignupCode
+      summary: Gửi mã đăng ký mới, mã cũ hết hiệu lực (BR-F14b-05)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [signupId]
+              properties:
+                signupId: { type: string, pattern: '^[a-f0-9]{64}$' }
+      responses:
+        '202':
+          $ref: '#/components/responses/PendingSignup'
+        '400':
+          description: '`SIGNUP_EXPIRED`: đăng ký chờ không còn, phải điền lại form'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Email vừa có tài khoản
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/SignupCodeLimit'
+        '503':
+          $ref: '#/components/responses/SignupMailFailed'
+
+  /auth/register/confirm:
+    post:
+      tags: [F01]
+      operationId: confirmSignup
+      summary: Nhập mã để tạo tài khoản và đăng nhập luôn (BR-F14b-06, 07)
+      description: |
+        Tạo tài khoản, hồ sơ và xác minh trường, rồi đặt hai cookie `httpOnly`: `accessToken` (15 phút) và `refreshToken` (7 ngày).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [signupId, code]
+              properties:
+                signupId: { type: string, pattern: '^[a-f0-9]{64}$' }
+                code: { type: string, pattern: '^[0-9]{6}$' }
       responses:
         '201':
           description: Đã tạo tài khoản và đặt cookie phiên
@@ -85,9 +170,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthUser'
         '400':
-          $ref: '#/components/responses/BadRequest'
+          description: 'Mã sai (`fieldErrors.code`), `CODE_EXPIRED` (quá 10 phút hoặc sai 5 lần), hoặc `SIGNUP_EXPIRED`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '409':
-          description: Email đã có tài khoản (`fieldErrors.email`)
+          description: Người khác đã xác nhận cùng email trước
           content:
             application/json:
               schema:
@@ -220,7 +309,7 @@ paths:
       tags: [F01]
       operationId: forgotPassword
       summary: Gửi mã OTP 6 số đặt lại mật khẩu qua email (BR-F01-09)
-      description: Luôn trả cùng một câu dù email có tài khoản hay không. Gửi lại trong 60 giây thì không gửi mã mới.
+      description: Luôn trả cùng một câu dù email có tài khoản hay không. Gửi lại trong 60 giây, hoặc quá 5 mã trong một giờ, thì không gửi mã mới.
       security: []
       requestBody:
         required: true
@@ -246,7 +335,9 @@ paths:
       tags: [F01]
       operationId: verifyResetOtp
       summary: Đổi mã OTP lấy `resetToken` (BR-F01-09)
-      description: Mã sống 10 phút. Nhập sai 5 lần thì mã bị hủy.
+      description: |
+        Mã sống 5 phút. Nhập sai 5 lần thì mã bị hủy. Thử quá 10 lần với cùng email + IP, hoặc 30 lần từ một IP,
+        trong 15 phút thì trả 429 `OTP_LOCKED` kèm `Retry-After` (BR-F01-12).
       security: []
       requestBody:
         required: true
@@ -270,6 +361,16 @@ paths:
                   resetToken: { type: string, pattern: '^[a-f0-9]{64}$' }
         '400':
           $ref: '#/components/responses/BadRequest'
+        '429':
+          description: Thử mã quá nhiều lần (`code = OTP_LOCKED`)
+          headers:
+            Retry-After:
+              description: Số giây còn phải chờ
+              schema: { type: integer }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
   /auth/reset-password:
     post:
@@ -297,6 +398,53 @@ paths:
                 $ref: '#/components/schemas/InfoMessage'
         '400':
           $ref: '#/components/responses/BadRequest'
+
+  /universities:
+    get:
+      tags: [F02]
+      operationId: listUniversities
+      summary: Danh sách trường kèm đuôi email đăng ký được (F14b)
+      security: []
+      responses:
+        '200':
+          description: Danh sách trường, sắp theo tên
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, name, emailDomains]
+                  properties:
+                    id: { type: string, examples: [uit] }
+                    name: { type: string }
+                    emailDomains: { type: array, items: { type: string }, description: 'Rỗng khi trường chưa có ngành, tức là chưa mở đăng ký (BR-F14b-15)' }
+
+  /majors:
+    get:
+      tags: [F02]
+      operationId: listMajors
+      summary: Ngành đang mở của một trường
+      security: []
+      parameters:
+        - name: universityId
+          in: query
+          required: false
+          schema: { type: string }
+        - name: includeArchived
+          in: query
+          required: false
+          description: Kèm ngành cũ (đã ẩn) còn người dùng, cho bộ lọc tìm kiếm và form sửa (BR-F14b-20)
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Danh sách ngành, sắp theo tên
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Major'
 
   /subjects:
     get:
@@ -396,9 +544,9 @@ paths:
     put:
       tags: [F02]
       operationId: saveMyAcademic
-      summary: Lưu trường, ngành, môn đang học (bước onboarding)
+      summary: Lưu ngành, môn đang học (bước onboarding)
       description: |
-        Ngành phải thuộc trường, mọi môn phải thuộc ngành. Danh sách môn thay thế hoàn toàn danh sách cũ,
+        Trường không đổi được (BR-F14b-11). Ngành phải thuộc trường của người dùng, mọi môn phải thuộc ngành. Danh sách môn thay thế hoàn toàn danh sách cũ,
         id trùng được gộp. Lưu thành công thì `profileCompleted` của người dùng thành `true`.
       requestBody:
         required: true
@@ -1045,6 +1193,33 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /posts/{postId}/suggested-members:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    get:
+      tags: [F16]
+      operationId: listSuggestedMembers
+      summary: Người phù hợp với bài tuyển, chỉ chủ bài xem
+      description: |
+        Trừ các trường hợp ở BR-F16-09, BR-F16-10. Bài `FULL` hoặc `CLOSED` trả `items` rỗng. Bài không phải bài tuyển trả 404.
+      parameters:
+        - $ref: '#/components/parameters/SuggestionLimit'
+      responses:
+        '200':
+          description: Danh sách gợi ý, phù hợp nhất trước
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuggestedMembers'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /posts/{postId}/join-requests:
     parameters:
       - $ref: '#/components/parameters/PostId'
@@ -1517,6 +1692,66 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /channels/{channelId}/read:
+    parameters:
+      - $ref: '#/components/parameters/ChannelId'
+    post:
+      tags: [F13]
+      operationId: markChannelRead
+      summary: Báo tôi đã đọc kênh Space tới một tin (BR-F13-05)
+      description: |
+        Mốc chỉ tăng: gửi tin cũ hơn mốc hiện tại thì giữ nguyên mốc và vẫn trả 200. Mốc tăng thì phát `CHANNEL_READ`.
+        `messageId` phải là tin trong kênh này, không thì nhận 400. Không đọc được kênh thì nhận 404.
+        Kênh cộng đồng và tin nhắn riêng nhận 403 (Q-F13-02, Q-F13-04).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkChannelReadRequest'
+      responses:
+        '200':
+          description: Mốc đọc hiện tại của tôi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelReadMark'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /channels/{channelId}/reads:
+    parameters:
+      - $ref: '#/components/parameters/ChannelId'
+    get:
+      tags: [F13]
+      operationId: listChannelReads
+      summary: Mỗi người đã đọc kênh Space tới tin nào
+      description: |
+        Chỉ gồm thành viên ACTIVE của Space (BR-F13-07) đã có mốc đọc, kể cả chính người gọi.
+        FE cập nhật tiếp bằng socket `CHANNEL_READ`; gặp `userId` chưa có trong danh sách thì tải lại.
+        Không đọc được kênh thì nhận 404. Kênh cộng đồng và tin nhắn riêng nhận 403.
+      responses:
+        '200':
+          description: Danh sách mốc đọc
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChannelReader'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /me/notification-settings:
     get:
       tags: [F09]
@@ -1599,6 +1834,27 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+
+  /suggestions/groups:
+    get:
+      tags: [F16]
+      operationId: listSuggestedGroups
+      summary: Nhóm đang tuyển phù hợp với tôi
+      description: |
+        Chỉ bài đang tuyển mà người gọi xem được, trừ các trường hợp ở BR-F16-08. Không phân trang.
+      parameters:
+        - $ref: '#/components/parameters/SuggestionLimit'
+      responses:
+        '200':
+          description: Danh sách gợi ý, phù hợp nhất trước
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuggestedGroups'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /search:
     get:
@@ -2722,91 +2978,6 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
-  /me/school-verification:
-    get:
-      tags: [F14]
-      operationId: getSchoolVerification
-      summary: Trạng thái xác minh trường của người đang đăng nhập
-      responses:
-        '200':
-          description: Trạng thái
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SchoolVerification'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-    delete:
-      tags: [F14]
-      operationId: removeSchoolVerification
-      summary: Gỡ xác minh; email trường được giải phóng
-      responses:
-        '204':
-          description: Đã gỡ
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  /me/school-verification/email:
-    post:
-      tags: [F14]
-      operationId: sendSchoolCode
-      summary: Gửi mã 6 số (10 phút) tới email trường. Đuôi phải khớp đúng tên miền của trường đang chọn (BR-F14-02, 03)
-      description: |
-        Lỗi có `code`: NO_UNIVERSITY, SCHOOL_UNSUPPORTED (400); RESEND_COOLDOWN, TOO_MANY_CODES (429, có Retry-After);
-        MAIL_FAILED (400). Email đã dùng cho tài khoản khác hoặc đã xác minh rồi → 409.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [email]
-              properties:
-                email: { type: string, format: email }
-      responses:
-        '200':
-          description: Đã gửi, trạng thái PENDING
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SchoolVerification'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-
-  /me/school-verification/confirm:
-    post:
-      tags: [F14]
-      operationId: confirmSchoolCode
-      summary: Nhập mã. Sai thì báo số lần còn lại; sai 5 lần hoặc hết hạn → 400 CODE_EXPIRED
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [code]
-              properties:
-                code: { type: string, pattern: '^\d{6}$' }
-      responses:
-        '200':
-          description: Đã xác minh
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SchoolVerification'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '409':
-          $ref: '#/components/responses/Conflict'
-
   /admin/universities:
     get:
       tags: [F14]
@@ -2826,6 +2997,139 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+    post:
+      tags: [F14]
+      operationId: createUniversity
+      summary: Admin — thêm trường kèm cộng đồng chung (BR-F14b-12 → 14)
+      description: |
+        Lỗi có `code`: PUBLIC_EMAIL_DOMAIN (400), DOMAIN_TAKEN (409). Tên viết tắt đã dùng → 409 ở trường `shortName`.
+        Trường mới chưa có ngành nên chưa mở đăng ký.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, shortName, emailDomains]
+              properties:
+                name: { type: string, minLength: 5, maxLength: 120 }
+                shortName: { type: string, pattern: '^[A-Za-z0-9]{2,12}$', example: UIT }
+                emailDomains:
+                  type: array
+                  minItems: 1
+                  maxItems: 5
+                  items: { type: string, example: gm.uit.edu.vn }
+      responses:
+        '201':
+          description: Đã thêm
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUniversity'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /admin/universities/{universityId}/majors:
+    parameters:
+      - name: universityId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [F14]
+      operationId: listAdminMajors
+      summary: Admin — ngành của trường kèm số sinh viên, gồm cả ngành cũ còn người dùng
+      responses:
+        '200':
+          description: Danh sách ngành
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminMajor'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [F14]
+      operationId: addMajor
+      summary: Admin — thêm ngành (BR-F14b-16). Trùng tên ngành đang mở → 409 MAJOR_EXISTS
+      requestBody:
+        $ref: '#/components/requestBodies/MajorName'
+      responses:
+        '201':
+          description: Đã thêm
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminMajor'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /admin/majors/{majorId}:
+    parameters:
+      - name: majorId
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      tags: [F14]
+      operationId: renameMajor
+      summary: Admin — đổi tên ngành cho người chọn từ sau đó; người đang học giữ tên cũ (BR-F14b-17)
+      description: Ngành đang có người dùng thì trả về ngành mới với `id` khác. Trùng tên → 409 MAJOR_EXISTS.
+      requestBody:
+        $ref: '#/components/requestBodies/MajorName'
+      responses:
+        '200':
+          description: Ngành mang tên mới
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminMajor'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [F14]
+      operationId: removeMajor
+      summary: Admin — xóa ngành; đang có người dùng thì chỉ ẩn (BR-F14b-18). Ngành cuối cùng → 409 LAST_MAJOR
+      responses:
+        '204':
+          description: Đã xóa hoặc đã ẩn
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /admin/universities/{universityId}:
     parameters:
       - name: universityId
@@ -2835,7 +3139,7 @@ paths:
     patch:
       tags: [F14]
       operationId: setUniversityDomains
-      summary: Admin — sửa tên miền email sinh viên (tối đa 5; rỗng = tạm ngừng xác minh)
+      summary: Admin — sửa tên miền email sinh viên (tối đa 5; rỗng = ngừng nhận đăng ký). Lỗi như lúc thêm trường
       requestBody:
         required: true
         content:
@@ -2861,23 +3165,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-
-  /admin/users/{userId}/school-verification:
-    parameters:
-      - $ref: '#/components/parameters/UserId'
-    delete:
-      tags: [F14]
-      operationId: revokeSchoolVerification
-      summary: Admin thu hồi xác minh trường của một người dùng (BR-F14-07)
-      responses:
-        '204':
-          description: Đã thu hồi
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -3416,6 +3705,7 @@ paths:
       tags: [SOCIAL]
       operationId: markConversationRead
       summary: Đánh dấu đã đọc tới thời điểm hiện tại
+      description: Có tin mới được đọc thì phát `DIRECT_READ` cho cả hai người, để bên kia thấy "Đã xem" ngay (AC-F13-04).
       responses:
         '204':
           description: Đã đánh dấu
@@ -3523,6 +3813,16 @@ components:
       description: Giá trị `nextCursor` của trang trước. Bỏ trống để lấy trang đầu.
       schema:
         type: string
+    SuggestionLimit:
+      name: limit
+      in: query
+      required: false
+      description: Số gợi ý tối đa (F16)
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 20
+        default: 6
     Limit:
       name: limit
       in: query
@@ -3542,6 +3842,34 @@ components:
         type: string
 
   responses:
+    PendingSignup:
+      description: Đã gửi mã tới email trường, chờ nhập mã
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [signupId, email, expiresAt, resendAt]
+            properties:
+              signupId: { type: string, description: Gửi kèm khi nhập mã hoặc gửi lại mã (BR-F14b-04) }
+              email: { type: string, description: Email đã che, examples: ['2***@gm.uit.edu.vn'] }
+              expiresAt: { type: string, format: date-time }
+              resendAt: { type: string, format: date-time }
+    SignupCodeLimit:
+      description: '`RESEND_COOLDOWN` (gửi lại trong 60 giây) hoặc `TOO_MANY_CODES` (quá 5 mã mỗi giờ cho một email)'
+      headers:
+        Retry-After:
+          description: Số giây còn phải chờ
+          schema: { type: integer }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    SignupMailFailed:
+      description: '`MAIL_FAILED`: chưa gửi được mã, lần gửi này không bị tính vào giới hạn'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     BadRequest:
       description: Dữ liệu không hợp lệ. `fieldErrors` chỉ ra từng trường lỗi.
       content:
@@ -3579,6 +3907,17 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
 
+  requestBodies:
+    MajorName:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name]
+            properties:
+              name: { type: string, minLength: 2, maxLength: 80 }
+
   schemas:
     AuthUser:
       type: object
@@ -3596,6 +3935,13 @@ components:
       required: [message]
       properties:
         message: { type: string }
+    Major:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string, examples: [Kỹ thuật phần mềm] }
+        archived: { type: boolean, description: 'Chỉ có (và là true) khi xin `includeArchived`: ngành cũ đã ẩn' }
     Subject:
       type: object
       required: [id, code, name, credits]
@@ -3618,9 +3964,8 @@ components:
           items: { type: string }
     SaveAcademicRequest:
       type: object
-      required: [universityId, majorId]
+      required: [majorId]
       properties:
-        universityId: { type: string, minLength: 1 }
         majorId: { type: string, minLength: 1 }
         subjectIds:
           type: array
@@ -4281,6 +4626,79 @@ components:
         membership: { type: string, enum: [NONE, PENDING, MEMBER] }
         canJoin: { type: boolean }
 
+    MatchFit:
+      type: string
+      description: HIGH = "Rất phù hợp" (từ 70 điểm), MEDIUM = "Phù hợp" (BR-F16-03)
+      enum: [HIGH, MEDIUM]
+
+    MatchReason:
+      description: Lý do được gợi ý; FE tự ghép thành câu (F16)
+      oneOf:
+        - type: object
+          required: [type, matched, total]
+          properties:
+            type: { type: string, const: SKILLS }
+            matched:
+              type: array
+              description: Kỹ năng khớp, theo cách viết trong bài tuyển
+              items: { type: string }
+              minItems: 1
+            total: { type: integer, minimum: 1, description: Số kỹ năng bài cần }
+        - type: object
+          description: Mọi kỹ năng đã khớp đều đạt trình độ
+          required: [type]
+          properties:
+            type: { type: string, const: LEVEL }
+        - type: object
+          required: [type, name]
+          properties:
+            type: { type: string, const: SUBJECT }
+            name: { type: string, examples: [Cơ sở dữ liệu] }
+        - type: object
+          required: [type, name]
+          properties:
+            type: { type: string, const: UNIVERSITY }
+            name: { type: string, description: Tên viết tắt, examples: [HCMUTE] }
+
+    SuggestedGroups:
+      type: object
+      required: [items, missing]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [group, score, fit, reasons]
+            properties:
+              group: { $ref: '#/components/schemas/SearchGroup' }
+              score: { type: integer, minimum: 25, maximum: 100, description: 'Chỉ để xếp hạng, không hiện cho người dùng' }
+              fit: { $ref: '#/components/schemas/MatchFit' }
+              reasons:
+                type: array
+                items: { $ref: '#/components/schemas/MatchReason' }
+        missing:
+          type: array
+          description: Phần hồ sơ còn trống, bổ sung thì gợi ý tốt hơn
+          items: { type: string, enum: [SKILLS, SUBJECTS] }
+
+    SuggestedMembers:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [person, score, fit, reasons, seekingProject]
+            properties:
+              person: { $ref: '#/components/schemas/SearchPerson' }
+              score: { type: integer, minimum: 25, maximum: 100, description: 'Chỉ để xếp hạng, không hiện cho người dùng' }
+              fit: { $ref: '#/components/schemas/MatchFit' }
+              reasons:
+                type: array
+                items: { $ref: '#/components/schemas/MatchReason' }
+              seekingProject: { type: boolean, description: Có bài "Tìm project" mà chủ bài xem được }
+
     SearchGroup:
       type: object
       description: Một bài tuyển (FIND_TEAMMATE, FIND_STUDY_GROUP) và nhóm của nó
@@ -4299,8 +4717,8 @@ components:
         status: { type: string, enum: [RECRUITING, FULL, CLOSED] }
         memberCount:
           type: integer
-          description: Số người đã nhận, không tính owner (như Recruitment.acceptedCount)
-        maxMembers: { type: integer }
+          description: Số người đang có trong nhóm, tính cả owner = `acceptedCount + 1` (BR-F05-12)
+        maxMembers: { type: integer, description: "Tổng số người của nhóm, tính cả owner = `Recruitment.maxMembers + 1`" }
         subject: { type: [string, 'null'] }
         university: { type: [string, 'null'] }
         lookingFor:
@@ -4599,7 +5017,7 @@ components:
         createdAt: { type: string, format: date-time }
     Conversation:
       type: object
-      required: [id, channelId, user, lastMessage, unread, canMessage]
+      required: [id, channelId, user, lastMessage, unread, otherReadAt, canMessage]
       properties:
         id: { type: string, format: uuid }
         channelId:
@@ -4615,6 +5033,12 @@ components:
             fromMe: { type: boolean }
             createdAt: { type: string, format: date-time }
         unread: { type: boolean }
+        otherReadAt:
+          type: [string, 'null']
+          format: date-time
+          description: |
+            Lần cuối người kia đọc cuộc trò chuyện; null = chưa đọc lần nào (F13). FE chỉ dùng để biết tin cuối
+            của mình đã được xem chưa, không hiện giờ xem.
         canMessage:
           type: boolean
           description: false khi hai người không còn là bạn bè (chỉ đọc lại tin cũ)
@@ -5074,6 +5498,46 @@ components:
           items:
             $ref: '#/components/schemas/ChannelMember'
 
+    MarkChannelReadRequest:
+      type: object
+      required: [messageId]
+      properties:
+        messageId:
+          type: string
+          format: uuid
+          description: Tin mới nhất đang thấy trong kênh
+
+    ChannelReadMark:
+      type: object
+      required: [channelId, userId, messageId]
+      properties:
+        channelId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        messageId:
+          type: string
+          format: uuid
+          description: Tin mới nhất người này đã đọc tới
+
+    ChannelReader:
+      type: object
+      required: [userId, fullName, avatarUrl, messageId]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        avatarUrl:
+          type: [string, 'null']
+        messageId:
+          type: string
+          format: uuid
+          description: Tin mới nhất người này đã đọc tới
+
     NotifyLevel:
       type: string
       enum: [ALL, MENTIONS, NONE]
@@ -5353,32 +5817,24 @@ components:
           format: date-time
           description: Lúc tham gia, hoặc lúc gửi yêu cầu nếu đang chờ
 
-    SchoolVerification:
-      type: object
-      required: [status, university, domains, supported, email, verifiedAt, codeExpiresAt, resendAvailableAt]
-      properties:
-        status: { type: string, enum: [NONE, PENDING, VERIFIED] }
-        university:
-          type: [object, 'null']
-          required: [id, name]
-          properties:
-            id: { type: string }
-            name: { type: string }
-        domains: { type: array, items: { type: string } }
-        supported: { type: boolean, description: Trường đã có tên miền email }
-        email: { type: [string, 'null'], description: 'Email đã che, ví dụ a***@gm.uit.edu.vn' }
-        verifiedAt: { type: [string, 'null'], format: date-time }
-        codeExpiresAt: { type: [string, 'null'], format: date-time }
-        resendAvailableAt: { type: [string, 'null'], format: date-time }
-
     AdminUniversity:
       type: object
-      required: [id, name, emailDomains, verifiedCount]
+      required: [id, name, emailDomains, verifiedCount, majorCount]
       properties:
         id: { type: string }
         name: { type: string }
         emailDomains: { type: array, items: { type: string } }
         verifiedCount: { type: integer }
+        majorCount: { type: integer, description: Số ngành đang mở; 0 = trường chưa mở đăng ký }
+
+    AdminMajor:
+      type: object
+      required: [id, name, studentCount, archived]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        studentCount: { type: integer }
+        archived: { type: boolean, description: Đã ẩn khỏi danh sách chọn nhưng còn người dùng }
 
     CommunityMemberPage:
       type: object
