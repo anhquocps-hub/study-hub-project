@@ -1,0 +1,4 @@
+{$API_DOMAIN} {
+	encode
+	reverse_proxy be:3000
+}

@@ -23,6 +23,7 @@ import { nameKey } from '../utils/slug.js';
 import { reindexMissing } from '../services/search-index.js';
 import { InvitationService, JoinRequestService } from '../services/membership.service.js';
 import { flushEvents } from '../services/events.js';
+import { seedPassword, seedPasswordLabel } from './seed-password.js';
 import { verifySeedUsers } from './seed-school.js';
 
 // ---------- Ngẫu nhiên có hạt giống: chạy lại ra đúng dữ liệu cũ ----------
@@ -185,7 +186,7 @@ interface SeedUser {
 }
 
 async function seedUsers(subjectIds: Map<string, string>): Promise<SeedUser[]> {
-  const passwordHash = await hashPassword('demo1234');
+  const passwordHash = await hashPassword(seedPassword());
   const result: SeedUser[] = [];
   for (const [i, [key, fullName, universityId, persona, cohort]] of USERS.entries()) {
     const p = PERSONAS[persona];
@@ -893,7 +894,7 @@ async function seedExtra() {
   const subjectIds = new Map(subjects.map((s) => [`${s.universityId}:${s.code}`, s.id]));
 
   const users = await seedUsers(subjectIds);
-  console.log(`✓ ${users.length} tài khoản (mật khẩu demo1234)`);
+  console.log(`✓ ${users.length} tài khoản (mật khẩu ${seedPasswordLabel()})`);
   await verifySeedUsers();
 
   await seedCommunities(admin.id, users);

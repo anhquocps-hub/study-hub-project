@@ -7,3 +7,6 @@
 *.tsbuildinfo
 .DS_Store
 
+
+# Bản sao lưu trên server
+deploy/backups/
