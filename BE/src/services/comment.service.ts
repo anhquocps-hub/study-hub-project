@@ -12,6 +12,7 @@ import {
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import type { CreateCommentDto, ListCommentsQuery } from '../validations/post.validation.js';
 import type { Actor } from './community.service.js';
+import { excerptOf, notifyUser } from './notification.service.js';
 import { findVisiblePost, loadViewer, userSummary } from './post.service.js';
 
 const NOT_FOUND = 'Không tìm thấy bình luận.';
@@ -49,6 +50,16 @@ async function findOwnComment(commentId: string, actor: Actor) {
   if (!comment || comment.deletedAt) throw new NotFoundError(NOT_FOUND);
   await findVisiblePost(comment.postId, await loadViewer(actor));
   return comment;
+}
+
+/** Người được trả lời có thể đã rời cộng đồng của bài: khi đó không được gửi trích đoạn cho họ nữa. */
+async function canReadPost(userId: string, communityId: string | null) {
+  if (!communityId) return true;
+  const member = await prisma.communityMember.findUnique({
+    where: { communityId_userId: { communityId, userId } },
+    select: { status: true },
+  });
+  return member?.status === 'ACTIVE';
 }
 
 export class CommentService {
@@ -92,6 +103,17 @@ export class CommentService {
   }
 
   /**
+   * Một bình luận, để mở từ thông báo (BR-F11b-06). Giống danh sách: bình luận gốc đã xóa chỉ còn hiện
+   * (dạng giữ chỗ) khi còn phản hồi.
+   */
+  static async get(commentId: string, actor: Actor) {
+    const row = await prisma.comment.findUnique({ where: { id: commentId }, include: commentInclude });
+    if (!row || (row.deletedAt && row._count.replies === 0)) throw new NotFoundError(NOT_FOUND);
+    await findVisiblePost(row.postId, await loadViewer(actor));
+    return toView(row);
+  }
+
+  /**
    * Tác giả bài ghim / bỏ ghim một bình luận gốc còn hiện. Tối đa MAX_PINNED mỗi bài:
    * khóa dòng bài viết trong giao dịch để hai lần ghim cùng lúc không vượt giới hạn.
    */
@@ -124,20 +146,26 @@ export class CommentService {
 
   /** Trả lời một phản hồi thì phản hồi mới gắn vào bình luận gốc (BR-F04-12). */
   static async create(postId: string, actor: Actor, dto: CreateCommentDto) {
-    await findVisiblePost(postId, await loadViewer(actor));
+    const post = await findVisiblePost(postId, await loadViewer(actor));
     let parentId: string | null = null;
+    let repliedToId: string | null = null;
     if (dto.parentId) {
       const parent = await prisma.comment.findUnique({ where: { id: dto.parentId } });
       if (!parent || parent.postId !== postId) {
         throw new BadRequestError('Bình luận được trả lời không thuộc bài này.', { parentId: 'Bình luận không tồn tại.' });
       }
       parentId = parent.parentId ?? parent.id;
+      if (parent.authorId === post.authorId || (await canReadPost(parent.authorId, post.communityId))) repliedToId = parent.authorId;
     }
     const row = await prisma.comment.create({
       data: { postId, authorId: actor.userId, parentId, content: dto.content },
       include: commentInclude,
     });
-    // BR-F04-15: phát sự kiện COMMENT_CREATED / REPLY_CREATED cho F11 khi có tính năng thông báo.
+    // BR-F04-15, BR-F11b-07: báo sau khi đã lưu, để không báo về bình luận lưu hỏng.
+    const data = { postId, commentId: row.id, excerpt: excerptOf(row.content) };
+    if (repliedToId) notifyUser(repliedToId, 'REPLY_CREATED', actor.userId, data);
+    // BR-F11b-02: chủ bài cũng là người được trả lời thì chỉ nhận REPLY_CREATED.
+    if (repliedToId !== post.authorId) notifyUser(post.authorId, 'COMMENT_CREATED', actor.userId, data);
     return toView(row);
   }
 

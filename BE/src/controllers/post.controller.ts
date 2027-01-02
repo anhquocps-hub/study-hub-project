@@ -73,6 +73,9 @@ export const PostController = {
   createComment: handle(async (req, res) => {
     res.status(201).json(await CommentService.create(getParamId(req.params.postId), requireUser(req), req.body));
   }),
+  getComment: handle(async (req, res) => {
+    res.status(200).json(await CommentService.get(getParamId(req.params.commentId), requireUser(req)));
+  }),
   updateComment: handle(async (req, res) => {
     const id = getParamId(req.params.commentId);
     res.status(200).json(await CommentService.update(id, requireUser(req), req.body.content));

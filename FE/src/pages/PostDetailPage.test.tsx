@@ -1,6 +1,6 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation, type InitialEntry } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../features/auth';
 import { SUGGESTED_MEMBERS_ID } from '../features/posts';
@@ -12,7 +12,7 @@ function LocationProbe() {
   return <output data-testid="location">{useLocation().pathname}</output>;
 }
 
-function renderAt(path: string) {
+function renderAt(path: InitialEntry) {
   render(
     <AuthProvider>
       <MemoryRouter initialEntries={[path]}>
@@ -51,6 +51,37 @@ describe('PostDetailPage', () => {
     await user.click(screen.getByRole('button', { name: 'Gửi bình luận' }));
 
     expect(await within(article).findByRole('button', { name: /Bình luận \(2\)/ })).toBeInTheDocument();
+  });
+
+  it('AC-F11b-06: mở từ thông báo — tô sáng đúng bình luận; phản hồi thì tự mở luồng', async () => {
+    const api = await import('../features/posts/api/comments-api.mock');
+    const root = await api.createComment('post-hoi-docker', { content: 'Bình luận gốc cần tìm', parentId: null });
+    // Đẩy bình luận gốc ra khỏi trang đầu (mỗi trang 5)
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 1000 });
+    for (let i = 0; i < 7; i++) {
+      vi.setSystemTime(Date.now() + 1000);
+      await api.createComment('post-hoi-docker', { content: `Bình luận mới hơn ${i}`, parentId: null });
+    }
+    const reply = await api.createComment('post-hoi-docker', { content: 'Phản hồi cần tìm', parentId: root.id });
+    vi.useRealTimers();
+
+    renderAt(`/posts/post-hoi-docker#comment-${reply.id}`);
+    const text = await screen.findByText('Phản hồi cần tìm');
+    const article = text.closest('article');
+    await waitFor(() => expect(article).toHaveAttribute('data-highlighted'));
+    expect(article).toHaveFocus();
+    expect(screen.getByText('Bình luận gốc cần tìm').closest('article')).not.toHaveAttribute('data-highlighted');
+    await waitFor(() => expect(article).not.toHaveAttribute('data-highlighted'), { timeout: 3000 });
+  });
+
+  it('AC-F11b-06: bình luận hoặc bài đã bị xóa → "Nội dung không còn nữa", không lỗi', async () => {
+    renderAt('/posts/post-hoi-docker#comment-da-xoa');
+    expect(await screen.findByText(/Nội dung không còn nữa/)).toBeInTheDocument();
+    expect(await screen.findByText(/Đổi port bên trái/)).toBeInTheDocument();
+    cleanup();
+
+    renderAt({ pathname: '/posts/khong-ton-tai', state: { fromNotification: true } });
+    expect(await screen.findByRole('heading', { name: 'Nội dung không còn nữa' })).toBeInTheDocument();
   });
 
   it('bài không tồn tại thì báo 404 và có đường về bảng tin', async () => {

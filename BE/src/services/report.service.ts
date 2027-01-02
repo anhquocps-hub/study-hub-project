@@ -13,6 +13,7 @@ import type { CreateReportDto, ListAdminReportsQuery, ResolveReportDto } from '.
 import { revokeSessions } from './ban.service.js';
 import { removeStored } from './profile-media.service.js';
 import type { Actor } from './community.service.js';
+import { notifyUser } from './notification.service.js';
 import { findVisiblePost, loadViewer, userSummary } from './post.service.js';
 
 type Tx = Prisma.TransactionClient;
@@ -192,6 +193,13 @@ async function viewOne(id: string) {
   return toView(row, targetOf(row.targetType, row.targetId), countOf(row.targetType, row.targetId));
 }
 
+/** BR-F11b-05: báo kết quả cho người báo cáo. Không gửi tên admin (actorId = null) hay ghi chú nội bộ. */
+function notifyReporters(reporterIds: string[], view: Awaited<ReturnType<typeof viewOne>>, outcome: 'RESOLVED' | 'REJECTED') {
+  for (const id of new Set(reporterIds)) {
+    notifyUser(id, 'REPORT_RESOLVED', null, { targetType: view.targetType, outcome, label: view.target.label });
+  }
+}
+
 async function findReport(id: string) {
   const row = await prisma.report.findUnique({ where: { id } });
   if (!row) throw new NotFoundError(REPORT_NOT_FOUND);
@@ -303,20 +311,26 @@ export class ReportService {
         action: 'Chọn hành động phù hợp với loại nội dung.',
       });
     }
-    const files = await prisma.$transaction(async (tx) => {
+    const { files, reporterIds } = await prisma.$transaction(async (tx) => {
       // Khóa các báo cáo mở của đối tượng: hai admin xử lý cùng lúc thì chạy lần lượt.
       await tx.$queryRaw`SELECT id FROM reports WHERE target_type = ${report.targetType}::"ReportTargetType" AND target_id = ${report.targetId} FOR UPDATE`;
       const fresh = await tx.report.findUniqueOrThrow({ where: { id } });
       requireTransition(fresh.status, 'RESOLVED');
+      const open = await tx.report.findMany({
+        where: { targetType: report.targetType, targetId: report.targetId, status: { in: [...OPEN_REPORT_STATUSES] } },
+        select: { reporterId: true },
+      });
       const removed = await applyAction(tx, dto.action, report.targetType, report.targetId, actor.userId);
       await tx.report.updateMany({
         where: { targetType: report.targetType, targetId: report.targetId, status: { in: [...OPEN_REPORT_STATUSES] } },
         data: { status: 'RESOLVED', action: dto.action, resolutionNote: dto.note || null, handledById: actor.userId, handledAt: new Date() },
       });
-      return removed;
+      return { files: removed, reporterIds: open.map((r) => r.reporterId) };
     });
     await Promise.all(files.map(removeStored));
-    return viewOne(id);
+    const view = await viewOne(id);
+    notifyReporters(reporterIds, view, 'RESOLVED');
+    return view;
   }
 
   static async reject(id: string, actor: Actor, note: string) {
@@ -326,6 +340,8 @@ export class ReportService {
       where: { id },
       data: { status: 'REJECTED', action: null, resolutionNote: note || null, handledById: actor.userId, handledAt: new Date() },
     });
-    return viewOne(id);
+    const view = await viewOne(id);
+    notifyReporters([report.reporterId], view, 'REJECTED');
+    return view;
   }
 }

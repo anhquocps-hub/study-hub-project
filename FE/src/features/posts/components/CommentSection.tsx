@@ -1,9 +1,10 @@
 import { Pin } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import iconSend from '../../../assets/figma/chat-send.svg';
 import { getErrorMessage } from '../../../services/http-client';
 import { FOCUS_FALLBACK_ATTR, Skeleton, toast } from '../../../shared/ui';
 import { useCommentThread } from '../hooks/useCommentThread';
+import { useFocusedComment, type CommentFocusRequest } from '../hooks/useFocusedComment';
 import { MAX_PINNED_COMMENTS, type Comment } from '../model/comment-schemas';
 import { CommentComposer } from './CommentComposer';
 import { CommentItem, type CommentViewer } from './CommentItem';
@@ -17,15 +18,24 @@ interface CommentSectionProps {
   onCountChange: (delta: number) => void;
   /** Tác giả bài: người này được ghim tối đa 3 bình luận gốc. */
   postAuthorId?: string;
+  /** Mở từ thông báo: cuộn tới và tô sáng bình luận này. */
+  focusRequest?: CommentFocusRequest;
 }
 
 /** Phần bình luận dưới bài viết: ô viết bình luận, danh sách bình luận gốc (phân trang) và phản hồi. */
-export function CommentSection({ postId, currentUser, onCountChange, postAuthorId }: CommentSectionProps) {
+export function CommentSection({ postId, currentUser, onCountChange, postAuthorId, focusRequest }: CommentSectionProps) {
   const thread = useCommentThread(postId, null, true);
+  const focused = useFocusedComment(postId, focusRequest);
+  const focus = focused.status === 'ready' ? focused.focus : undefined;
   const canPin = currentUser !== null && currentUser.id === postAuthorId;
   const pinFull = thread.pinned.length >= MAX_PINNED_COMMENTS;
   // Ghim / bỏ ghim làm bình luận đổi chỗ (gắn lại vào DOM): đưa focus về nút ghim của nó
   const [movedId, setMovedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (focus && thread.status === 'success') void thread.reveal(focus.root);
+    // Chỉ chạy khi có bình luận cần mở mới hoặc luồng vừa tải xong, không chạy lại khi danh sách đổi
+  }, [focus, thread.status]);
 
   const togglePin = async (comment: Comment) => {
     const pin = comment.pinnedAt === null;
@@ -64,6 +74,12 @@ export function CommentSection({ postId, currentUser, onCountChange, postAuthorI
           viewer={currentUser}
           onSubmit={handleCreate}
         />
+      )}
+
+      {focused.status === 'gone' && (
+        <p className={styles.gone} role="status">
+          Nội dung không còn nữa. Bình luận này đã bị xóa.
+        </p>
       )}
 
       {thread.status === 'loading' && (
@@ -108,6 +124,7 @@ export function CommentSection({ postId, currentUser, onCountChange, postAuthorI
               onRepliesChange={(delta) => handleRepliesChange(comment.id, delta)}
               onTogglePin={canPin ? togglePin : undefined}
               focusPin={movedId === comment.id}
+              focus={focus}
             />
           ))}
         </div>
@@ -128,6 +145,7 @@ export function CommentSection({ postId, currentUser, onCountChange, postAuthorI
               onRepliesChange={(delta) => handleRepliesChange(comment.id, delta)}
               onTogglePin={canPin && !pinFull ? togglePin : undefined}
               focusPin={movedId === comment.id}
+              focus={focus}
             />
           ))}
           {thread.hasMore && (

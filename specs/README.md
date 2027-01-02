@@ -87,7 +87,7 @@ Sửa spec **trước**, qua một PR riêng, rồi mới sửa code. Không s�
 | [F09](F09-realtime-chat/spec.md) | Realtime Chat | P0 | Đã triển khai (tuần 5) |
 | F10 | Direct Message | P2 | Đã triển khai ngoài kế hoạch, chưa có spec riêng: nhắn tin 1-1 giữa bạn bè (trang `/messages`, `direct.service`) |
 | [F11](F11-notifications/spec.md) | Notification (bản tối thiểu) | P2 | Đã triển khai (tuần 7) |
-| [F11b](F11b-thong-bao-mo-rong/spec.md) | Thông báo mở rộng: bình luận, lượt thích, nhắc tên, kết quả báo cáo | P2 | Approved (29/12), chưa code; bắt đầu từ thông báo bình luận |
+| [F11b](F11b-thong-bao-mo-rong/spec.md) | Thông báo mở rộng: bình luận, lượt thích, nhắc tên, kết quả báo cáo | P2 | Đã code (01/01), chờ merge PR |
 | [F12](F12-report-admin/spec.md) | Report và Admin | P2 | Đã triển khai (tuần 8) |
 | [F14](F14-school-verification/spec.md) | Xác minh trường học (huy hiệu, cộng đồng nội bộ trường) | P1 | Đã triển khai (24/12), cách xác minh chuyển sang F14b |
 | [F14b](F14b-dang-ky-email-truong/spec.md) | Đăng ký bằng email trường, Admin quản lý trường và ngành | P1 | Đã triển khai (29/12) |

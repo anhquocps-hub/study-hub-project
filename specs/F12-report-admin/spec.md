@@ -24,7 +24,7 @@ Sinh viên báo cáo được nội dung xấu (bài viết, bình luận, ngư�
 - Trang **Quản lý người dùng** (đã có): ô thống kê đầu trang và phần hoạt động trong ô chi tiết dùng dữ liệu thật. Bổ sung ngày 23/12: lọc theo trường, xuất CSV, tạm khóa 7 ngày (từng người và hàng loạt).
 
 **Ngoài phạm vi**
-- Thông báo cho người báo cáo hay tác giả khi báo cáo được xử lý, gửi email.
+- Thông báo cho tác giả khi báo cáo được xử lý, gửi email. (Thông báo cho người báo cáo: xem [F11b](../F11b-thong-bao-mo-rong/spec.md), BR-F11b-05.)
 - Xóa cứng dữ liệu, nhật ký thao tác admin (audit log), phân quyền admin nhiều cấp.
 - Để sau, gợi ý từ PR #35 (đã đóng): `GET /me/reports` cho sinh viên xem lại báo cáo mình đã gửi; trang danh sách Space cho admin (`GET /admin/spaces`) và đóng Space trực tiếp không qua báo cáo.
 - Để sau, đã gỡ khỏi giao diện cho tới khi làm: reset mật khẩu hộ, gửi inbox admin (cần F10), gậy cảnh cáo và gửi cảnh báo hàng loạt (cần luật tính gậy), xác thực thẻ sinh viên (chưa có dữ liệu thẻ), thông báo hệ thống, admin thêm người dùng.
@@ -172,7 +172,7 @@ Admin tạo và sửa cộng đồng bằng `POST /communities` và `PATCH /comm
 
 ## 10. Câu hỏi còn mở
 
-- **Q-F12-01:** Có báo cho người báo cáo kết quả xử lý không? — *Đề xuất:* để sau, cần thêm loại thông báo F11 — *Chặn Approved:* không.
+- **Q-F12-01:** Có báo cho người báo cáo kết quả xử lý không? — *Đã chốt ở F11b:* có, loại `REPORT_RESOLVED` (BR-F11b-05).
 - **Q-F12-02:** Đếm "người dùng hoạt động" theo phiên đăng nhập 7 ngày có đủ không, hay cần theo dõi lần truy cập cuối? — *Đề xuất:* dùng phiên đăng nhập cho MVP — *Chặn Approved:* không.
 
 Q-F03-02 (admin duyệt cộng đồng trường) được giải quyết bằng BR-F12-11.
@@ -186,7 +186,7 @@ Q-F03-02 (admin duyệt cộng đồng trường) được giải quyết bằng
 - **Test FE:** `features/admin/__tests__/admin-pages.test.tsx` (AC-F12-04, 06..10), `features/reports/__tests__/ReportDialog.test.tsx` (AC-F12-01, 02), `admin-users-api.test.ts` (AC-F12-04, 12).
 - **Chế độ mock:** `src/test/mock-moderation.ts` là kho chung, nên báo cáo gửi ở mock hiện ngay trong khu quản trị.
 - **Quản lý người dùng (bổ sung 23/12):** migration `f12_temporary_ban` thêm cột `users.banned_until`. Luật thuần `policies/user.policy.ts` (BR-F12-15, 16), mở khóa hết hạn ở `services/ban.service.ts` (đăng nhập, làm mới phiên, middleware xác thực, danh sách, chi tiết, thống kê). FE: bộ lọc trường (`?university=`), nút **Xuất CSV** (`model/csv.ts`), mục **Tạm khóa 7 ngày** trong menu Thêm thao tác, nút **Khóa tạm thời 7 ngày** ở thanh hàng loạt; nhãn trạng thái **Tạm khóa** kèm hạn. Test: `user.policy.test.ts`, API AC-F12-14, 15, FE `UserManagementPage.test.tsx` (AC-F12-16), `csv.test.ts`.
-- **Đã gỡ khỏi giao diện, để sau:** khối "Tác vụ can thiệp" trong ngăn chi tiết (reset mật khẩu, gửi inbox admin, gậy cảnh cáo), nút "Gửi cảnh báo" và "Xác thực thẻ SV" ở thanh hàng loạt, nút "Thông báo hệ thống" và "Thêm người dùng" ở đầu trang. Thông báo kết quả cho người báo cáo chờ Q-F12-01.
+- **Đã gỡ khỏi giao diện, để sau:** khối "Tác vụ can thiệp" trong ngăn chi tiết (reset mật khẩu, gửi inbox admin, gậy cảnh cáo), nút "Gửi cảnh báo" và "Xác thực thẻ SV" ở thanh hàng loạt, nút "Thông báo hệ thống" và "Thêm người dùng" ở đầu trang.
 
 ## Lịch sử
 
@@ -198,4 +198,5 @@ Q-F03-02 (admin duyệt cộng đồng trường) được giải quyết bằng
 | 23/12 | Đối chiếu PR #35 (BE của T46n, làm trước khi có spec): lấy thu hồi phiên khi khóa (BR-F12-19) và sửa `RUN` của API test theo `process.pid`; ghi `/me/reports`, `/admin/spaces` vào phần để sau; đóng PR #35 | Trưởng nhóm |
 | 24/12 | Thêm mục "6. Trường & xác minh" (tên miền email của trường) và thu hồi xác minh trường trong ngăn chi tiết người dùng — xem F14 (BR-F14-07, AC-F14-08) | Trưởng nhóm |
 | 24/12 | Admin gỡ ảnh hồ sơ vi phạm: endpoint riêng và `REMOVE_CONTENT` cho báo cáo hồ sơ (BR-F12-06, BR-F12-20, AC-F12-17 → 19) | Trưởng nhóm |
+| 27/12 | Đóng Q-F12-01: người báo cáo nhận kết quả xử lý (F11b, BR-F11b-05) | Huy Tuấn |
 | 29/12 | Mục "Trường & xác minh" đổi tên thành "Trường", thêm trường và quản lý ngành; bỏ thu hồi xác minh — xem F14b | Trưởng nhóm |

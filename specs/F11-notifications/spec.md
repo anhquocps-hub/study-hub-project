@@ -17,7 +17,7 @@ Chủ nhóm biết ngay khi có người xin vào; người xin biết ngay khi 
 
 **Trong phạm vi:** các loại thông báo ở BR-F11-01 (F07, kết bạn, lời mời vào Space, cộng đồng riêng tư), đẩy realtime qua socket sẵn có, chuông trên header với số chưa đọc, danh sách 20 thông báo mới nhất, đánh dấu đã đọc từng cái hoặc tất cả.
 
-**Ngoài phạm vi:** thông báo bình luận / like / mention (xem [F11b](../F11b-thong-bao-mo-rong/spec.md)), thông báo tin nhắn, email hoặc push trình duyệt, cài đặt tắt thông báo, trang danh sách đầy đủ (API đã phân trang nhưng FE chỉ hiện trang đầu), xóa thông báo.
+**Ngoài phạm vi:** thông báo bình luận / like / mention (xem [F11b](../F11b-thong-bao-mo-rong/spec.md)), thông báo tin nhắn, email hoặc push trình duyệt, cài đặt tắt thông báo, trang danh sách đầy đủ (làm ở F11b), xóa thông báo.
 
 ## 4. Luật nghiệp vụ
 

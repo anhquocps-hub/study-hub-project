@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import iconBell from '../../../assets/figma/header-bell.svg';
-import { timeAgo } from '../../posts';
-import { Avatar } from '../../../shared/ui';
 import { useNotifications } from '../hooks/useNotifications';
-import { describe, targetOf, type Notification } from '../model/notification-schemas';
+import { useOpenNotification } from '../hooks/useOpenNotification';
+import type { Notification } from '../model/notification-schemas';
 import styles from './NotificationBell.module.css';
+import { NotificationItem } from './NotificationItem';
 
 /** Chuông trên header: số chưa đọc, bấm mở danh sách; bấm một thông báo thì đánh dấu đã đọc và đi tới nơi liên quan. */
 export function NotificationBell({ className }: { className?: string }) {
   const { items, unreadCount, status, markRead, retry } = useNotifications(true);
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const navigate = useNavigate();
+  const openNotification = useOpenNotification();
 
   useEffect(() => {
     if (!open) return;
@@ -31,9 +31,8 @@ export function NotificationBell({ className }: { className?: string }) {
   }, [open]);
 
   const openItem = (n: Notification) => {
-    if (!n.read) void markRead([n.id]);
     setOpen(false);
-    navigate(targetOf(n));
+    openNotification(n);
   };
 
   const label = unreadCount > 0 ? `Thông báo (${unreadCount} chưa đọc)` : 'Thông báo';
@@ -78,28 +77,16 @@ export function NotificationBell({ className }: { className?: string }) {
           {status === 'ready' && items.length === 0 && <p className={styles.empty}>Chưa có thông báo nào.</p>}
           {status === 'ready' && items.length > 0 && (
             <ul className={styles.list}>
-              {items.map((n) => {
-                const text = describe(n);
-                return (
-                  <li key={n.id}>
-                    <button type="button" className={n.read ? styles.item : `${styles.item} ${styles.unread}`} onClick={() => openItem(n)}>
-                      <Avatar name={n.actor?.fullName ?? '?'} src={n.actor?.avatarUrl} className={styles.avatar} />
-                      <span className={styles.body}>
-                        <span className={styles.text}>
-                          {text.actor && <strong>{text.actor}</strong>}
-                          {text.before}
-                          <strong>{text.group}</strong>
-                          {text.after}
-                        </span>
-                        <span className={styles.time}>{timeAgo(n.createdAt)}</span>
-                      </span>
-                      {!n.read && <span className={styles.dot} aria-label="Chưa đọc" />}
-                    </button>
-                  </li>
-                );
-              })}
+              {items.map((n) => (
+                <li key={n.id}>
+                  <NotificationItem notification={n} onOpen={openItem} />
+                </li>
+              ))}
             </ul>
           )}
+          <Link to="/notifications" className={styles.footer} onClick={() => setOpen(false)}>
+            Xem tất cả
+          </Link>
         </section>
       )}
     </div>

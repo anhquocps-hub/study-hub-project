@@ -1,11 +1,21 @@
 // Gọi API thông báo thật của BE (F11).
 import { request } from '../../../services/http-client';
+import { appendPageQuery, type PageQuery } from '../../../shared/lib/pagination';
 import { onUserEvent } from '../../chat';
 import { notificationPageSchema, notificationSchema, unreadSchema, type Notification } from '../model/notification-schemas';
 
-/** GET /me/notifications → { items, nextCursor, unreadCount } */
-export async function listNotifications(signal?: AbortSignal) {
-  return notificationPageSchema.parse(await request('/me/notifications?limit=20', { signal }));
+export interface NotificationQuery extends PageQuery {
+  /** true = chỉ thông báo chưa đọc. */
+  unread?: boolean;
+}
+
+/** GET /me/notifications?cursor=&limit=&unread= → { items, nextCursor, unreadCount } */
+export async function listNotifications(query: NotificationQuery = {}, signal?: AbortSignal) {
+  const params = new URLSearchParams();
+  appendPageQuery(params, query);
+  if (query.unread) params.set('unread', 'true');
+  const search = params.size ? `?${params}` : '';
+  return notificationPageSchema.parse(await request(`/me/notifications${search}`, { signal }));
 }
 
 /** POST /me/notifications/read — không truyền ids = đánh dấu tất cả. */

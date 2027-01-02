@@ -24,6 +24,11 @@ export async function listComments(postId: string, query: CommentQuery = {}, sig
   return commentPageSchema.parse(await request(`/posts/${encodeURIComponent(postId)}/comments${search}`, { signal }));
 }
 
+/** Một bình luận, để mở từ thông báo. Đã bị xóa → 404 (bình luận gốc còn phản hồi thì isDeleted = true). */
+export async function getComment(commentId: string, signal?: AbortSignal): Promise<Comment> {
+  return commentSchema.parse(await request(`/comments/${encodeURIComponent(commentId)}`, { signal }));
+}
+
 export async function createComment(postId: string, input: CommentInput): Promise<Comment> {
   const data = await request(`/posts/${encodeURIComponent(postId)}/comments`, {
     method: 'POST',

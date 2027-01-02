@@ -19,6 +19,7 @@ import { MyProfilePage } from '../../pages/MyProfilePage';
 import { AdminUniversitiesPage } from '../../pages/AdminUniversitiesPage';
 import { MyRequestsPage } from '../../pages/MyRequestsPage';
 import { NotFoundPage } from '../../pages/NotFoundPage';
+import { NotificationsPage } from '../../pages/NotificationsPage';
 import { PostDetailPage } from '../../pages/PostDetailPage';
 import { OnboardingPage } from '../../pages/OnboardingPage';
 import { RegisterPage } from '../../pages/RegisterPage';
@@ -60,6 +61,7 @@ export const router = createBrowserRouter([
           { path: '/saved', element: <Navigate to="/profile/me?tab=saved" replace /> },
           { path: '/spaces', element: <SpacesPage /> },
           { path: '/join/:code', element: <JoinSpacePage /> },
+          { path: '/notifications', element: <NotificationsPage /> },
           { path: '/messages', element: <MessagesPage /> },
           { path: '/messages/:conversationId', element: <MessagesPage /> },
           { path: '/communities', element: <CommunitiesPage /> },

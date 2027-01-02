@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { an, binh, lan, newCommunity, RUN } from './helpers.js';
+import { an, API, binh, lan, newCommunity, RUN } from './helpers.js';
 
 const TEXT = 'Nội dung bài viết thử nghiệm';
 
@@ -225,4 +225,34 @@ test('Gắn thẻ: lưu người được gắn theo thứ tự, sửa bài thay
   const bad = await lan.call('POST', '/posts', { type: 'GENERAL', content: TEXT, mentionIds: ['00000000-0000-4000-8000-000000000000'] });
   assert.equal(bad.status, 400);
   assert.ok(bad.json.fieldErrors.mentionIds);
+});
+
+test('AC-F11b-06: GET /comments/:id — xem được một bình luận; đã xóa, không tồn tại → 404; gốc còn phản hồi thì giữ chỗ', async () => {
+  const post = await newPost(lan);
+  const root = (await an.call('POST', `/posts/${post.id}/comments`, { content: 'Bình luận gốc' })).json;
+  const child = (await binh.call('POST', `/posts/${post.id}/comments`, { content: 'Phản hồi', parentId: root.id })).json;
+
+  const got = await lan.call('GET', `/comments/${child.id}`);
+  assert.equal(got.status, 200, got.text);
+  assert.equal(got.json.parentId, root.id);
+
+  assert.equal((await an.call('DELETE', `/comments/${root.id}`)).status, 204);
+  const placeholder = await lan.call('GET', `/comments/${root.id}`);
+  assert.equal(placeholder.status, 200);
+  assert.equal(placeholder.json.isDeleted, true);
+  assert.equal(placeholder.json.content, '');
+
+  assert.equal((await binh.call('DELETE', `/comments/${child.id}`)).status, 204);
+  assert.equal((await lan.call('GET', `/comments/${child.id}`)).status, 404);
+  assert.equal((await lan.call('GET', `/comments/${root.id}`)).status, 404, 'hết phản hồi thì gốc đã xóa ẩn hẳn');
+  assert.equal((await fetch(`${API}/comments/${root.id}`)).status, 401);
+});
+
+test('GET /comments/:id: bình luận của bài trong cộng đồng → người ngoài nhận 403 COMMUNITY_MEMBERS_ONLY', async () => {
+  const communityId = await newCommunity('Xem bình luận', { visibility: 'PRIVATE' });
+  const post = await newPost(lan, { communityId });
+  const comment = (await lan.call('POST', `/posts/${post.id}/comments`, { content: 'Chỉ thành viên' })).json;
+  const res = await an.call('GET', `/comments/${comment.id}`);
+  assert.equal(res.status, 403);
+  assert.equal(res.json.code, 'COMMUNITY_MEMBERS_ONLY');
 });

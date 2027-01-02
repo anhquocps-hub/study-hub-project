@@ -4,6 +4,7 @@ import { afterCursor, decodeCursor, NEWEST_FIRST, parseLimit, toPage } from '../
 import { BadRequestError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import type { CreatePostDto, ListPostsQuery, ListSavedPostsQuery, UpdatePostDto } from '../validations/post.validation.js';
 import type { Actor } from './community.service.js';
+import { excerptOf, notifyPostLiked, notifyUser } from './notification.service.js';
 import { createPostDetails, recruitmentInclude, toRecruitmentView, toSeekingView } from './recruitment.service.js';
 import { reindexPost } from './search-index.js';
 import { isSchoolVerified, verificationSelect } from './school-verification.service.js';
@@ -219,6 +220,11 @@ async function saveMentions(tx: Prisma.TransactionClient, postId: string, userId
   if (userIds.length) await tx.postMention.createMany({ data: userIds.map((userId, position) => ({ postId, userId, position })) });
 }
 
+/** BR-F11b-04: `userIds` đã qua checkMentions nên chỉ còn người xem được bài. */
+function notifyMentioned(post: { id: string; content: string }, authorId: string, userIds: string[]) {
+  for (const userId of userIds) notifyUser(userId, 'MENTIONED', authorId, { postId: post.id, excerpt: excerptOf(post.content) });
+}
+
 export class PostService {
   static async list(actor: Actor, query: ListPostsQuery) {
     const viewer = await loadViewer(actor);
@@ -287,6 +293,7 @@ export class PostService {
       await reindexPost(created.id, tx);
       return created;
     });
+    notifyMentioned(post, actor.userId, mentionIds);
     return view(post.id, actor.userId);
   }
 
@@ -296,8 +303,8 @@ export class PostService {
     if (dto.attachmentIds) await checkAttachments(dto.attachmentIds, actor.userId, postId);
     const mentionIds = dto.mentionIds && (await checkMentions(dto.mentionIds, actor.userId, post.communityId));
 
-    await prisma.$transaction(async (tx) => {
-      await tx.post.update({
+    const { updated, newMentionIds } = await prisma.$transaction(async (tx) => {
+      const updated = await tx.post.update({
         where: { id: postId },
         data: {
           ...(dto.title !== undefined && { title: dto.title }),
@@ -307,9 +314,17 @@ export class PostService {
         },
       });
       if (dto.attachmentIds) await attach(tx, postId, dto.attachmentIds);
-      if (mentionIds) await saveMentions(tx, postId, mentionIds);
+      let newMentionIds: string[] = [];
+      if (mentionIds) {
+        const before = await tx.postMention.findMany({ where: { postId }, select: { userId: true } });
+        const known = new Set(before.map((m) => m.userId));
+        newMentionIds = mentionIds.filter((id) => !known.has(id));
+        await saveMentions(tx, postId, mentionIds);
+      }
       await reindexPost(postId, tx);
+      return { updated, newMentionIds };
     });
+    notifyMentioned(updated, actor.userId, newMentionIds);
     return view(postId, actor.userId);
   }
 
@@ -323,12 +338,13 @@ export class PostService {
 
   /** BR-F04-14: like nếu chưa, bỏ like nếu đã like. */
   static async toggleLike(postId: string, actor: Actor) {
-    await findVisiblePost(postId, await loadViewer(actor));
+    const post = await findVisiblePost(postId, await loadViewer(actor));
     const key = { postId, userId: actor.userId };
     const removed = await prisma.postLike.deleteMany({ where: key });
     if (removed.count === 0) {
       try {
         await prisma.postLike.create({ data: key });
+        notifyPostLiked(post, actor.userId);
       } catch (error) {
         // Hai request like cùng lúc của cùng người: bản ghi đã có, coi như đã like.
         if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) throw error;

@@ -1,0 +1,96 @@
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 16px;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--ui-text-2);
+  cursor: pointer;
+}
+
+.item:hover,
+.item:focus-visible {
+  background: var(--ui-chip);
+}
+
+/* Bàn phím: thêm viền để phân biệt với hover */
+.item:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: -2px;
+}
+
+.unread {
+  background: var(--ui-accent-dim);
+}
+
+.avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.text {
+  font-size: var(--font-size-sm);
+  line-height: 18px;
+}
+
+.text strong {
+  font-weight: 500;
+  color: var(--ui-text);
+}
+
+.time {
+  font-size: var(--font-size-xs);
+  color: var(--ui-text-3);
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+}
+
+.visual {
+  position: relative;
+  flex: none;
+}
+
+/* Biểu tượng loại thông báo, đè góc dưới ảnh đại diện */
+.typeIcon {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-container-high);
+  color: var(--text-accent);
+}
+
+/* Kết quả báo cáo: không có người gửi */
+.system {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-dim);
+  color: var(--text-accent);
+}

@@ -315,3 +315,46 @@ test('AC-F12-18: xử lý báo cáo hồ sơ bằng REMOVE_CONTENT gỡ cả hai
   assert.equal(onDisk(avatarUrl) || onDisk(coverUrl), false);
   assert.equal((await user.call('GET', '/auth/me')).status, 200, 'không khóa tài khoản');
 });
+
+type ReportNotice = { type: string; actor: unknown; targetType: string | null; outcome: string | null; label: string | null };
+/** Thông báo kết quả báo cáo (ghi chạy nền): chờ tới khi đủ `count` cái có nhãn này. */
+async function resultsOf(user: typeof an, label: string, count: number) {
+  const until = Date.now() + 3000;
+  for (;;) {
+    const res = await user.call('GET', '/me/notifications?limit=50');
+    const found = (res.json.items as ReportNotice[]).filter((n) => n.type === 'REPORT_RESOLVED' && n.label === label);
+    if (found.length >= count || Date.now() > until) return { found, text: res.text };
+    await new Promise((r) => setTimeout(r, 100));
+  }
+}
+
+test('AC-F11b-05: xử lý báo cáo → mỗi người báo cáo nhận 1 REPORT_RESOLVED, không lộ admin và ghi chú', async () => {
+  const label = `Bài bị báo cáo ${RUN}`;
+  const postId = await newPost(lan, { content: label });
+  assert.equal((await report(binh, 'POST', postId)).status, 201);
+  assert.equal((await report(cuong, 'POST', postId)).status, 201);
+  const [open] = await reportsOf(postId);
+  const note = `Ghi chú nội bộ ${RUN}`;
+  const done = await admin.call('POST', `/admin/reports/${open!.id}/resolve`, { action: 'REMOVE_CONTENT', note });
+  assert.equal(done.status, 200, done.text);
+
+  for (const user of [binh, cuong]) {
+    const { found, text } = await resultsOf(user, label, 1);
+    assert.equal(found.length, 1);
+    assert.deepEqual({ ...found[0], actor: found[0]!.actor }, { ...found[0], actor: null, targetType: 'POST', outcome: 'RESOLVED' });
+    assert.ok(!text.includes(note) && !text.includes(admin.id), 'không lộ ghi chú và admin');
+  }
+  assert.equal((await resultsOf(lan, label, 0)).found.length, 0, 'tác giả bài không được báo');
+});
+
+test('BR-F11b-05: bác bỏ báo cáo → chỉ người gửi báo cáo đó nhận outcome REJECTED', async () => {
+  const label = `Bài không vi phạm ${RUN}`;
+  const postId = await newPost(lan, { content: label });
+  assert.equal((await report(binh, 'POST', postId)).status, 201);
+  assert.equal((await report(cuong, 'POST', postId)).status, 201);
+  const mine = await prisma.report.findFirstOrThrow({ where: { targetId: postId, reporterId: binh.id } });
+  assert.equal((await admin.call('POST', `/admin/reports/${mine.id}/reject`, { note: 'ok' })).status, 200);
+  assert.deepEqual((await resultsOf(binh, label, 1)).found.map((n) => n.outcome), ['REJECTED']);
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal((await resultsOf(cuong, label, 0)).found.length, 0, 'báo cáo của cuong vẫn đang mở');
+});

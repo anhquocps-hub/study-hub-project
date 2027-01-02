@@ -974,6 +974,24 @@ paths:
   /comments/{commentId}:
     parameters:
       - $ref: '#/components/parameters/CommentId'
+    get:
+      tags: [F11]
+      operationId: getComment
+      summary: Xem một bình luận (mở từ thông báo)
+      description: Bình luận gốc đã xóa nhưng còn phản hồi thì trả dạng giữ chỗ (`isDeleted = true`, BR-F04-13); các trường hợp đã xóa khác trả 404 (BR-F11b-06).
+      responses:
+        '200':
+          description: Bình luận
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
     patch:
       tags: [F04]
       operationId: updateComment
@@ -1970,13 +1988,19 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
+        - name: unread
+          in: query
+          description: true = chỉ thông báo chưa đọc (F11b)
+          schema: { type: boolean, default: false }
       responses:
         '200':
-          description: Một trang thông báo và số chưa đọc
+          description: Một trang thông báo và số chưa đọc (số chưa đọc luôn tính trên mọi thông báo)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/NotificationPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
 
@@ -4706,14 +4730,14 @@ components:
 
     Notification:
       type: object
-      required: [id, type, actor, postId, commentId, excerpt, spaceId, communityId, groupName, read, createdAt]
+      required: [id, type, actor, postId, commentId, excerpt, count, targetType, outcome, label, spaceId, communityId, groupName, read, createdAt]
       properties:
         id: { type: string, format: uuid }
         type:
           type: string
-          enum: [JOIN_REQUEST_CREATED, JOIN_REQUEST_ACCEPTED, JOIN_REQUEST_REJECTED, INVITATION_CREATED, INVITATION_ACCEPTED, FRIEND_REQUEST_CREATED, FRIEND_REQUEST_ACCEPTED, SPACE_INVITE_CREATED, SPACE_INVITE_ACCEPTED, COMMUNITY_JOIN_REQUESTED, COMMUNITY_JOIN_APPROVED, COMMENT_CREATED]
+          enum: [JOIN_REQUEST_CREATED, JOIN_REQUEST_ACCEPTED, JOIN_REQUEST_REJECTED, INVITATION_CREATED, INVITATION_ACCEPTED, FRIEND_REQUEST_CREATED, FRIEND_REQUEST_ACCEPTED, SPACE_INVITE_CREATED, SPACE_INVITE_ACCEPTED, COMMUNITY_JOIN_REQUESTED, COMMUNITY_JOIN_APPROVED, COMMENT_CREATED, REPLY_CREATED, POST_LIKED, MENTIONED, REPORT_RESOLVED]
         actor:
-          description: Người gây ra sự kiện; null nếu tài khoản đã bị xóa
+          description: Người gây ra sự kiện (POST_LIKED là người thích gần nhất); null nếu tài khoản đã bị xóa, hoặc với REPORT_RESOLVED (không lộ admin)
           type: [object, 'null']
           required: [id, fullName, avatarUrl]
           properties:
@@ -4724,11 +4748,26 @@ components:
         commentId:
           type: [string, 'null']
           format: uuid
-          description: Có với COMMENT_CREATED (bình luận vừa được viết), null với loại khác (F11b)
+          description: Có với COMMENT_CREATED, REPLY_CREATED (bình luận vừa được viết), null với loại khác (F11b)
         excerpt:
           type: [string, 'null']
           maxLength: 60
-          description: Có với COMMENT_CREATED, 60 ký tự đầu của bình luận lúc tạo thông báo; null với loại khác (F11b)
+          description: 60 ký tự đầu của bình luận (COMMENT_CREATED, REPLY_CREATED) hoặc của bài (POST_LIKED, MENTIONED) lúc tạo thông báo; null với loại khác (F11b)
+        count:
+          type: [integer, 'null']
+          minimum: 1
+          description: Có với POST_LIKED, số người đang thích bài lúc báo, không tính chủ bài; null với loại khác (F11b)
+        targetType:
+          type: [string, 'null']
+          enum: [POST, COMMENT, USER, SPACE, null]
+          description: Có với REPORT_RESOLVED, loại nội dung đã báo cáo; null với loại khác (F11b)
+        outcome:
+          type: [string, 'null']
+          enum: [RESOLVED, REJECTED, null]
+          description: Có với REPORT_RESOLVED, đã xử lý hoặc không vi phạm; null với loại khác (F11b)
+        label:
+          type: [string, 'null']
+          description: Có với REPORT_RESOLVED, tên nội dung đã báo cáo; null với loại khác (F11b)
         spaceId:
           type: [string, 'null']
           description: Có khi sự kiện tạo / thêm vào Space (được nhận, lời mời được chấp nhận)

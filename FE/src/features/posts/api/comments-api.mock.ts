@@ -31,6 +31,17 @@ export async function listComments(postId: string, query: CommentQuery = {}, sig
   return { ...page, pinned };
 }
 
+export async function getComment(commentId: string, signal?: AbortSignal): Promise<Comment> {
+  await mockDb.delay(100);
+  signal?.throwIfAborted();
+  requireSession();
+  const { posts, comments } = mockStore.load();
+  const comment = comments.find((item) => item.id === commentId);
+  if (!comment) throw new ApiError(404, 'Bình luận không tồn tại hoặc đã bị xóa.');
+  findPost(posts, comment.postId);
+  return comment;
+}
+
 export async function setCommentPinned(commentId: string, pinned: boolean): Promise<Comment> {
   await mockDb.delay(300);
   const userId = requireSession();
