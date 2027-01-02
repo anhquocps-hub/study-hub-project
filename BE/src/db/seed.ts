@@ -16,6 +16,7 @@ import { nameKey } from '../utils/slug.js';
 import { reindexMissing } from '../services/search-index.js';
 import { JoinRequestService } from '../services/membership.service.js';
 import { flushEvents } from '../services/events.js';
+import { seedPassword, seedPasswordLabel } from './seed-password.js';
 import { seedSchoolDomains, verifySeedUsers } from './seed-school.js';
 
 const UNIVERSITIES = [
@@ -95,7 +96,7 @@ export async function seed() {
   console.log('✓ Seed danh sách ngành học thành công');
 
   // 3. Seed Admin & Demo Users
-  const defaultPasswordHash = await hashPassword('demo1234');
+  const defaultPasswordHash = await hashPassword(seedPassword());
 
   // Admin user
   const admin = await prisma.user.upsert({
@@ -118,7 +119,7 @@ export async function seed() {
       },
     },
   });
-  console.log(`✓ Seed tài khoản Admin (${admin.email} / demo1234)`);
+  console.log(`✓ Seed tài khoản Admin (${admin.email} / ${seedPasswordLabel()})`);
 
   // Demo Student user
   const demoUser = await prisma.user.upsert({
@@ -151,7 +152,7 @@ export async function seed() {
       },
     },
   });
-  console.log(`✓ Seed tài khoản Demo (${demoUser.email} / demo1234)`);
+  console.log(`✓ Seed tài khoản Demo (${demoUser.email} / ${seedPasswordLabel()})`);
 
   const subjectIds = await seedSubjects();
   console.log('✓ Seed môn học theo ngành');
@@ -160,7 +161,7 @@ export async function seed() {
   await linkSubjects(demoUser.id, 'hcmute', ['IT204', 'SE347'], subjectIds);
 
   const demoUsers = await seedScenarioUsers(defaultPasswordHash, subjectIds);
-  console.log(`✓ Seed tài khoản kịch bản demo (${DEMO_USERS.map((u) => u.email).join(', ')} / demo1234)`);
+  console.log(`✓ Seed tài khoản kịch bản demo (${DEMO_USERS.map((u) => u.email).join(', ')} / ${seedPasswordLabel()})`);
 
   const verified = await verifySeedUsers();
   console.log(`✓ Đánh dấu ${verified} tài khoản mẫu đã xác minh trường`);

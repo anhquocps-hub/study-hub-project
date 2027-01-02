@@ -1,0 +1,99 @@
+# Chạy BE trên server (Caddy + BE + PostgreSQL). Hướng dẫn: deploy/README.md
+# Máy dev dùng compose.yaml ở thư mục gốc, không dùng file này.
+name: unispace-prod
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+x-database-url: &database-url postgresql://unispace:${POSTGRES_PASSWORD:?Thiếu POSTGRES_PASSWORD trong deploy/.env}@db:5432/unispace?schema=public
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?Thiếu API_DOMAIN trong deploy/.env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - be
+    logging: *logging
+
+  be:
+    build: ../BE
+    init: true
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: *database-url
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:?Thiếu CLIENT_ORIGIN trong deploy/.env}
+      COOKIE_SAME_SITE: ${COOKIE_SAME_SITE:-lax}
+      # Đúng một proxy (Caddy) đứng trước BE.
+      TRUST_PROXY: "1"
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Thiếu JWT_ACCESS_SECRET trong deploy/.env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Thiếu JWT_REFRESH_SECRET trong deploy/.env}
+      # Chỉ dùng khi chạy seed, xem deploy/README.md
+      SEED_PASSWORD: ${SEED_PASSWORD:-}
+      SMTP_HOST: ${SMTP_HOST:?Thiếu SMTP_HOST trong deploy/.env}
+      SMTP_PORT: ${SMTP_PORT:?Thiếu SMTP_PORT trong deploy/.env}
+      SMTP_USER: ${SMTP_USER:?Thiếu SMTP_USER trong deploy/.env}
+      SMTP_PASS: ${SMTP_PASS:?Thiếu SMTP_PASS trong deploy/.env}
+      SMTP_FROM: ${SMTP_FROM:?Thiếu SMTP_FROM trong deploy/.env}
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging: *logging
+
+  # Chạy migration một lần rồi thoát; BE chỉ khởi động khi bước này thành công.
+  migrate:
+    build:
+      context: ../BE
+      target: build
+    command: ["npx", "prisma", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: unispace
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Thiếu POSTGRES_PASSWORD trong deploy/.env}
+      POSTGRES_DB: unispace
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U unispace -d unispace"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+volumes:
+  caddy_data:
+  caddy_config:
+  postgres_data:
+  uploads:
