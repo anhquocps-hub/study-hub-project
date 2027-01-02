@@ -179,7 +179,7 @@ Không còn câu hỏi mở. Các quyết định đã chốt:
 
 ## 11. Trạng thái triển khai (tuần 2)
 
-Đã làm: mọi endpoint ở mục 8, bảng tin theo BR-F04-09/10, xóa mềm, giữ chỗ bình luận đã xóa, upload ảnh / file và hiển thị trên FE. Test API: `BE/src/test/api/post.api.test.ts` phủ AC-F04-01 → 08, 10, 12, 13, 15 → 20.
+Đã làm: mọi endpoint ở mục 8, bảng tin theo BR-F04-09/10, xóa mềm, giữ chỗ bình luận đã xóa, upload ảnh / file và hiển thị trên FE. Test API: `BE/src/test/api/post.api.test.ts` phủ AC-F04-01 → 08, 10 → 13, 15 → 20; AC-F04-09 ở `membership.api.test.ts`.
 
 Thông báo khi có bình luận, trả lời (BR-F04-15) và khi được gắn thẻ (BR-F04-16): làm ở [F11b](../F11b-thong-bao-mo-rong/spec.md).
 
@@ -189,7 +189,6 @@ Còn lại, có chủ đích:
 
 | Mục | Lý do / khi nào làm |
 |---|---|
-| AC-F04-09 (xóa bài tuyển vẫn giữ Space) | Cần F05 + F07 |
 | Thanh tiến độ upload | FE hiện "Đang tải…" cho từng file, chưa có phần trăm |
 
 ## Lịch sử

@@ -28,7 +28,7 @@ function renderAt(path: string, element: React.ReactNode, routePath = path) {
 }
 
 describe('Tạo không gian nhóm', () => {
-  it('báo lỗi tên quá ngắn, tạo xong thì vào nhóm mới', async () => {
+  it('AC-F08-05: báo lỗi tên quá ngắn, tạo xong thì vào nhóm mới', async () => {
     const user = renderAt('/', <CreateSpaceDialog onClose={() => {}} />);
     const dialog = screen.getByRole('dialog', { name: 'Tạo không gian nhóm' });
     await user.type(within(dialog).getByRole('textbox', { name: /Tên nhóm/ }), 'ab');
@@ -69,7 +69,7 @@ describe('Mời thành viên', () => {
 });
 
 describe('Lời mời nhận được', () => {
-  it('nhận lời mời thì vào nhóm', async () => {
+  it('AC-F08-06: nhận lời mời thì vào nhóm', async () => {
     const user = renderAt('/me/requests', <SpaceInvitesList />);
     const item = await screen.findByRole('button', { name: 'Vào nhóm Nhóm ôn CTDL & GT' });
     expect(screen.getByText(/Lê Nam/)).toBeInTheDocument();
@@ -93,7 +93,7 @@ describe('Trang /spaces', () => {
 });
 
 describe('Trang /join/:code', () => {
-  it('xem trước nhóm rồi tham gia', async () => {
+  it('AC-F08-07: xem trước nhóm rồi tham gia', async () => {
     await spaceApi.listMembers('expense-tracker'); // mock: thành viên được tạo theo người đang đăng nhập
     const link = await spaceApi.createInviteLink('expense-tracker', { expiresIn: '7d', maxUses: null });
     // Người khác mở link

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { an, API, binh, lan, newCommunity, RUN } from './helpers.js';
+import { prisma } from '../../db/client.js';
+import { an, API, binh, lan, newCommunity, RUN, signUp } from './helpers.js';
 
 const TEXT = 'Nội dung bài viết thử nghiệm';
 
@@ -121,7 +122,7 @@ test('AC-F04-12/13: phân trang cursor không trùng bài, kể cả khi có bà
   for (const p of page2.json.items) assert.ok(!first.includes(p.id));
 });
 
-test('AC-F04-15/16: trả lời phản hồi gắn vào gốc; xóa gốc còn phản hồi thì giữ chỗ', async () => {
+test('AC-F04-15/16/17: trả lời phản hồi gắn vào gốc; xóa gốc còn phản hồi thì giữ chỗ', async () => {
   const post = await newPost();
   const root = (await an.call('POST', `/posts/${post.id}/comments`, { content: 'Bình luận gốc' })).json;
   const reply = await binh.call('POST', `/posts/${post.id}/comments`, { content: 'Phản hồi', parentId: root.id });
@@ -255,4 +256,24 @@ test('GET /comments/:id: bình luận của bài trong cộng đồng → ngư�
   const res = await an.call('GET', `/comments/${comment.id}`);
   assert.equal(res.status, 403);
   assert.equal(res.json.code, 'COMMUNITY_MEMBERS_ONLY');
+});
+
+test('AC-F04-11: người chưa có trường, môn, sở thích, cộng đồng → bảng tin hiện mọi bài xem được, mới nhất trước', async () => {
+  const fresh = await signUp('moitinh', 'hcmute');
+  // Đăng ký bằng email trường thì luôn có trường; tài khoản cũ có thể chưa có.
+  await prisma.user.update({ where: { id: fresh.id }, data: { universityId: null } });
+  const communityId = await newCommunity('Bảng tin kín', { visibility: 'PRIVATE' });
+  const older = await newPost(lan);
+  const newer = await newPost(binh, { tags: [`Rust${RUN}`] });
+  const hidden = await newPost(lan, { communityId });
+
+  const feed = await fresh.call('GET', '/posts?limit=50');
+  assert.equal(feed.status, 200, feed.text);
+  const items = feed.json.items as { id: string; createdAt: string }[];
+  const at = (id: string) => items.findIndex((p) => p.id === id);
+  assert.ok(at(older.id) >= 0 && at(newer.id) >= 0, 'thấy bài của cả hai trường');
+  assert.ok(at(newer.id) < at(older.id), 'bài mới đứng trước');
+  assert.equal(at(hidden.id), -1, 'không thấy bài cộng đồng chưa tham gia');
+  const times = items.map((p) => Date.parse(p.createdAt));
+  assert.deepEqual(times, [...times].sort((a, b) => b - a));
 });

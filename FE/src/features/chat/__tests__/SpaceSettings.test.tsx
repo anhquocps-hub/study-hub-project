@@ -33,7 +33,7 @@ describe('F08 — quản lý Space', () => {
     expect(canManage(null, 'MEMBER')).toBe(false);
   });
 
-  it('chủ nhóm: đổi vai trò và mời thành viên ra (có xác nhận)', async () => {
+  it('AC-F08-01: chủ nhóm: đổi vai trò và mời thành viên ra (có xác nhận)', async () => {
     const { user } = await renderMenu({ viewerRole: 'OWNER' });
     expect(screen.queryByRole('menuitem', { name: 'Rời nhóm' })).toBeNull();
     await user.click(screen.getByRole('menuitem', { name: /Thành viên/ }));
@@ -51,7 +51,7 @@ describe('F08 — quản lý Space', () => {
     );
   });
 
-  it('thành viên thường: không có nút quản lý, có Rời nhóm', async () => {
+  it('AC-F08-02: thành viên thường: không có nút quản lý, có Rời nhóm', async () => {
     const { user } = await renderMenu({ viewerRole: 'MEMBER' });
     expect(screen.queryByRole('menuitem', { name: 'Quản lý kênh' })).toBeNull();
     expect(screen.getByRole('menuitem', { name: 'Rời nhóm' })).toBeInTheDocument();
@@ -60,7 +60,7 @@ describe('F08 — quản lý Space', () => {
     expect(within(list).queryByRole('button')).toBeNull();
   });
 
-  it('tạo kênh: kiểm tra tên; kênh mặc định không xóa được; đóng hộp thì tải lại phòng', async () => {
+  it('AC-F08-03: tạo kênh: kiểm tra tên; kênh mặc định không xóa được; đóng hộp thì tải lại phòng', async () => {
     const { user, onChanged } = await renderMenu({ viewerRole: 'OWNER' });
     await user.click(screen.getByRole('menuitem', { name: 'Quản lý kênh' }));
     const input = screen.getByRole('textbox', { name: 'Tên kênh mới' });

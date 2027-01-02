@@ -18,7 +18,7 @@ import {
  * → B search đúng môn / lớp → thấy group → xin vào → A chấp nhận → Space → chat realtime.
  * Môn "Database" trong seed là "Cơ sở dữ liệu" (IT204); mã lớp thêm mã lần chạy để không trùng dữ liệu cũ.
  */
-test('Kịch bản B — lọc nhóm học theo môn / lớp / giảng viên, vào Space và chat realtime', async ({ browser }) => {
+test('AC-F09-18: Kịch bản B — lọc nhóm học theo môn / lớp / giảng viên, vào Space và chat realtime', async ({ browser }) => {
   const id = runId();
   const errors: string[] = [];
   const classCode = `DB01-${id}`.toUpperCase();

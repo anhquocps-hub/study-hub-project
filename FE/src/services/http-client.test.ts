@@ -34,7 +34,7 @@ describe('request — tự refresh khi 401', () => {
     expect(refreshCalls()).toBe(1);
   });
 
-  it('nhiều request cùng 401 chỉ refresh một lần', async () => {
+  it('AC-F01-05: nhiều request cùng 401 chỉ refresh một lần', async () => {
     const { refreshCalls } = stubServer();
     const results = await Promise.all([request('/users'), request('/auth/me'), request('/profiles/me')]);
     expect(results).toEqual([{ path: '/users' }, { path: '/auth/me' }, { path: '/profiles/me' }]);

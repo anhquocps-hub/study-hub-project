@@ -19,7 +19,7 @@ async function put(user: User, kind: 'avatar' | 'cover', fileName: string, type:
 
 const onDisk = (url: string) => existsSync(path.join(PROFILE_DIR, path.basename(url)));
 
-test('đặt ảnh đại diện: hồ sơ trả URL mới, người khác thấy, đổi ảnh thì file cũ bị xóa', async () => {
+test('AC-F02-08: đặt ảnh đại diện: hồ sơ trả URL mới, người khác thấy, đổi ảnh thì file cũ bị xóa', async () => {
   const first = await put(an, 'avatar', 'mat.png', 'image/png');
   assert.equal(first.status, 200, first.text);
   const firstUrl = first.json.avatarUrl as string;
@@ -57,7 +57,7 @@ test('ảnh bìa: đặt và gỡ độc lập với ảnh đại diện', async
   await binh.call('DELETE', '/profiles/me/avatar');
 });
 
-test('từ chối GIF, file không phải ảnh, sai đuôi, quá 5 MB, thiếu file, chưa đăng nhập', async () => {
+test('AC-F02-09: từ chối GIF, file không phải ảnh, sai đuôi, quá 5 MB, thiếu file, chưa đăng nhập', async () => {
   for (const [name, type] of [
     ['dong.gif', 'image/gif'],
     ['cv.pdf', 'application/pdf'],

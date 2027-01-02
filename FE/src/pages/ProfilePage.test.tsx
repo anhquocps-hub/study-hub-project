@@ -61,7 +61,7 @@ describe('Hồ sơ: tab Bài viết / Đã lưu, đổi ảnh đại diện và 
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('hồ sơ của mình có tab Đã lưu; /saved mở thẳng tab đó', async () => {
+  it('AC-F02-11: hồ sơ của mình có tab Đã lưu; /saved mở thẳng tab đó', async () => {
     const post = (await postsMock.listPosts()).items[0];
     await postsMock.setSaved(post.id, true);
     renderAt('/saved');
@@ -72,7 +72,7 @@ describe('Hồ sơ: tab Bài viết / Đã lưu, đổi ảnh đại diện và 
     expect(screen.getAllByRole('article')).toHaveLength(1);
   });
 
-  it('hồ sơ người khác: có tab Bài viết của người đó, không có tab Đã lưu, không có nút đổi ảnh', async () => {
+  it('AC-F02-11: hồ sơ người khác: có tab Bài viết của người đó, không có tab Đã lưu, không có nút đổi ảnh', async () => {
     const user = renderAt('/users/u-khac');
     await screen.findByRole('heading', { name: 'Lê Hoàng Yến Nhi' });
     expect(screen.queryByRole('tab', { name: 'Đã lưu' })).not.toBeInTheDocument();
@@ -96,7 +96,7 @@ describe('Hồ sơ: tab Bài viết / Đã lưu, đổi ảnh đại diện và 
     expect(screen.getByRole('tab', { name: 'Đã lưu' })).toHaveFocus();
   });
 
-  it('tải ảnh đại diện: chọn ảnh → cắt → lưu; avatar trên trang và header đổi ngay', async () => {
+  it('AC-F02-10: tải ảnh đại diện: chọn ảnh → cắt → lưu; avatar trên trang và header đổi ngay', async () => {
     const user = renderAt('/profile/me');
     await screen.findByRole('heading', { name: 'Sinh viên Demo' });
     expect(screen.getByTestId('header-avatar')).toHaveTextContent('none');

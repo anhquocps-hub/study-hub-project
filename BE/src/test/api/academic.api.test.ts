@@ -10,7 +10,7 @@ async function subjectsOf(universityId: string, majorId: string) {
   return res.json as { id: string; code: string | null; name: string; credits: number | null }[];
 }
 
-test('GET /subjects trả môn của ngành, ngành khác trường thì rỗng, thiếu ngành thì 400', async () => {
+test('AC-F02-01: GET /subjects trả môn của ngành, ngành khác trường thì rỗng, thiếu ngành thì 400', async () => {
   const subjects = await subjectsOf('hcmute', 'hcmute_se');
   assert.ok(subjects.some((s) => s.code === 'IT204' && s.name === 'Cơ sở dữ liệu'));
   assert.deepEqual(await subjectsOf('hcmute', 'uit_se'), []);
@@ -20,12 +20,12 @@ test('GET /subjects trả môn của ngành, ngành khác trường thì rỗng,
   assert.ok(missing.json.fieldErrors.majorId);
 });
 
-test('chưa đăng nhập thì không xem, không lưu được hồ sơ học thuật', async () => {
+test('AC-F02-04: chưa đăng nhập thì không xem, không lưu được hồ sơ học thuật', async () => {
   assert.equal((await send('GET', '/profiles/me/academic')).status, 401);
   assert.equal((await send('PUT', '/profiles/me/academic', { majorId: 'hcmute_se' })).status, 401);
 });
 
-test('người mới chưa có ngành; lưu xong thì profileCompleted = true và đọc lại đúng môn', async () => {
+test('AC-F02-02: người mới chưa có ngành; lưu xong thì profileCompleted = true và đọc lại đúng môn', async () => {
   const before = await lan.call('GET', '/profiles/me/academic');
   assert.equal(before.status, 200);
   assert.deepEqual(before.json, { universityId: 'hcmute', majorId: null, subjectIds: [] });
@@ -49,14 +49,14 @@ test('người mới chưa có ngành; lưu xong thì profileCompleted = true v�
   assert.deepEqual((await lan.call('GET', '/profiles/me/academic')).json.subjectIds, [web.id]);
 });
 
-test('ngành không thuộc trường → 400 ở majorId', async () => {
+test('AC-F02-03: ngành không thuộc trường → 400 ở majorId', async () => {
   const res = await an.call('PUT', '/profiles/me/academic', { majorId: 'uit_se', subjectIds: [] });
   assert.equal(res.status, 400);
   assert.ok(res.json.fieldErrors.majorId);
   assert.equal((await an.call('GET', '/auth/me')).json.profileCompleted, false);
 });
 
-test('môn của trường khác → 400 ở subjectIds', async () => {
+test('AC-F02-03: môn của trường khác → 400 ở subjectIds', async () => {
   const [uitSubject] = await subjectsOf('uit', 'uit_cs');
   const res = await an.call('PUT', '/profiles/me/academic', {
     majorId: 'hcmute_se',
@@ -66,7 +66,7 @@ test('môn của trường khác → 400 ở subjectIds', async () => {
   assert.ok(res.json.fieldErrors.subjectIds);
 });
 
-test('chọn quá 12 môn → 400', async () => {
+test('AC-F02-03: chọn quá 12 môn → 400', async () => {
   const ids = Array.from({ length: 13 }, (_, i) => `subject-${i}`);
   const res = await binh.call('PUT', '/profiles/me/academic', { majorId: 'uit_cs', subjectIds: ids });
   assert.equal(res.status, 400);

@@ -20,7 +20,7 @@ async function createSpace(owner: User, name = `Nhóm tự tạo ${RUN}`) {
   return { ...room, channels: room.channelGroups[0].channels };
 }
 
-test('tự tạo Space: người tạo là Owner, có #general, hiện ở thanh bên và trang /spaces', async () => {
+test('AC-F08-05: tự tạo Space: người tạo là Owner, có #general, hiện ở thanh bên và trang /spaces', async () => {
   const room = await createSpace(lan);
   assert.equal(room.viewerRole, 'OWNER');
   assert.deepEqual(room.channels.map((c) => c.name), ['general']);
@@ -46,7 +46,7 @@ test('giới hạn 10 nhóm tự tạo đang mở', async () => {
   assert.equal(over.status, 409, over.text);
 });
 
-test('mời bạn bè: chỉ Owner / Moderator, chỉ bạn bè; nhận lời mời thì vào nhóm và không tính chỗ bài tuyển', async () => {
+test('AC-F08-06: mời bạn bè: chỉ Owner / Moderator, chỉ bạn bè; nhận lời mời thì vào nhóm và không tính chỗ bài tuyển', async () => {
   await befriend(an, binh);
   const room = await createSpace(an);
 
@@ -104,7 +104,7 @@ test('từ chối lời mời; người bị chặn không mời lại được'
   assert.deepEqual(banned.json.skipped, [{ userId: binh.id, reason: 'BANNED' }]);
 });
 
-test('link mời: xem trước, vào nhóm, hết lượt, thu hồi, người bị chặn không vào được', async () => {
+test('AC-F08-07: link mời: xem trước, vào nhóm, hết lượt, thu hồi, người bị chặn không vào được', async () => {
   const room = await createSpace(lan);
   const created = await lan.call('POST', `/spaces/${room.id}/invite-links`, { expiresIn: '1d', maxUses: 1 });
   assert.equal(created.status, 201, created.text);

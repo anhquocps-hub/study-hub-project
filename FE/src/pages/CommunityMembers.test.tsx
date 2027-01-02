@@ -29,7 +29,7 @@ describe('Tab Thành viên của cộng đồng', () => {
     mockDb.session.start('u-demo');
   });
 
-  it('chủ cộng đồng thấy số yêu cầu trên tab, duyệt một người và từ chối người còn lại', async () => {
+  it('AC-F03-18: chủ cộng đồng thấy số yêu cầu trên tab, duyệt một người và từ chối người còn lại', async () => {
     const success = vi.spyOn(toast, 'success');
     const { user } = renderAt('/communities/web-nang-cao?tab=members');
 
@@ -51,7 +51,7 @@ describe('Tab Thành viên của cộng đồng', () => {
     expect(screen.getByRole('tab', { name: /^Thành viên$/ })).toBeInTheDocument();
   });
 
-  it('chủ đặt điều hành viên, gỡ quyền và mời thành viên ra (có hỏi lại); dòng của chính mình không có menu', async () => {
+  it('AC-F03-18: chủ đặt điều hành viên, gỡ quyền và mời thành viên ra (có hỏi lại); dòng của chính mình không có menu', async () => {
     const { user } = renderAt('/communities/web-nang-cao?tab=members');
     const members = await screen.findByRole('region', { name: /^Thành viên/ });
     await within(members).findByText('Minh Tuấn');
@@ -73,7 +73,7 @@ describe('Tab Thành viên của cộng đồng', () => {
     await waitFor(() => expect(within(members).queryByText('Trần Thị Nga')).not.toBeInTheDocument());
   });
 
-  it('chủ chặn thành viên và người đang chờ (có hỏi lại), thấy họ ở mục Đã chặn, bỏ chặn được; người bị chặn thấy màn khóa', async () => {
+  it('AC-F03-22: chủ chặn thành viên và người đang chờ (có hỏi lại), thấy họ ở mục Đã chặn, bỏ chặn được; người bị chặn thấy màn khóa', async () => {
     const success = vi.spyOn(toast, 'success');
     const { user } = renderAt('/communities/web-nang-cao?tab=members');
     const members = await screen.findByRole('region', { name: /^Thành viên/ });
@@ -102,7 +102,7 @@ describe('Tab Thành viên của cộng đồng', () => {
     expect(success).toHaveBeenCalledWith('Đã bỏ chặn Phạm H.. Người này có thể xin tham gia lại.');
   });
 
-  it('người bị chặn: màn khóa nêu lý do, nút tham gia bị khóa', async () => {
+  it('AC-F03-22: người bị chặn: màn khóa nêu lý do, nút tham gia bị khóa', async () => {
     mockDb.session.start('u-demo');
     const { communitiesApi } = await import('../features/communities');
     await communitiesApi.banMember('web-nang-cao', 'u-minh-tuan');
@@ -125,7 +125,7 @@ describe('Tab Thành viên của cộng đồng', () => {
     expect(await within(members).findByRole('heading', { name: 'Không có thành viên nào khớp' })).toBeInTheDocument();
   });
 
-  it('thành viên thường: không có mục yêu cầu, không có menu thao tác, không có nút cài đặt', async () => {
+  it('AC-F03-18: thành viên thường: không có mục yêu cầu, không có menu thao tác, không có nút cài đặt', async () => {
     renderAt('/communities/dsa?tab=members');
     const members = await screen.findByRole('region', { name: /^Thành viên/ });
     await waitFor(() => expect(within(members).queryByRole('status')).not.toBeInTheDocument());
