@@ -168,7 +168,7 @@ Sinh viên tham gia cộng đồng theo trường, theo môn học hoặc theo s
 - ~~**Q-F03-01:**~~ Đã xong 24/12: hộp thoại tạo cộng đồng, tab Thành viên, cài đặt cộng đồng.
 - ~~**Q-F03-02:**~~ Đã xong: Admin duyệt / từ chối ở trang quản trị cộng đồng (F12, BR-F12-11).
 - ~~**Q-F03-03:**~~ Đã xong 24/12: nhóm `/communities/*` có trong `openapi.yaml`.
-- **Q-F03-04:** Test API bao phủ AC-F03-01 → 05, 13 → 17, 19 → 21. — *Đề xuất:* viết thêm test cho AC-F03-06, 07, 08, 09. — *Chặn:* không.
+- ~~**Q-F03-04:** Thiếu test API cho AC-F03-06, 07, 08, 09.~~ — *Đã bổ sung 03/01:* test API phủ AC-F03-01 → 17, 19 → 21.
 - **Q-F03-05:** Chưa có chuyển quyền chủ cộng đồng. Chặn thành viên đã xong 24/12 (BR-F03-16). — *Chặn:* không.
 
 ## Lịch sử

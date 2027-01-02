@@ -72,7 +72,7 @@ describe('AuthProvider — hết phiên / bị khóa giữa chừng', () => {
     vi.unstubAllGlobals();
   });
 
-  it('bị khóa giữa phiên thì về trang đăng nhập và thấy lý do', async () => {
+  it('AC-F01-04: bị khóa giữa phiên thì về trang đăng nhập và thấy lý do', async () => {
     renderApp();
     await screen.findByText('Trang bảng tin');
     stubFetch(403, 'Tài khoản của bạn đã bị khóa do vi phạm tiêu chuẩn.');

@@ -175,7 +175,7 @@ test('AC-F12-09: gỡ và khôi phục bài từ trang kiểm duyệt', async ()
   assert.equal((await lan.call('GET', `/posts/${postId}`)).status, 200);
 });
 
-test('AC-F12-10: duyệt và từ chối cộng đồng gắn trường chờ duyệt', async () => {
+test('AC-F12-10, AC-F03-07: duyệt và từ chối cộng đồng gắn trường chờ duyệt', async () => {
   // BR-F14-06: người dùng đã xác minh trường tạo cộng đồng môn học của trường → chờ admin duyệt.
   await verifySchool(an);
   const create = (name: string) => an.call('POST', '/communities', { name: `${name} ${RUN}`, type: 'SUBJECT', universityId: 'hcmute' });
@@ -357,4 +357,34 @@ test('BR-F11b-05: bác bỏ báo cáo → chỉ người gửi báo cáo đó nh
   assert.deepEqual((await resultsOf(binh, label, 1)).found.map((n) => n.outcome), ['REJECTED']);
   await new Promise((r) => setTimeout(r, 300));
   assert.equal((await resultsOf(cuong, label, 0)).found.length, 0, 'báo cáo của cuong vẫn đang mở');
+});
+
+test('đổi vai trò người dùng: chỉ admin; có hiệu lực ngay, không cần đăng nhập lại', async () => {
+  const target = await signUp('vaitro', 'hcmute');
+  const setRole = (by: { call: typeof admin.call }, id: string, role: unknown) => by.call('PATCH', `/users/${id}/role`, { role });
+
+  // Người thường không tự nâng quyền hay đổi quyền người khác được
+  assert.equal((await setRole(target, target.id, 'ADMIN')).status, 403);
+  assert.equal((await setRole(an, target.id, 'ADMIN')).status, 403);
+  assert.equal((await send('PATCH', `/users/${target.id}/role`, { role: 'ADMIN' })).status, 401);
+  assert.equal((await target.call('GET', '/admin/stats')).status, 403);
+
+  const promoted = await setRole(admin, target.id, 'ADMIN');
+  assert.equal(promoted.status, 200, promoted.text);
+  assert.equal(promoted.json.role, 'ADMIN');
+  assert.equal((await target.call('GET', '/admin/stats')).status, 200);
+
+  // Gỡ quyền thì phiên đang mở mất quyền ngay
+  assert.equal((await setRole(admin, target.id, 'USER')).json.role, 'USER');
+  assert.equal((await target.call('GET', '/admin/stats')).status, 403);
+  assert.equal((await setRole(target, target.id, 'ADMIN')).status, 403);
+});
+
+test('đổi vai trò người dùng: vai trò sai → 400, không tìm thấy → 404, admin không tự gỡ quyền', async () => {
+  const setRole = (id: string, body: object) => admin.call('PATCH', `/users/${id}/role`, body);
+  assert.equal((await setRole(an.id, { role: 'SUPERADMIN' })).status, 400);
+  assert.equal((await setRole(an.id, {})).status, 400);
+  assert.equal((await setRole('00000000-0000-0000-0000-000000000000', { role: 'USER' })).status, 404);
+  assert.equal((await setRole(admin.id, { role: 'USER' })).status, 400);
+  assert.equal((await admin.call('GET', '/admin/stats')).status, 200, 'admin vẫn còn quyền');
 });

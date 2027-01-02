@@ -14,7 +14,7 @@ async function post(user: User, communityId: string, extra: object = {}) {
 
 const has = (items: { id: string }[], id: string) => items.some((p) => p.id === id);
 
-test('cộng đồng Public: người ngoài không xem được bài ở bất cứ đâu; tham gia rồi thì xem được', async () => {
+test('AC-F03-10: cộng đồng Public: người ngoài không xem được bài ở bất cứ đâu; tham gia rồi thì xem được', async () => {
   const communityId = await newCommunity('Bài cộng đồng');
   const created = await post(lan, communityId);
 
@@ -43,7 +43,7 @@ test('cộng đồng Public: người ngoài không xem được bài ở bất 
   assert.equal(comment.status, 201, comment.text);
 });
 
-test('rời cộng đồng: mất quyền xem kể cả bài đã lưu; tác giả rời vẫn xem được bài của mình', async () => {
+test('AC-F03-11: rời cộng đồng: mất quyền xem kể cả bài đã lưu; tác giả rời vẫn xem được bài của mình', async () => {
   const communityId = await newCommunity('Rời cộng đồng');
   await cuong.call('POST', `/communities/${communityId}/join`);
   const mine = await post(cuong, communityId);
@@ -56,7 +56,7 @@ test('rời cộng đồng: mất quyền xem kể cả bài đã lưu; tác gi�
   assert.equal((await cuong.call('GET', `/posts/${mine.id}`)).status, 200);
 });
 
-test('bài cộng đồng không chia sẻ vào chat được; chỉ tag được thành viên', async () => {
+test('AC-F03-12: bài cộng đồng không chia sẻ vào chat được; chỉ tag được thành viên', async () => {
   const communityId = await newCommunity('Chia sẻ và tag');
   await an.call('POST', `/communities/${communityId}/join`);
   const created = await post(lan, communityId, { mentionIds: [an.id, binh.id] });

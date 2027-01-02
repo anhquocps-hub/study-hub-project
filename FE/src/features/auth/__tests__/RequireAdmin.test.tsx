@@ -30,7 +30,7 @@ describe('RequireAdmin', () => {
     vi.spyOn(mockDb, 'delay').mockResolvedValue(undefined);
   });
 
-  it('người dùng thường thấy trang 403 có đường về bảng tin', async () => {
+  it('AC-F01-10: người dùng thường thấy trang 403 có đường về bảng tin', async () => {
     mockDb.session.start('u-demo');
     renderAt('/admin/users');
     expect(await screen.findByRole('heading', { name: 'Bạn không có quyền truy cập trang này' })).toBeInTheDocument();
@@ -44,7 +44,7 @@ describe('RequireAdmin', () => {
     expect(await screen.findByText('Nội dung quản trị')).toBeInTheDocument();
   });
 
-  it('khách bị đưa về trang đăng nhập', async () => {
+  it('AC-F01-10: khách bị đưa về trang đăng nhập', async () => {
     renderAt('/admin/users');
     expect(await screen.findByText('Trang đăng nhập')).toBeInTheDocument();
   });

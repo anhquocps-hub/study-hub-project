@@ -17,7 +17,7 @@ import {
  * A đăng ký → hồ sơ React → đăng Find Teammate → B tìm "React" → thấy project → xin vào
  * → A chấp nhận → Space được tạo → A và B chat realtime.
  */
-test('Kịch bản A — tìm teammate qua tìm kiếm, vào Space và chat realtime', async ({ browser }) => {
+test('AC-F02-07, AC-F07-19, AC-F09-18: Kịch bản A — tìm teammate qua tìm kiếm, vào Space và chat realtime', async ({ browser }) => {
   const id = runId();
   const errors: string[] = [];
   const project = `Expense Tracker ${id}`;

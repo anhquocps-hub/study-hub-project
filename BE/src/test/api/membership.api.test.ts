@@ -222,3 +222,24 @@ test('Bài thường / Find Project không có xin tham gia → 404', async () =
   assert.equal((await an.call('POST', `/posts/${post.json.id}/join-requests`, {})).status, 404);
   assert.equal((await an.call('POST', '/join-requests/00000000-0000-4000-8000-000000000000/accept')).status, 404);
 });
+
+test('AC-F04-09: xóa bài tuyển đã có Space → bài 404, Space vẫn mở và thành viên vẫn chat được', async () => {
+  const postId = await newTeammatePost(2, 'Nhóm còn lại');
+  const { json } = await lan.call('POST', `/join-requests/${await requestJoin(an, postId)}/accept`);
+  const spaceId = json.spaceId as string;
+  assert.ok(spaceId);
+
+  assert.equal((await an.call('DELETE', `/posts/${postId}`)).status, 403, 'thành viên không xóa được bài của chủ nhóm');
+  assert.equal((await lan.call('DELETE', `/posts/${postId}`)).status, 204);
+  assert.equal((await lan.call('GET', `/posts/${postId}`)).status, 404);
+  assert.equal((await binh.call('POST', `/posts/${postId}/join-requests`, {})).status, 404);
+
+  const room = await an.call('GET', `/spaces/${spaceId}`);
+  assert.equal(room.status, 200, room.text);
+  assert.equal(room.json.status, 'ACTIVE');
+  assert.equal(room.json.canPost, true);
+  const channelId = room.json.channelGroups[0].channels[0].id as string;
+  const sent = await an.call('POST', `/channels/${channelId}/messages`, { clientId: crypto.randomUUID(), content: 'Nhóm vẫn chạy nhé' });
+  assert.equal(sent.status, 201, sent.text);
+  assert.ok((await lan.call('GET', `/channels/${channelId}/messages`)).text.includes('Nhóm vẫn chạy nhé'));
+});
